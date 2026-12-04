@@ -1,24 +1,25 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref } from 'vue'
-import { Camera, Gift, Snowflake, Sparkles, Star } from '@lucide/vue'
+import { Camera } from '@lucide/vue'
 import { api, message, useAction } from './api'
 
-type Border = 'candy' | 'snow' | 'holly' | 'gold'
-const borders: { id: Border; name: string }[] = [
-  { id: 'candy', name: 'Candy cane' },
-  { id: 'snow', name: 'Snow globe' },
-  { id: 'holly', name: 'Holly wreath' },
-  { id: 'gold', name: 'Gold star' },
+type Border = 'gold' | 'merry' | 'wreath' | 'snow'
+const borders: { id: Border; name: string; src: string }[] = [
+  { id: 'gold', name: 'Vintage gold', src: '/selfie-frames/vintage-gold.png' },
+  { id: 'merry', name: 'Merry Christmas', src: '/selfie-frames/merry-christmas.png' },
+  { id: 'wreath', name: 'Vintage wreath', src: '/selfie-frames/vintage-wreath.png' },
+  { id: 'snow', name: 'Snowflake corners', src: '/selfie-frames/snowflake-corners.png' },
 ]
 const image = ref('')
 const submitted = ref(false)
 const cameraOn = ref(false)
 const cameraFailed = ref(false)
-const border = ref<Border>('candy')
+const border = ref<Border>('gold')
 const video = ref<HTMLVideoElement>()
 const { busy, error, run } = useAction()
 let stream: MediaStream | undefined
 let source: HTMLCanvasElement | undefined
+const frameImages = new Map<Border, Promise<HTMLImageElement>>()
 
 function stopCamera() {
   stream?.getTracks().forEach(track => track.stop())
@@ -26,77 +27,38 @@ function stopCamera() {
   cameraOn.value = false
 }
 
-function drawStar(context: CanvasRenderingContext2D, x: number, y: number, radius: number) {
-  context.beginPath()
-  for (let i = 0; i < 10; i++) {
-    const angle = -Math.PI / 2 + i * Math.PI / 5
-    const r = i % 2 ? radius * 0.45 : radius
-    const px = x + Math.cos(angle) * r
-    const py = y + Math.sin(angle) * r
-    if (i === 0) context.moveTo(px, py)
-    else context.lineTo(px, py)
-  }
-  context.closePath()
-  context.fill()
+function currentBorder() {
+  return borders.find(item => item.id === border.value) ?? borders[0]
 }
 
-function drawBorder(context: CanvasRenderingContext2D, width: number, height: number) {
-  const frame = Math.max(18, width * 0.045)
-  context.save()
-  if (border.value === 'candy') {
-    context.fillStyle = '#b7373f'
-    context.fillRect(0, 0, width, frame)
-    context.fillRect(0, height - frame, width, frame)
-    context.fillRect(0, 0, frame, height)
-    context.fillRect(width - frame, 0, frame, height)
-    context.strokeStyle = '#fff7df'
-    context.lineWidth = frame * 0.32
-    for (let x = -height; x < width + height; x += frame * 1.4) {
-      context.beginPath()
-      context.moveTo(x, 0)
-      context.lineTo(x + height, height)
-      context.stroke()
-    }
-    context.strokeStyle = '#7a1f28'
-    context.lineWidth = 4
-    context.strokeRect(frame / 2, frame / 2, width - frame, height - frame)
-  } else if (border.value === 'snow') {
-    context.strokeStyle = '#efffff'
-    context.lineWidth = frame
-    context.strokeRect(frame / 2, frame / 2, width - frame, height - frame)
-    context.fillStyle = '#ffffff'
-    const dots = [[0.08, 0.08], [0.92, 0.1], [0.1, 0.9], [0.9, 0.9], [0.5, 0.06], [0.06, 0.5], [0.94, 0.52], [0.5, 0.94]]
-    for (const [x, y] of dots) {
-      context.beginPath()
-      context.arc(width * x, height * y, frame * 0.34, 0, Math.PI * 2)
-      context.fill()
-    }
-  } else if (border.value === 'holly') {
-    context.strokeStyle = '#2f7d4f'
-    context.lineWidth = frame
-    context.strokeRect(frame / 2, frame / 2, width - frame, height - frame)
-    context.fillStyle = '#b7373f'
-    const corners = [[0.06, 0.06], [0.94, 0.06], [0.06, 0.94], [0.94, 0.94]]
-    for (const [x, y] of corners) {
-      for (const [dx, dy] of [[0, 0], [0.025, 0.018], [-0.02, 0.028]]) {
-        context.beginPath()
-        context.arc(width * (x + dx), height * (y + dy), frame * 0.22, 0, Math.PI * 2)
-        context.fill()
-      }
-    }
+function loadFrame() {
+  const item = currentBorder()
+  let loading = frameImages.get(item.id)
+  if (!loading) {
+    loading = new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image()
+      image.onload = () => resolve(image)
+      image.onerror = () => reject(new Error('The selected frame could not be loaded.'))
+      image.src = item.src
+    })
+    frameImages.set(item.id, loading)
+  }
+  return loading
+}
+
+async function drawBorder(context: CanvasRenderingContext2D, width: number, height: number) {
+  const frame = await loadFrame()
+  if (border.value === 'wreath') {
+    const scale = Math.max(width / frame.naturalWidth, height / frame.naturalHeight)
+    const drawWidth = frame.naturalWidth * scale
+    const drawHeight = frame.naturalHeight * scale
+    context.drawImage(frame, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight)
   } else {
-    context.strokeStyle = '#ffd681'
-    context.lineWidth = frame
-    context.strokeRect(frame / 2, frame / 2, width - frame, height - frame)
-    context.lineWidth = 4
-    context.strokeRect(frame * 1.15, frame * 1.15, width - frame * 2.3, height - frame * 2.3)
-    context.fillStyle = '#ffd681'
-    for (const [x, y] of [[0.06, 0.06], [0.94, 0.06], [0.06, 0.94], [0.94, 0.94]]) drawStar(context, width * x, height * y, frame * 0.55)
+    context.drawImage(frame, 0, 0, width, height)
   }
-  context.restore()
 }
 
-function compose() {
+async function compose() {
   if (!source) return
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('2d')
@@ -107,7 +69,7 @@ function compose() {
     context.fillStyle = '#10291f'
     context.fillRect(0, 0, size, size)
     context.drawImage(source, 0, 0, size, size)
-    drawBorder(context, size, size)
+    await drawBorder(context, size, size)
     for (const quality of [0.82, 0.62, 0.42]) {
       const candidate = canvas.toDataURL('image/jpeg', quality)
       if (candidate.length <= 100_000) { image.value = candidate; return }
@@ -119,7 +81,7 @@ function compose() {
 function pickBorder(next: Border) {
   border.value = next
   if (!image.value) return
-  try { compose() } catch (cause) { error.value = message(cause) }
+  void compose().catch(cause => { error.value = message(cause) })
 }
 
 async function startCamera() {
@@ -144,7 +106,7 @@ async function startCamera() {
   } finally { busy.value = false }
 }
 
-function capture() {
+async function capture() {
   const element = video.value
   if (!element || element.readyState < 2) return
   try {
@@ -161,7 +123,7 @@ function capture() {
     context.scale(-1, 1)
     context.drawImage(element, sx, sy, side, side, 0, 0, size, size)
     source = canvas
-    compose()
+    await compose()
     stopCamera()
   } catch (cause) { error.value = message(cause) }
 }
@@ -186,7 +148,7 @@ async function select(event: Event) {
       const side = Math.min(bitmap.width, bitmap.height)
       context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size)
       source = canvas
-      compose()
+      await compose()
     } finally { bitmap.close() }
   } catch (cause) { error.value = message(cause) }
   finally { busy.value = false }
@@ -213,18 +175,13 @@ onBeforeUnmount(stopCamera)
     <template v-else>
       <p>Pick a Christmas border, strike a pose, and send one photo to the projector. Only share photos of people who agree to appear on the party scoreboard.</p>
       <div class="border-picker" aria-label="Christmas border">
-        <button v-for="item in borders" :key="item.id" type="button" class="secondary" :class="{ selected: border === item.id }" :aria-pressed="border === item.id" @click="pickBorder(item.id)">{{ item.name }}</button>
+        <button v-for="item in borders" :key="item.id" type="button" class="secondary" :class="{ selected: border === item.id }" :aria-pressed="border === item.id" @click="pickBorder(item.id)"><img :src="item.src" alt="" class="border-thumb">{{ item.name }}</button>
       </div>
       <div class="booth-frame" :class="`frame--${border}`">
         <video v-if="cameraOn" ref="video" muted autoplay playsinline></video>
         <img v-else-if="image" :src="image" alt="Your photobooth preview">
         <div v-else class="booth-placeholder"><Camera aria-hidden="true" :size="54" :stroke-width="2" /><span>Your photobooth preview will appear here.</span></div>
-        <div v-if="cameraOn" class="booth-overlay" aria-hidden="true">
-          <Snowflake v-if="border === 'snow'" :size="34" :stroke-width="2" />
-          <Gift v-else-if="border === 'holly'" :size="34" :stroke-width="2" />
-          <Star v-else-if="border === 'gold'" :size="34" :stroke-width="2" />
-          <Sparkles v-else :size="34" :stroke-width="2" />
-        </div>
+        <img v-if="cameraOn" :src="currentBorder().src" alt="" class="booth-frame-overlay" aria-hidden="true">
       </div>
       <div class="actions">
         <button v-if="!cameraOn && !image" :disabled="busy" @click="startCamera"><Camera aria-hidden="true" :size="20" :stroke-width="2" /> Start photobooth</button>
