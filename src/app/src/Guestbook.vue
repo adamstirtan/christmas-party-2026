@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref } from 'vue'
-import { BookOpen, Camera, PenLine } from '@lucide/vue'
+import { Camera, PenLine } from '@lucide/vue'
 import { api, message, player, useAction, type GuestbookEntry } from './api'
 
 type Border = 'gold' | 'merry' | 'wreath' | 'snow'
@@ -16,7 +16,6 @@ const image = ref('')
 const entries = ref<GuestbookEntry[]>([])
 const status = ref('')
 const cameraOn = ref(false)
-const cameraFailed = ref(false)
 const border = ref<Border>('gold')
 const video = ref<HTMLVideoElement>()
 const { busy, error, run } = useAction()
@@ -104,7 +103,6 @@ function pickBorder(next: Border) {
 
 async function startCamera() {
   error.value = ''
-  cameraFailed.value = false
   image.value = ''
   source = undefined
   busy.value = true
@@ -119,8 +117,7 @@ async function startCamera() {
     await video.value.play()
   } catch {
     stopCamera()
-    cameraFailed.value = true
-    error.value = 'Camera is unavailable. Choose a photo instead.'
+    error.value = 'Camera is unavailable on this device.'
   } finally { busy.value = false }
 }
 
@@ -142,32 +139,6 @@ async function capture() {
     await compose()
     stopCamera()
   } catch (cause) { error.value = message(cause) }
-}
-
-async function select(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file) return
-  image.value = ''
-  error.value = ''
-  busy.value = true
-  try {
-    const bitmap = await createImageBitmap(file)
-    try {
-      const frame = frameSize(720)
-      const canvas = document.createElement('canvas')
-      canvas.width = frame.width
-      canvas.height = frame.height
-      const context = canvas.getContext('2d')
-      if (!context) throw new Error('Photo preview is not available on this device.')
-      const crop = cropToFrame(bitmap.width, bitmap.height)
-      context.drawImage(bitmap, crop.sx, crop.sy, crop.width, crop.height, 0, 0, frame.width, frame.height)
-      source = canvas
-      await compose()
-    } finally { bitmap.close() }
-  } catch (cause) { error.value = message(cause) }
-  finally { busy.value = false }
 }
 
 function removePhoto() {
@@ -198,18 +169,13 @@ void load()
 <template>
   <section class="guestbook-book">
     <div class="guestbook-cover-head">
-      <BookOpen aria-hidden="true" :size="44" :stroke-width="2" />
-      <div>
-        <p class="eyebrow">Stirtan Christmas Party 2026</p>
-        <h1>Guest Book</h1>
-        <p>Sign the book, leave a note, and add a framed photo if you like.</p>
-      </div>
+      <h1>Guest Book</h1>
+      <p>Share a memory, sign the guest book.</p>
     </div>
     <form class="guestbook-page-form stack" @submit.prevent="submit">
       <label>Signature <input v-model="name" maxlength="40" required autocomplete="name" placeholder="Your name"></label>
       <label>Note <textarea v-model="text" maxlength="500" rows="4" required placeholder="Merry Christmas!"></textarea></label>
-      <fieldset class="guestbook-photo-box stack">
-        <legend>Framed photo (optional)</legend>
+      <div class="guestbook-photo-controls stack">
         <div class="border-picker" aria-label="Photo frame">
           <button v-for="item in borders" :key="item.id" type="button" class="frame-tile" :class="{ selected: border === item.id }" :aria-pressed="border === item.id" :aria-label="item.name" @click="pickBorder(item.id)"><img :src="item.src" alt="" class="border-thumb"><span>{{ item.name }}</span></button>
         </div>
@@ -225,9 +191,7 @@ void load()
           <button v-if="image" type="button" class="secondary" :disabled="busy" @click="startCamera">Retake</button>
           <button v-if="image" type="button" class="secondary" :disabled="busy" @click="removePhoto">Remove photo</button>
         </div>
-        <label class="booth-upload"><span>Choose from photos</span><input type="file" accept="image/*" :disabled="busy" @change="select"></label>
-        <p class="guestbook-photo-note">Photos are framed before they are added to the book.</p>
-      </fieldset>
+      </div>
       <button :disabled="busy || !name.trim() || !text.trim()"><PenLine aria-hidden="true" :size="20" :stroke-width="2" /> Sign the guest book</button>
     </form>
     <p v-if="status" role="status" class="guestbook-status">{{ status }}</p>
