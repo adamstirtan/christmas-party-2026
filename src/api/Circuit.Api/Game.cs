@@ -61,7 +61,7 @@ public sealed class Game(Airtable db, IConfiguration settings)
         var station = await Station(Text(body, "slug", 80), ct);
         if (station.Text("Type") == "launch")
         {
-            var distance = Number(body, "score", 1, 1000);
+            var distance = Number(body, "score", 1, 100_000);
             return await AwardLaunch(player, station, distance, ct);
         }
         var max = station.Text("Type") switch { "cookie" => 12, "eggnog" => 100,
