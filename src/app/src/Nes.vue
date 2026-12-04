@@ -403,7 +403,7 @@ onBeforeUnmount(() => {
 <template>
   <section class="card stack">
     <p class="eyebrow">Video Armageddon final</p>
-    <h1>Super Mario Bros. 3 Score Race</h1>
+    <h1>The Wizard Challenge</h1>
     <p>Two minutes thirty, three scripted rivals, and your best score saved to the party leaderboard. Beat Moira, Lucas, and Jimmy Woods if you can.</p>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
 
