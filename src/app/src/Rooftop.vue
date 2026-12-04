@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import * as THREE from 'three'
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Play, RotateCcw } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Candy, ChevronLeft, ChevronRight, Play, RotateCcw, Shield, Zap } from '@lucide/vue'
 import { api, useAction, type Award, type RooftopHighScore } from './api'
 
 type ObstacleType = 'chimney' | 'snowbank' | 'lights'
 interface Obstacle { group: THREE.Group; lane: number; type: ObstacleType }
-interface Pickup { group: THREE.Group; lane: number; type: 'candy' | 'present' }
+interface Pickup { group: THREE.Group; lane: number; type: 'candy' | 'present' | 'turbo' }
 
 const stage = ref<HTMLDivElement>()
 const mode = ref<'idle' | 'playing' | 'done'>('idle')
@@ -14,6 +14,10 @@ const distance = ref(0)
 const candy = ref(0)
 const presents = ref(0)
 const shield = ref(false)
+const boostUntil = ref(0)
+const tickNow = ref(0)
+const boostActive = computed(() => tickNow.value < boostUntil.value)
+const boostFraction = computed(() => boostActive.value ? Math.max(0, Math.min(1, (boostUntil.value - tickNow.value) / 4000)) : 0)
 const flash = ref('Swipe or use the buttons. Do not kiss a chimney.')
 const result = ref<Award>()
 const highScores = ref<RooftopHighScore[]>([])
@@ -45,6 +49,7 @@ let duckUntil = 0
 let invulnerableUntil = 0
 let spawnIn = 24
 let presentIn = 180
+let turboIn = 500
 let resizeObserver: ResizeObserver | undefined
 let pointerStart: { x: number; y: number } | undefined
 let audio: AudioContext | undefined
@@ -127,8 +132,9 @@ function makePlayer() {
   const head = sphere(0.31, 0xffc9a3, 0, 1.62, 0)
   const hat = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.55, 16), mat(0xd62828))
   hat.position.y = 1.98
-  hat.rotation.z = -0.18
-  const pom = sphere(0.11, 0xffffff, 0.18, 2.2, 0)
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.39, 0.12, 16), mat(0xffffff))
+  brim.position.y = 1.78
+  const pom = sphere(0.11, 0xffffff, 0, 2.28, 0)
   const scarf = box(0.68, 0.16, 0.42, 0xffd681, 0, 1.38, 0)
   const belt = box(0.66, 0.12, 0.4, 0x3e2723, 0, 0.78, 0)
   leftLeg = new THREE.Group(); rightLeg = new THREE.Group(); leftArm = new THREE.Group(); rightArm = new THREE.Group()
@@ -136,7 +142,7 @@ function makePlayer() {
   leftArm.position.set(-0.38, 1.28, 0); rightArm.position.set(0.38, 1.28, 0)
   leftLeg.add(box(0.18, 0.62, 0.2, 0x263238, 0, -0.3, 0)); rightLeg.add(box(0.18, 0.62, 0.2, 0x263238, 0, -0.3, 0))
   leftArm.add(box(0.15, 0.58, 0.16, 0x1f8a5b, 0, -0.26, 0)); rightArm.add(box(0.15, 0.58, 0.16, 0x1f8a5b, 0, -0.26, 0))
-  group.add(body, head, hat, pom, scarf, belt, leftLeg, rightLeg, leftArm, rightArm)
+  group.add(body, head, hat, brim, pom, scarf, belt, leftLeg, rightLeg, leftArm, rightArm)
   return group
 }
 
@@ -169,8 +175,18 @@ function makeObstacle(type: ObstacleType, laneIndex: number, z: number): Obstacl
 function makePickup(type: Pickup['type'], laneIndex: number, z: number): Pickup {
   const group = new THREE.Group()
   group.userData.runObject = true
-  group.position.set(lanes[laneIndex], type === 'present' ? 0.55 : 0.75, z)
-  if (type === 'present') {
+  group.position.set(lanes[laneIndex], type === 'present' ? 0.55 : type === 'turbo' ? 0.85 : 0.75, z)
+  if (type === 'turbo') {
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.14, 18), mat(0xffffff))
+    disc.rotation.x = Math.PI / 2
+    group.add(disc)
+    for (let i = 0; i < 4; i++) {
+      const spoke = box(0.72, 0.13, 0.16, 0xd62828)
+      spoke.rotation.z = i * Math.PI / 4
+      group.add(spoke)
+    }
+    group.add(sphere(0.13, 0xffd681, 0, 0, 0.1))
+  } else if (type === 'present') {
     group.add(box(0.62, 0.5, 0.62, 0xd62828))
     group.add(box(0.68, 0.12, 0.68, 0xffd681, 0, 0.28, 0))
     group.add(box(0.14, 0.56, 0.68, 0xffd681))
@@ -191,7 +207,7 @@ function spawnPattern() {
   const z = -92
   const safeLane = Math.floor(Math.random() * 3)
   const obstacleLanes = [0, 1, 2].filter(index => index !== safeLane)
-  const count = Math.random() < 0.45 ? 2 : 1
+  const count = Math.random() < Math.min(0.78, 0.45 + distance.value / 4000) ? 2 : 1
   const types: ObstacleType[] = ['chimney', 'snowbank', 'lights']
   for (let i = 0; i < count; i++) {
     const laneIndex = obstacleLanes.splice(Math.floor(Math.random() * obstacleLanes.length), 1)[0]
@@ -203,6 +219,10 @@ function spawnPattern() {
   if (distance.value > presentIn) {
     pickups.push(makePickup('present', safeLane, z - 5))
     presentIn += 220 + Math.random() * 120
+  }
+  if (distance.value > turboIn) {
+    pickups.push(makePickup('turbo', Math.floor(Math.random() * 3), z - 9))
+    turboIn += 450 + Math.random() * 250
   }
 }
 
@@ -238,9 +258,11 @@ function start() {
   playerX = 0
   playerY = 0
   vy = 0
-  speed = 12
+  speed = 14
   spawnIn = 20
   presentIn = 180
+  turboIn = 500
+  boostUntil.value = 0
   duckUntil = 0
   invulnerableUntil = 0
   mode.value = 'playing'
@@ -290,11 +312,12 @@ function update(dt: number, now: number) {
     segment.position.z += worldSpeed * dt
     if (segment.position.z > 15) segment.position.z -= 130
   }
+  tickNow.value = now
   if (playing) {
-    speed = Math.min(30, speed + dt * 0.28)
+    speed = Math.min(38, 14 + distance.value * 0.0096) + (now < boostUntil.value ? 8 : 0)
     distance.value += speed * dt * 1.25
     spawnIn -= speed * dt
-    if (spawnIn <= 0) { spawnPattern(); spawnIn = 15 + Math.random() * 8 }
+    if (spawnIn <= 0) { spawnPattern(); spawnIn = Math.max(11, 17 - distance.value / 300) + Math.random() * 6 }
     playerX += (lanes[lane] - playerX) * Math.min(1, dt * 12)
     vy -= 24 * dt
     playerY = Math.max(0, playerY + vy * dt)
@@ -328,6 +351,7 @@ function update(dt: number, now: number) {
       if (z > 8) { scene?.remove(pickup.group); return false }
       if (Math.abs(z) < 0.85 && pickup.lane === lane && playerY < 1.7) {
         if (pickup.type === 'present') { shield.value = true; presents.value++; flash.value = 'Present shield ready!'; sound('shield') }
+        else if (pickup.type === 'turbo') { boostUntil.value = now + 4000; flash.value = 'Peppermint turbo! Hold on.'; sound('shield') }
         else { candy.value++; sound('collect') }
         scene?.remove(pickup.group)
         return false
@@ -422,6 +446,16 @@ onBeforeUnmount(() => {
 
     <div class="rooftop-wrap">
       <div ref="stage" class="rooftop-stage" role="img" aria-label="3D rooftop endless runner game" @pointerdown="onPointerDown" @pointerup="onPointerUp"></div>
+      <div class="rooftop-status" aria-label="Run status">
+        <div class="rooftop-plate rooftop-plate--score"><span>Score</span><strong>{{ score.toLocaleString() }}</strong></div>
+        <div class="rooftop-plate rooftop-plate--distance"><span>Distance</span><strong>{{ Math.floor(distance) }}m</strong></div>
+        <div class="rooftop-chips">
+          <span class="rooftop-chip"><Candy aria-hidden="true" :size="18" :stroke-width="2" /> {{ candy }}</span>
+          <span :class="['rooftop-chip', shield ? 'rooftop-chip--on' : 'rooftop-chip--off']"><Shield aria-hidden="true" :size="18" :stroke-width="2" /> {{ shield ? 'Shield' : 'No shield' }}</span>
+          <span v-if="boostActive" class="rooftop-chip rooftop-chip--boost"><Zap aria-hidden="true" :size="18" :stroke-width="2" /> Turbo <span class="rooftop-boost-bar"><span :style="{ width: `${boostFraction * 100}%` }"></span></span></span>
+        </div>
+        <p class="rooftop-flash" role="status">{{ flash }}</p>
+      </div>
       <div v-if="mode === 'done'" class="rooftop-modal" role="dialog" aria-modal="true" aria-labelledby="rooftop-result-title">
         <div class="rooftop-modal-panel stack">
           <h2 id="rooftop-result-title">{{ verdict }}</h2>
@@ -437,14 +471,6 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
-
-    <div class="game-hud">
-      <span>Score <strong>{{ score }}</strong></span>
-      <span>Distance <strong>{{ Math.floor(distance) }}m</strong></span>
-      <span>Candy <strong>{{ candy }}</strong></span>
-      <span>Shield <strong>{{ shield ? 'Ready' : 'None' }}</strong></span>
-    </div>
-    <p role="status">{{ flash }}</p>
 
     <div v-if="mode === 'playing'" class="rooftop-controls">
       <button type="button" @pointerdown.prevent="move(-1)"><ChevronLeft aria-hidden="true" :size="18" :stroke-width="2" /> Left</button>
