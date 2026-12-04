@@ -52,7 +52,13 @@ Check(empty["leaderboard"]!.AsArray().Count == 0 && empty["events"]!.AsArray().C
 var join = await Call(endpoints.Players, new { name = "  Guest " });
 key = join["playerKey"]!.GetValue<string>();
 Check(key.Length == 48 && join["name"]!.GetValue<string>() == "Guest", "Name-only join failed.");
-Check((await Call(r => endpoints.AdminRead(r, "players"), pin: "host-only")).AsArray().Count == 1, "Starter row appeared in the host's player list.");
+fake.Seed("Players", new { Name = "Twin", PlayerKey = "twin-1", CreatedAt = "2026-12-04T00:00:00Z", LastSeenAt = "2026-12-04T00:00:00Z", TotalScore = 0 });
+fake.Seed("Players", new { Name = "Twin", PlayerKey = "twin-2", CreatedAt = "2026-12-04T00:00:00Z", LastSeenAt = "2026-12-04T00:00:00Z", TotalScore = 0 });
+fake.Seed("Attempts", new { PlayerKey = "twin-1", PlayerName = "Twin", StationSlug = "eggnog", Score = 50, PointsAwarded = 15, CompletedAt = "2026-12-04T00:00:00Z" });
+fake.Seed("Attempts", new { PlayerKey = "twin-2", PlayerName = "Twin", StationSlug = "eggnog", Score = 50, PointsAwarded = 15, CompletedAt = "2026-12-04T00:00:00Z" });
+fake.Seed("Attempts", new { PlayerKey = "twin-2", PlayerName = "Twin", StationSlug = "cookie", Score = 5, PointsAwarded = 5, CompletedAt = "2026-12-04T00:00:00Z" });
+Check((await Call(r => endpoints.AdminRead(r, "players"), pin: "host-only")).AsArray().Count == 3, "Starter row appeared in the host's player list.");
+await Call(endpoints.Players, new { name = " guest " }, 409);
 Check(!(await Call(r => endpoints.PublicRead(r, "stations"))).ToJsonString().Contains("hidden-qr-code"), "Public stations leaked a hidden token.");
 Task<JsonNode> Attempt(object body, int status = 200) => Call(r => endpoints.Submissions(r, "attempts"), body, status);
 await Attempt(new { slug = "hidden-1", token = "wrong" }, 403);
@@ -107,7 +113,7 @@ var guestbook = await Call(r => endpoints.PublicRead(r, "guestbook"));
 Check(guestbook.AsArray().Count == 1 && guestbook[0]!["message"]!.GetValue<string>() == "Merry Christmas!", "Guestbook list did not return the signing in received order.");
 Check(await endpoints.GuestbookImage(Request(), guestbookEntry["id"]!.GetValue<string>()) is FileContentResult { ContentType: "image/jpeg" }, "Guestbook JPEG did not round-trip through Airtable.");
 var display = await Call(r => endpoints.PublicRead(r, "display"));
-Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 149 && display["launchHighScores"]![0]!["distance"]!.GetValue<int>() == 1500 && display["cookieHighScores"]![0]!["score"]!.GetValue<int>() == 13, "Approval did not update the scoreboard exactly once.");
+Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]!.AsArray().Count == 2 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 149 && display["leaderboard"]![1]!["name"]!.GetValue<string>() == "Twin" && display["leaderboard"]![1]!["score"]!.GetValue<int>() == 20 && display["launchHighScores"]![0]!["distance"]!.GetValue<int>() == 1500 && display["cookieHighScores"]![0]!["score"]!.GetValue<int>() == 13, "Approval did not update the scoreboard exactly once.");
 Check(await endpoints.PhotoImage(Request(), id) is FileContentResult { ContentType: "image/jpeg" } image &&
     image.FileContents.SequenceEqual(Convert.FromBase64String(jpeg.Split(',')[1])), "Approved JPEG did not round-trip through Airtable.");
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "not confirmed" }, 400, "host-only");

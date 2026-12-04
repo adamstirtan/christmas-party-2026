@@ -31,10 +31,14 @@ public sealed class Game(Airtable db, IConfiguration settings)
         if (pin.Length > 128 || !Matches(pin, expected)) throw new ApiError(403, "Incorrect admin PIN.");
     }
 
+    static string NameKey(string name) => string.Join(' ', name.Trim().Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
+
     public async Task<object> Join(JsonObject body, CancellationToken ct)
     {
         var name = Text(body, "name", 40).Trim();
         if (name.Length == 0 || name.Any(char.IsControl)) throw new ApiError(400, "Enter a name of 1–40 characters.");
+        if ((await Guests(ct)).Any(player => NameKey(player.Text("Name")) == NameKey(name)))
+            throw new ApiError(409, "That name is taken. Choose another name.");
         var playerKey = Key();
         await db.Create("Players", new { Name = name, PlayerKey = playerKey, CreatedAt = Timestamp, LastSeenAt = Timestamp, TotalScore = 0 }, ct);
         return new { name, playerKey };
@@ -133,16 +137,18 @@ public sealed class Game(Airtable db, IConfiguration settings)
 
     public async Task<object> CookieHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
         .Where(a => a.Text("StationSlug") == "cookie")
-        .OrderByDescending(a => a.Number("Score"))
+        .GroupBy(a => NameKey(a.Text("PlayerName")))
+        .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
+        .OrderByDescending(a => a.score)
         .Take(10)
-        .Select(a => new { name = a.Text("PlayerName"), score = a.Number("Score") })
         .ToArray();
 
     public async Task<object> LaunchHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
         .Where(a => a.Text("StationSlug") == "launch")
-        .OrderByDescending(a => a.Number("Score"))
+        .GroupBy(a => NameKey(a.Text("PlayerName")))
+        .Select(group => new { name = group.First().Text("PlayerName"), distance = group.Max(a => a.Number("Score")) })
+        .OrderByDescending(a => a.distance)
         .Take(10)
-        .Select(a => new { name = a.Text("PlayerName"), distance = a.Number("Score") })
         .ToArray();
 
     sealed record Question(string Id, string Prompt, string[] Choices, int Correct);
@@ -331,12 +337,14 @@ public sealed class Game(Airtable db, IConfiguration settings)
             .Where(a => keys.Contains(a.Text("PlayerKey")) && !string.IsNullOrWhiteSpace(a.Text("StationSlug"))).ToList();
         var manual = (await db.List("Events", ct))
             .Where(e => e.Text("Type") == "Manual" && keys.Contains(e.Text("PlayerKey"))).ToList();
-        var byPlayer = attempts.ToLookup(a => a.Text("PlayerKey"));
-        var adjustments = manual.ToLookup(a => a.Text("PlayerKey"));
-        var rankings = players.Select(p =>
+        var rankings = players.GroupBy(p => NameKey(p.Text("Name"))).Select(group =>
         {
-            var key = p.Text("PlayerKey");
-            return new Rank(p.Text("Name"), byPlayer[key].Sum(a => a.Number("PointsAwarded")) + adjustments[key].Sum(a => a.Number("Points")), byPlayer[key].Count());
+            var groupKeys = group.Select(p => p.Text("PlayerKey")).ToHashSet(StringComparer.Ordinal);
+            var groupAttempts = attempts.Where(a => groupKeys.Contains(a.Text("PlayerKey"))).ToArray();
+            var stationPoints = groupAttempts.GroupBy(a => a.Text("StationSlug")).Select(station => station.Max(a => a.Number("PointsAwarded"))).Sum();
+            var manualPoints = manual.Where(e => groupKeys.Contains(e.Text("PlayerKey"))).Sum(e => e.Number("Points"));
+            var completed = groupAttempts.Select(a => a.Text("StationSlug")).Distinct(StringComparer.Ordinal).Count();
+            return new Rank(group.First().Text("Name"), stationPoints + manualPoints, completed);
         }).OrderByDescending(p => p.Score).ThenByDescending(p => p.Completed).ToArray();
         return (rankings, players, attempts, manual);
     }
@@ -362,7 +370,7 @@ public sealed class Game(Airtable db, IConfiguration settings)
                 sort = group.Min(s => s.Number("SortOrder")),
                 name = group.Key,
                 completed = attempts.Count(a => group.Any(s => s.Text("Slug") == a.Text("StationSlug"))),
-                total = players.Length * group.Count(),
+                total = players.GroupBy(p => NameKey(p.Text("Name"))).Count() * group.Count(),
             })
             .OrderBy(p => p.sort)
             .Select(p => new { p.name, p.completed, p.total })
