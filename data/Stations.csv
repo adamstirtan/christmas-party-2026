@@ -1,6 +1,11 @@
 Slug,Name,Type,Points,Active,SortOrder
 selfie,Selfie Booth,selfie,20,true,1
 cookie,Cookie Mouth Game,cookie,30,true,2
-hidden,Hidden QR Code,hidden,25,true,3
-eggnog,Virtual Eggnog Chug,eggnog,30,true,4
-trivia,Christmas Trivia,trivia,25,true,5
+eggnog,Virtual Eggnog Chug,eggnog,30,true,3
+trivia,Christmas Trivia,trivia,25,true,4
+hidden-1,Hidden QR 1,hidden,5,true,5
+hidden-2,Hidden QR 2,hidden,10,true,6
+hidden-3,Hidden QR 3,hidden,10,true,7
+hidden-4,Hidden QR 4,hidden,15,true,8
+hidden-5,Hidden QR 5,hidden,15,true,9
+hidden-6,Hidden QR 6,hidden,25,true,10

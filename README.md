@@ -16,7 +16,7 @@ Create these tables in a dedicated party base. Field names are case-sensitive. *
 | Events | `PlayerKey`, `PlayerName`, `Type`, `Message` (text); `Points` (number); `CreatedAt` (date) |
 | Settings (reserved) | `Key` (text); `Value` (long text) |
 
-Import the sample CSVs in [`data/`](./data/) into **existing** Stations and Questions tables, or add the rows by hand. Mark all desired rows `Active`, preserve the provided slugs/types, and set a unique hidden token in the hidden station's `ConfigJson`: `{"token":"your-random-value-at-least-16-characters"}`. Leave other station config fields blank. Enter nonnegative point values and at least five active trivia questions with four choices each. Do not put the hidden token in a public QR or commit it. Avoid editing score tables while the game is running.
+Import the sample CSVs in [`data/`](./data/) into **existing** Stations and Questions tables, or add the rows by hand. Mark all desired rows `Active`, preserve the provided slugs/types, and set a unique hidden token in each hidden station's `ConfigJson`: `{"token":"your-random-value-at-least-16-characters"}`. Leave other station config fields blank. Enter nonnegative point values and at least five active trivia questions with four choices each. Do not put hidden tokens in public QR codes or commit them. Avoid editing score tables while the game is running.
 
 Scores are calculated from the Airtable Attempts and Events records, not `Players.TotalScore`. The scoreboard ticker combines current station records with host adjustments. Cookie and eggnog keep the best score in normal party operation, with writes serialized per Functions worker and Airtable upserts keyed on player/station. Airtable does not provide a compare-and-swap for simultaneous best-score writes across worker instances, and another worker can serve cached standings for up to 15 seconds. This is designed for a small, trust-based house party, not a high-concurrency competition. A new browser or clearing browser data creates a new player; names are not identities. Monitor the Airtable request quota, especially if using a free plan.
 
@@ -50,11 +50,11 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`. Use the deployed HTTPS address for phone QR codes and camera/motion permissions; desktop `localhost` is also a secure context. The cookie game requires a camera; its model and WASM load from Google and jsDelivr, and video is processed locally and never uploaded. Eggnog’s hold mode does not require motion sensors.
+Open `http://localhost:5173`. Use the deployed HTTPS address for phone QR codes and camera/motion permissions; desktop `localhost` is also a secure context. The cookie game requires a camera; its model and WASM load from Google and jsDelivr, and video is processed locally and never uploaded. Eggnog is a tap game and does not require motion sensors.
 
 Create an Azure Static Web App with a managed API and configure the settings above. Set the repository secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. [`cicd.yml`](./.github/workflows/cicd.yml) builds the Vue app and publishes the Windows .NET 10 isolated Functions API; pushes to `main` deploy both. GitHub Pages cannot run this API. No live Azure resources are created by the repository itself.
 
-1. Open `/print-qr`, unlock the hidden code with the passcode, print the signs, and conceal the hidden sign.
+1. Open `/print-qr`, unlock the hidden codes with the passcode, print the signs, and conceal the hidden signs.
 2. Open `/display` on the projector. Use **Fullscreen** and **Calibrate** to set up the image.
 3. Open `/admin` to approve photos, open or close stations, adjust scores, or clear party records. Reset preserves the station and question setup but removes guest sessions, attempts, adjustments, and photos. Confirm the base belongs to this party first.
 

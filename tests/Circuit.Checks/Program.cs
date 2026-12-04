@@ -11,8 +11,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 var fake = new FakeAirtable();
 fake.Seed("Players", new { });
 fake.Seed("Attempts", new { });
-foreach (var (slug, points) in new[] { ("hidden", 25), ("cookie", 30), ("trivia", 25), ("selfie", 20) })
-    fake.Seed("Stations", new { Slug = slug, Name = slug, Type = slug, Points = points, Active = true, ConfigJson = "{\"token\":\"secret-hidden-qr-code\"}" });
+foreach (var (slug, points) in new[] { ("hidden-1", 25), ("hidden-2", 10), ("cookie", 30), ("eggnog", 30), ("trivia", 25), ("selfie", 20) })
+    fake.Seed("Stations", new { Slug = slug, Name = slug, Type = slug.StartsWith("hidden") ? "hidden" : slug, Points = points, Active = true, ConfigJson = slug == "hidden-2" ? "{\"token\":\"second-hidden-qr-code\"}" : "{\"token\":\"secret-hidden-qr-code\"}" });
 for (var i = 0; i < 6; i++)
     fake.Seed("Questions", new { Question = $"Question {i}", ChoicesJson = "[\"Yes\",\"No\",\"Maybe\",\"Never\"]", CorrectIndex = 0, Active = true });
 
@@ -52,12 +52,18 @@ var join = await Call(endpoints.Players, new { name = "  Guest " });
 key = join["playerKey"]!.GetValue<string>();
 Check(key.Length == 48 && join["name"]!.GetValue<string>() == "Guest", "Name-only join failed.");
 Check((await Call(r => endpoints.AdminRead(r, "players"), pin: "host-only")).AsArray().Count == 1, "Starter row appeared in the host's player list.");
-Check(!(await Call(r => endpoints.PublicRead(r, "stations"))).ToJsonString().Contains("secret-hidden-qr-code"), "Public stations leaked the hidden token.");
+Check(!(await Call(r => endpoints.PublicRead(r, "stations"))).ToJsonString().Contains("hidden-qr-code"), "Public stations leaked a hidden token.");
 Task<JsonNode> Attempt(object body, int status = 200) => Call(r => endpoints.Submissions(r, "attempts"), body, status);
-await Attempt(new { slug = "hidden", token = "wrong" }, 403);
-var hidden = new { slug = "hidden", token = "secret-hidden-qr-code" };
+await Attempt(new { slug = "hidden-1", token = "wrong" }, 403);
+var hidden = new { slug = "hidden-1", token = "secret-hidden-qr-code" };
 var duplicate = await Task.WhenAll(Attempt(hidden), Attempt(hidden));
 Check(duplicate.Sum(a => a["added"]!.GetValue<int>()) == 25, "Duplicate QR awarded points twice.");
+var secondHidden = await Attempt(new { slug = "hidden-2", token = "second-hidden-qr-code" });
+Check(secondHidden["added"]!.GetValue<int>() == 10, "Second hidden QR did not award its own points.");
+await Attempt(new { slug = "eggnog", score = 50 });
+var eggnogBest = await Attempt(new { slug = "eggnog", score = 100 });
+var eggnogLower = await Attempt(new { slug = "eggnog", score = 25 });
+Check(eggnogBest["added"]!.GetValue<int>() == 15 && eggnogLower["score"]!.GetValue<int>() == 100, "Eggnog replay changed the wrong score.");
 await Attempt(new { slug = "cookie", score = 13 }, 400);
 await Attempt(new { slug = "cookie", score = 6 });
 var best = await Attempt(new { slug = "cookie", score = 12 });
@@ -87,7 +93,7 @@ Check(before["photos"]!.AsArray().Count == 0, "Pending photo appeared in public 
 await Call(r => endpoints.Moderate(r, id, "approve"), pin: "host-only");
 await Call(r => endpoints.Moderate(r, id, "approve"), pin: "host-only");
 var display = await Call(r => endpoints.PublicRead(r, "display"));
-Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 90, "Approval did not update the scoreboard exactly once.");
+Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 130, "Approval did not update the scoreboard exactly once.");
 Check(await endpoints.PhotoImage(Request(), id) is FileContentResult { ContentType: "image/jpeg" } image &&
     image.FileContents.SequenceEqual(Convert.FromBase64String(jpeg.Split(',')[1])), "Approved JPEG did not round-trip through Airtable.");
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "not confirmed" }, 400, "host-only");

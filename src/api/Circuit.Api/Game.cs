@@ -74,7 +74,7 @@ public sealed class Game(Airtable db, IConfiguration settings)
     {
         var config = Parse<JsonObject>(station.Text("ConfigJson"));
         return config["token"] is JsonValue value && value.TryGetValue<string>(out var token) && token.Length is >= 16 and <= 256
-            ? token : throw new ApiError(503, "The host must configure the hidden station token.");
+            ? token : throw new ApiError(503, "The host must configure each hidden station token.");
     }
 
     async Task<object> Award(Row player, Row station, int score, int max, bool replayable, CancellationToken ct)
@@ -263,10 +263,18 @@ public sealed class Game(Airtable db, IConfiguration settings)
             .Concat(manual.Select(a => new Activity(a.Text("PlayerName"), a.Text("Message"), a.Number("Points"), a.Text("CreatedAt"))))
             .OrderByDescending(a => a.At, StringComparer.Ordinal).Take(12).ToArray();
         var photos = (await db.List("Photos", ct)).Where(p => p.Text("Status") == "Approved").Select(PhotoInfo).ToArray();
-        var progress = stations.Where(s => s.Flag("Active")).OrderBy(s => s.Number("SortOrder")).Select(s => new
-        {
-            name = s.Text("Name"), completed = attempts.Count(a => a.Text("StationSlug") == s.Text("Slug")), total = players.Length,
-        }).ToArray();
+        var progress = stations.Where(s => s.Flag("Active"))
+            .GroupBy(s => s.Text("Type") == "hidden" ? "Hidden QR codes" : s.Text("Name"))
+            .Select(group => new
+            {
+                sort = group.Min(s => s.Number("SortOrder")),
+                name = group.Key,
+                completed = attempts.Count(a => group.Any(s => s.Text("Slug") == a.Text("StationSlug"))),
+                total = players.Length * group.Count(),
+            })
+            .OrderBy(p => p.sort)
+            .Select(p => new { p.name, p.completed, p.total })
+            .ToArray();
         return new { leaderboard, events, photos, progress };
     }
 

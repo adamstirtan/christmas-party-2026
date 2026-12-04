@@ -13,8 +13,8 @@ const icons: Record<string, string> = { selfie: '📸', cookie: '🍪', hidden: 
 const descriptions: Record<string, string> = {
   selfie: 'Strike a pose for the party scoreboard.',
   cookie: 'Catch flying cookies with your mouth.',
-  hidden: 'A bonus for finding the secret party QR.',
-  eggnog: 'Tilt your phone to fill the glass without spilling.',
+  hidden: 'Find one of the secret QR codes around the house.',
+  eggnog: 'Tap fast to empty bottles before time runs out.',
   trivia: 'Five festive questions against the clock.',
 }
 function load() { return run(async () => { stations.value = await api<Station[]>('stations') }) }
@@ -52,7 +52,7 @@ void load()
       <h1>{{ station.name }}</h1>
       <template v-if="station.type === 'hidden'">
         <p v-if="result" role="status">{{ result.unchanged ? 'You already collected these points.' : `Found it! +${result.added} points.` }}</p>
-        <p v-else-if="!$route.query.token">Find and scan the secret QR code somewhere in the house.</p>
+        <p v-else-if="!$route.query.token">Find and scan one of the secret QR codes somewhere in the house.</p>
         <RouterLink v-else-if="!player" class="button" :to="{ path: '/', query: { next: $route.fullPath } }">Join to claim points</RouterLink>
         <button v-else :disabled="busy" @click="claim">Claim points</button>
       </template>
