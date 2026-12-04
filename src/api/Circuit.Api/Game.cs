@@ -59,9 +59,13 @@ public sealed class Game(Airtable db, IConfiguration settings)
     {
         var player = await Player(key, ct);
         var station = await Station(Text(body, "slug", 80), ct);
+        if (station.Text("Type") == "launch")
+        {
+            var distance = Number(body, "score", 1, 1000);
+            return await AwardLaunch(player, station, distance, ct);
+        }
         var max = station.Text("Type") switch { "cookie" => 12, "eggnog" => 100,
-        "ornament" => 100,
-        "launch" => 100, _ => 0 };
+        "ornament" => 100, _ => 0 };
         if (max != 0)
         {
             var score = Number(body, "score", 1, max);
@@ -93,6 +97,30 @@ public sealed class Game(Airtable db, IConfiguration settings)
         await db.UpsertAttempt(new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = slug, Score = score, PointsAwarded = points, CompletedAt = Timestamp }, ct);
         return new { score, points, added = points - previous, unchanged = false };
     }
+
+    async Task<object> AwardLaunch(Row player, Row station, int distance, CancellationToken ct)
+    {
+        db.Invalidate("Attempts");
+        var key = player.Text("PlayerKey");
+        var slug = station.Text("Slug");
+        var old = (await db.List("Attempts", ct)).FirstOrDefault(a => a.Text("PlayerKey") == key && a.Text("StationSlug") == slug);
+        var previous = old?.Number("PointsAwarded") ?? 0;
+        if (old is not null && old.Number("Score") >= distance)
+            return new { score = old.Number("Score"), points = previous, added = 0, unchanged = true };
+        const int shotPoints = 6; // 3 shots at 2 points each.
+        var bonusMax = Math.Max(0, station.Number("Points") - shotPoints);
+        var bonus = (int)((long)bonusMax * Math.Min(distance, 600) / 600);
+        var points = Math.Max(previous, shotPoints + bonus);
+        await db.UpsertAttempt(new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = slug, Score = distance, PointsAwarded = points, CompletedAt = Timestamp }, ct);
+        return new { score = distance, points, added = points - previous, unchanged = false };
+    }
+
+    public async Task<object> LaunchHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
+        .Where(a => a.Text("StationSlug") == "launch")
+        .OrderByDescending(a => a.Number("Score"))
+        .Take(10)
+        .Select(a => new { name = a.Text("PlayerName"), distance = a.Number("Score"), points = a.Number("PointsAwarded") })
+        .ToArray();
 
     sealed record Question(string Id, string Prompt, string[] Choices, int Correct);
     sealed record Round(string Player, string[] Ids, long Expires);

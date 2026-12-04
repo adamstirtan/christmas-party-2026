@@ -30,6 +30,8 @@ const bestDistance = ref(0)
 const distance = ref(0)
 const message = ref('Tap to lock the angle, tap again to lock power.')
 const result = ref<Award>()
+const shots = ref<number[]>([])
+const highScores = ref<{ name: string; distance: number; points: number }[]>([])
 const { busy, error, run } = useAction()
 
 const groundY = 360
@@ -43,7 +45,8 @@ let swingAt = 0
 let particleId = 1
 
 const camera = computed(() => Math.max(0, present.value.x - 240))
-const rawScore = computed(() => Math.min(100, Math.round(bestDistance.value / 6)))
+const shotPoints = computed(() => shots.value.length * 2)
+const distanceBonus = computed(() => Math.round(24 * Math.min(bestDistance.value, 600) / 600))
 const verdict = computed(() => bestDistance.value >= 600 ? 'North Pole orbit!' : bestDistance.value >= 420 ? 'Epic bounce!' : bestDistance.value >= 260 ? 'Strong delivery.' : bestDistance.value > 0 ? 'The snowbank sends its regards.' : 'Ready for launch.')
 const visibleBoosts = computed(() => boosts.value.filter((boost) => boost.x > camera.value - 120 && boost.x < camera.value + 920))
 const markers = computed(() => {
@@ -55,8 +58,12 @@ function stop() {
   cancelAnimationFrame(frame)
 }
 
+async function loadHighScores() {
+  try { highScores.value = await api<{ name: string; distance: number; points: number }[]>('launch-high-scores') } catch { highScores.value = [] }
+}
+
 function save() {
-  return run(async () => { result.value = await api<Award>('attempts', { slug: 'launch', score: rawScore.value }) })
+  return run(async () => { result.value = await api<Award>('attempts', { slug: 'launch', score: Math.max(1, bestDistance.value) }); await loadHighScores() })
 }
 
 function makeBoosts() {
@@ -85,11 +92,13 @@ function burst(x: number, y: number, color: string, count = 18) {
 }
 
 function finishLaunch() {
-  bestDistance.value = Math.max(bestDistance.value, Math.round(distance.value))
+  const shotDistance = Math.round(distance.value)
+  shots.value.push(shotDistance)
+  bestDistance.value = Math.max(bestDistance.value, shotDistance)
   if (launches.value >= 3) {
     phase.value = 'done'
     stop()
-    if (rawScore.value > 0) void save()
+    if (bestDistance.value > 0) void save()
   } else {
     phase.value = 'between'
     message.value = `Launch ${launches.value} landed at ${Math.round(distance.value)}m. Best: ${bestDistance.value}m.`
@@ -176,6 +185,7 @@ function tick(now: number) {
 function startGame() {
   stop()
   launches.value = 0
+  shots.value = []
   bestDistance.value = 0
   result.value = undefined
   error.value = ''
@@ -216,6 +226,7 @@ function action() {
   }
 }
 
+void loadHighScores()
 onBeforeUnmount(stop)
 </script>
 
@@ -223,7 +234,7 @@ onBeforeUnmount(stop)
   <section class="card stack">
     <p class="eyebrow">Station · Launch challenge</p>
     <h1>Present Launch</h1>
-    <p>Lock the angle, lock the power, then hope the present finds a trampoline, balloon, chimney, or explosive gift. Best of 3 launches.</p>
+    <p>Lock the angle, lock the power, then hope the present finds a trampoline, balloon, chimney, or explosive gift. Each shot earns 2 points, and your best distance goes on the launch high-score list.</p>
 
     <div v-if="phase !== 'done'" class="game-stage launch-stage">
       <svg viewBox="0 0 800 450" role="img" aria-label="Present launch game">
@@ -306,6 +317,7 @@ onBeforeUnmount(stop)
         <span>Launch <strong>{{ Math.min(3, launches + (phase === 'flying' ? 0 : 1)) }}/3</strong></span>
         <span>Distance <strong>{{ Math.round(distance) }}m</strong></span>
         <span>Best <strong>{{ bestDistance }}m</strong></span>
+        <span>Shot points <strong>{{ shotPoints }}</strong></span>
       </div>
       <div class="launch-meters">
         <label>Angle {{ Math.round(angle) }}°<progress :value="angle" max="70"></progress></label>
@@ -322,9 +334,19 @@ onBeforeUnmount(stop)
     <div v-if="phase === 'done'" class="cookie-result stack" role="status">
       <h2>{{ verdict }}</h2>
       <p><strong>{{ bestDistance }}m</strong> best launch</p>
-      <p>Score {{ rawScore }}/100</p>
+      <p>{{ shots.length }} shots × 2 points = {{ shotPoints }} shot points</p>
+      <p>Distance bonus: {{ distanceBonus }} points</p>
       <p v-if="busy">Saving your score…</p>
-      <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score}/100.` : `+${result.added} points!` }}</p>
+      <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score}m.` : `+${result.added} points!` }}</p>
+      <ol v-if="shots.length" class="launch-shots">
+        <li v-for="(shot, index) in shots" :key="index">Shot {{ index + 1 }}: {{ shot }}m · +2 points</li>
+      </ol>
+      <div v-if="highScores.length" class="launch-high-scores">
+        <h3>Launch high scores</h3>
+        <ol>
+          <li v-for="score in highScores" :key="`${score.name}-${score.distance}`">{{ score.name }} · {{ score.distance }}m · {{ score.points }} points</li>
+        </ol>
+      </div>
     </div>
 
     <p v-if="error" role="alert" class="error">{{ error }}</p>

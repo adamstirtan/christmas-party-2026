@@ -147,3 +147,6 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .launch-meters { display: grid; gap: .45rem; }
 .launch-meters label { display: grid; gap: .25rem; color: var(--muted); }
 .launch-meters progress { width: 100%; accent-color: var(--gold); }
+
+.launch-shots, .launch-high-scores ol { margin: .4rem 0 0; padding-left: 1.4rem; }
+.launch-high-scores h3 { margin: .8rem 0 .3rem; }
