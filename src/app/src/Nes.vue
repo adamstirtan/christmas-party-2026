@@ -7,8 +7,7 @@ type Mode = 'no-rom' | 'ready' | 'armed' | 'playing' | 'done'
 
 const canvas = ref<HTMLCanvasElement>()
 const mode = ref<Mode>('no-rom')
-const romName = ref('')
-const status = ref('Select a Super Mario Bros. ROM to set up this station.')
+const status = ref('')
 const currentScore = ref(0)
 const finalScore = ref(0)
 const endReason = ref('')
@@ -20,10 +19,11 @@ const result = ref<Award>()
 const highScores = ref<NesHighScore[]>([])
 const { busy, error, run } = useAction()
 
-const canStart = computed(() => romName.value.length > 0 && mode.value !== 'armed' && mode.value !== 'playing')
+const canStart = computed(() => mode.value === 'ready' || mode.value === 'done')
 const verdict = computed(() => finalScore.value >= 10000 ? 'Coin-op royalty.' : finalScore.value >= 5000 ? 'That is a serious 1-1.' : finalScore.value > 0 ? 'Score banked. Run it back?' : 'No score banked yet.')
 
 const frameStep = 1000 / 60.098
+const romRequest = new AbortController()
 let nes: NES | undefined
 let romBytes: Uint8Array | undefined
 let context: CanvasRenderingContext2D | undefined
@@ -44,43 +44,7 @@ let leftSamples: number[] = []
 let rightSamples: number[] = []
 let gamepadButtons = new Set<number>()
 
-function openDb() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('christmas-nes', 1)
-    request.onupgradeneeded = () => request.result.createObjectStore('rom')
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
-}
-
-async function idbGet() {
-  const db = await openDb()
-  return new Promise<{ name: string; data: ArrayBuffer } | undefined>((resolve, reject) => {
-    const request = db.transaction('rom', 'readonly').objectStore('rom').get('smb')
-    request.onsuccess = () => resolve(request.result as { name: string; data: ArrayBuffer } | undefined)
-    request.onerror = () => reject(request.error)
-  })
-}
-
-async function idbSet(name: string, data: ArrayBuffer) {
-  const db = await openDb()
-  return new Promise<void>((resolve, reject) => {
-    const request = db.transaction('rom', 'readwrite').objectStore('rom').put({ name, data }, 'smb')
-    request.onsuccess = () => resolve()
-    request.onerror = () => reject(request.error)
-  })
-}
-
-async function idbDelete() {
-  const db = await openDb()
-  return new Promise<void>((resolve, reject) => {
-    const request = db.transaction('rom', 'readwrite').objectStore('rom').delete('smb')
-    request.onsuccess = () => resolve()
-    request.onerror = () => reject(request.error)
-  })
-}
-
-function ensureAudio() {
+function ensureAudio(resume = true) {
   if (!audio) {
     audio = new AudioContext()
     gain = audio.createGain()
@@ -88,7 +52,7 @@ function ensureAudio() {
     gain.connect(audio.destination)
     nextAudioTime = 0
   }
-  if (audio.state === 'suspended') void audio.resume()
+  if (resume && audio.state === 'suspended') void audio.resume()
   return audio
 }
 
@@ -175,54 +139,31 @@ function loop(time: number) {
   }
 }
 
-function ensureNes() {
-  if (nes) return nes
-  const sampleRate = ensureAudio().sampleRate
-  nes = new NES({
-    sampleRate,
-    onFrame: frameBuffer => { latestFrame = frameBuffer },
-    onAudioSample: (left, right) => { leftSamples.push(left); rightSamples.push(right) },
-  })
-  return nes
-}
-
 function isNesRom(bytes: Uint8Array) {
   return bytes.length > 16 && bytes[0] === 0x4e && bytes[1] === 0x45 && bytes[2] === 0x53 && bytes[3] === 0x1a
 }
 
-async function loadRomBytes(data: ArrayBuffer, name: string, save = true) {
-  const bytes = new Uint8Array(data)
-  if (!isNesRom(bytes)) throw new Error('That file does not look like a .nes ROM.')
-  romBytes = bytes
-  ensureNes().loadROM(bytes)
-  romName.value = name
-  mode.value = 'ready'
-  result.value = undefined
-  finalScore.value = 0
-  currentScore.value = 0
-  saved = false
-  status.value = 'ROM loaded on this device. Start the challenge when the player is ready.'
-  if (save) await idbSet(name, data)
-}
+async function loadRom() {
+  const response = await fetch(`${import.meta.env.BASE_URL}smb1.nes`, { signal: romRequest.signal })
+  if (!response.ok) throw new Error(`Could not load the game ROM (HTTP ${response.status}).`)
+  const bytes = new Uint8Array(await response.arrayBuffer())
+  if (romRequest.signal.aborted) return
+  if (!isNesRom(bytes)) throw new Error('The game file is not a valid .nes ROM.')
 
-async function onFileChange(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  await run(async () => { await loadRomBytes(await file.arrayBuffer(), file.name) })
-  input.value = ''
-}
-
-async function forgetRom() {
-  await run(async () => {
-    await idbDelete()
-    romBytes = undefined
-    nes = undefined
-    romName.value = ''
-    mode.value = 'no-rom'
-    status.value = 'ROM removed from this device.'
-    context?.clearRect(0, 0, 256, 240)
+  const emulator = new NES({
+    sampleRate: ensureAudio(false).sampleRate,
+    onFrame: frameBuffer => { latestFrame = frameBuffer },
+    onAudioSample: (left, right) => {
+      if (audio?.state !== 'running') return
+      leftSamples.push(left)
+      rightSamples.push(right)
+    },
   })
+  emulator.loadROM(bytes)
+  nes = emulator
+  romBytes = bytes
+  mode.value = 'ready'
+  status.value = 'Game ready. Start the challenge when the player is ready.'
 }
 
 function startChallenge() {
@@ -329,15 +270,11 @@ onMounted(() => {
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
   void loadHighScores()
-  void (async () => {
-    try {
-      const stored = await idbGet()
-      if (stored) await loadRomBytes(stored.data, stored.name, false)
-    } catch { /* The file picker still works if local storage is unavailable. */ }
-  })()
+  void run(loadRom)
 })
 
 onBeforeUnmount(() => {
+  romRequest.abort()
   cancelAnimationFrame(raf)
   window.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('keyup', onKeyUp)
@@ -352,14 +289,9 @@ onBeforeUnmount(() => {
     <p>One life in World 1-1. The score is read from the game and saved to the party leaderboard when the level ends or a life is lost.</p>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
 
-    <label class="nes-file">Select the ROM file on this device
-      <input type="file" accept=".nes,application/octet-stream" @change="onFileChange">
-    </label>
-    <p v-if="romName" class="nes-rom">Loaded: <strong>{{ romName }}</strong> <button class="secondary" type="button" :disabled="busy" @click="forgetRom">Forget ROM</button></p>
-
     <div class="nes-wrap">
       <canvas ref="canvas" class="nes-screen" width="256" height="240" role="img" aria-label="NES emulator screen"></canvas>
-      <div v-if="romName && mode !== 'done'" class="nes-overlay" aria-label="NES touch controls">
+      <div v-if="mode !== 'no-rom' && mode !== 'done'" class="nes-overlay" aria-label="NES touch controls">
         <div class="nes-overlay-top">
           <button type="button" @pointerdown.prevent="press(Controller.BUTTON_SELECT)" @pointerup="release(Controller.BUTTON_SELECT)" @pointerleave="release(Controller.BUTTON_SELECT)" @pointercancel="release(Controller.BUTTON_SELECT)" @contextmenu.prevent>Select</button>
           <button type="button" @pointerdown.prevent="press(Controller.BUTTON_START)" @pointerup="release(Controller.BUTTON_START)" @pointerleave="release(Controller.BUTTON_START)" @pointercancel="release(Controller.BUTTON_START)" @contextmenu.prevent>Start</button>
@@ -394,7 +326,7 @@ onBeforeUnmount(() => {
       <span>Lives <strong>{{ lives }}</strong></span>
       <span>Time <strong>{{ timer }}</strong></span>
     </div>
-    <p role="status">{{ status }}</p>
+    <p role="status">{{ mode === 'no-rom' && busy ? 'Loading game...' : status }}</p>
 
     <div class="actions">
       <button type="button" :disabled="!canStart || busy" @click="startChallenge">Start challenge</button>
