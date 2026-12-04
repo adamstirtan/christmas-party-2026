@@ -217,7 +217,7 @@ public sealed class Game(Airtable db, IConfiguration settings)
     public async Task<object> ManualPoints(JsonObject body, CancellationToken ct)
     {
         var id = Text(body, "playerId", 80);
-        var player = (await db.List("Players", ct)).FirstOrDefault(p => p.Id == id) ?? throw new ApiError(404, "Player not found.");
+        var player = (await Guests(ct)).FirstOrDefault(p => p.Id == id) ?? throw new ApiError(404, "Player not found.");
         var points = Number(body, "points", -999, 999);
         if (points == 0) throw new ApiError(400, "Enter a nonzero point adjustment.");
         await db.Create("Events", new { PlayerKey = player.Text("PlayerKey"), PlayerName = player.Text("Name"), Type = "Manual", Message = "received a host adjustment", Points = points, CreatedAt = Timestamp }, ct);
@@ -227,11 +227,18 @@ public sealed class Game(Airtable db, IConfiguration settings)
     record Rank(string Name, int Score, int Completed);
     record Activity(string Name, string Message, int Points, string At);
 
+    async Task<Row[]> Guests(CancellationToken ct) => (await db.List("Players", ct))
+        .Where(p => !string.IsNullOrWhiteSpace(p.Text("PlayerKey")) && !string.IsNullOrWhiteSpace(p.Text("Name")))
+        .OrderBy(p => p.Text("Name"), StringComparer.OrdinalIgnoreCase).ToArray();
+
     async Task<(Rank[] Rankings, Row[] Players, List<Row> Attempts, List<Row> Manual)> Standings(CancellationToken ct)
     {
-        var players = (await db.List("Players", ct)).OrderBy(p => p.Text("Name"), StringComparer.OrdinalIgnoreCase).ToArray();
-        var attempts = await db.List("Attempts", ct);
-        var manual = (await db.List("Events", ct)).Where(e => e.Text("Type") == "Manual").ToList();
+        var players = await Guests(ct);
+        var keys = players.Select(p => p.Text("PlayerKey")).ToHashSet(StringComparer.Ordinal);
+        var attempts = (await db.List("Attempts", ct))
+            .Where(a => keys.Contains(a.Text("PlayerKey")) && !string.IsNullOrWhiteSpace(a.Text("StationSlug"))).ToList();
+        var manual = (await db.List("Events", ct))
+            .Where(e => e.Text("Type") == "Manual" && keys.Contains(e.Text("PlayerKey"))).ToList();
         var byPlayer = attempts.ToLookup(a => a.Text("PlayerKey"));
         var adjustments = manual.ToLookup(a => a.Text("PlayerKey"));
         var rankings = players.Select(p =>
@@ -244,7 +251,7 @@ public sealed class Game(Airtable db, IConfiguration settings)
 
     public async Task<object> Leaderboard(CancellationToken ct) => (await Standings(ct)).Rankings;
 
-    public async Task<object> AdminPlayers(CancellationToken ct) => (await db.List("Players", ct)).OrderBy(p => p.Text("Name"))
+    public async Task<object> AdminPlayers(CancellationToken ct) => (await Guests(ct))
         .Select(p => new { id = p.Id, name = p.Text("Name") }).ToArray();
 
     public async Task<object> Display(CancellationToken ct)

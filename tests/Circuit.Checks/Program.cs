@@ -9,6 +9,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 
 var fake = new FakeAirtable();
+fake.Seed("Players", new { });
+fake.Seed("Attempts", new { });
 foreach (var (slug, points) in new[] { ("hidden", 25), ("cookie", 30), ("trivia", 25), ("selfie", 20) })
     fake.Seed("Stations", new { Slug = slug, Name = slug, Type = slug, Points = points, Active = true, ConfigJson = "{\"token\":\"secret-hidden-qr-code\"}" });
 for (var i = 0; i < 6; i++)
@@ -43,9 +45,13 @@ HttpRequest Request(object? body = null, string? pin = null)
 static void Check(bool condition, string message) { if (!condition) throw new Exception(message); }
 
 await Call(endpoints.Players, new { name = "   " }, 400);
+var empty = await Call(r => endpoints.PublicRead(r, "display"));
+Check(empty["leaderboard"]!.AsArray().Count == 0 && empty["events"]!.AsArray().Count == 0 &&
+    empty["progress"]!.AsArray().All(p => p!["total"]!.GetValue<int>() == 0), "Starter rows appeared on the empty scoreboard.");
 var join = await Call(endpoints.Players, new { name = "  Guest " });
 key = join["playerKey"]!.GetValue<string>();
 Check(key.Length == 48 && join["name"]!.GetValue<string>() == "Guest", "Name-only join failed.");
+Check((await Call(r => endpoints.AdminRead(r, "players"), pin: "host-only")).AsArray().Count == 1, "Starter row appeared in the host's player list.");
 Check(!(await Call(r => endpoints.PublicRead(r, "stations"))).ToJsonString().Contains("secret-hidden-qr-code"), "Public stations leaked the hidden token.");
 Task<JsonNode> Attempt(object body, int status = 200) => Call(r => endpoints.Submissions(r, "attempts"), body, status);
 await Attempt(new { slug = "hidden", token = "wrong" }, 403);
@@ -97,6 +103,14 @@ sealed class FakeAirtable : HttpMessageHandler, IHttpClientFactory
     List<JsonObject> Table(string table) => tables.TryGetValue(table, out var rows) ? rows : tables[table] = [];
     public void Seed(string table, object fields) => Add(Table(table), JsonSerializer.SerializeToNode(fields)!);
 
+    static JsonObject WriteFields(JsonNode fields)
+    {
+        var values = fields.AsObject();
+        if (values.Any(field => !char.IsAsciiLetterUpper(field.Key[0])))
+            throw new InvalidOperationException("Airtable write changed the case of a field name.");
+        return values;
+    }
+
     JsonObject Add(List<JsonObject> rows, JsonNode fields)
     {
         var record = new JsonObject { ["id"] = $"rec{++nextId}", ["fields"] = fields.DeepClone() };
@@ -112,7 +126,7 @@ sealed class FakeAirtable : HttpMessageHandler, IHttpClientFactory
         var body = request.Content is null ? null : await request.Content.ReadFromJsonAsync<JsonObject>(ct);
         object response;
         if (request.Method == HttpMethod.Get) response = new { records = table };
-        else if (request.Method == HttpMethod.Post) response = Add(table, body!["fields"]!);
+        else if (request.Method == HttpMethod.Post) response = Add(table, WriteFields(body!["fields"]!));
         else if (request.Method == HttpMethod.Delete)
         {
             var ids = uri.Query.TrimStart('?').Split('&').Select(part => part.Split('=')[1]).ToHashSet();
@@ -121,7 +135,7 @@ sealed class FakeAirtable : HttpMessageHandler, IHttpClientFactory
         }
         else if (request.Method == HttpMethod.Patch && body!["performUpsert"] is JsonObject upsert)
         {
-            var fields = body["records"]![0]!["fields"]!;
+            var fields = WriteFields(body["records"]![0]!["fields"]!);
             var keys = upsert["fieldsToMergeOn"]!.AsArray().Select(key => key!.GetValue<string>()).ToArray();
             var record = table.SingleOrDefault(row => keys.All(key => JsonNode.DeepEquals(row["fields"]![key], fields[key])));
             if (record is null) record = Add(table, fields);
@@ -131,7 +145,7 @@ sealed class FakeAirtable : HttpMessageHandler, IHttpClientFactory
         else if (request.Method == HttpMethod.Patch)
         {
             var row = table.Single(row => row["id"]!.GetValue<string>() == path[3]);
-            foreach (var field in body!["fields"]!.AsObject()) row["fields"]![field.Key] = field.Value?.DeepClone();
+            foreach (var field in WriteFields(body!["fields"]!)) row["fields"]![field.Key] = field.Value?.DeepClone();
             response = row;
         }
         else throw new NotSupportedException(request.Method.Method);

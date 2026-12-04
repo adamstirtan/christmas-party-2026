@@ -19,7 +19,7 @@ const codes = computed(() => stations.value.filter(s => s.active).flatMap(statio
   return [{ name: station.name, url: base.value + path + (token ? `?token=${encodeURIComponent(token)}` : '') }]
 }))
 function load() { return run(async () => { stations.value = await api<Station[]>('stations') }) }
-function unlock() { return run(async () => { tokens.value = await api('admin/hidden-codes', undefined, pin.value); pin.value = '' }) }
+function unlock() { return run(async () => { tokens.value = await api('manage/hidden-codes', undefined, pin.value); pin.value = '' }) }
 function print() { window.print() }
 void load()
 </script>

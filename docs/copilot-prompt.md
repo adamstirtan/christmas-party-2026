@@ -50,10 +50,10 @@ API endpoints:
 - POST /api/photos
 - GET /api/questions
 - POST /api/trivia/submit
-- GET /api/admin/photos
-- POST /api/admin/photos/{id}/approve
-- POST /api/admin/photos/{id}/reject
-- POST /api/admin/reset
+- GET /api/manage/photos
+- POST /api/manage/photos/{id}/approve
+- POST /api/manage/photos/{id}/reject
+- POST /api/manage/reset
 
 Frontend routes:
 - / join page, name only

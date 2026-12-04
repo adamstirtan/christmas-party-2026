@@ -18,8 +18,8 @@ function release() { for (const photo of photos.value) URL.revokeObjectURL(photo
 
 async function refresh() {
   const [pending, available, guests] = await Promise.all([
-    api<Photo[]>('admin/photos', undefined, pin.value), api<Station[]>('stations'),
-    api<{ id: string; name: string }[]>('admin/players', undefined, pin.value),
+    api<Photo[]>('manage/photos', undefined, pin.value), api<Station[]>('stations'),
+    api<{ id: string; name: string }[]>('manage/players', undefined, pin.value),
   ])
   const loaded: typeof photos.value = []
   try {
@@ -40,7 +40,7 @@ async function refresh() {
 
 function moderate(id: string, action: 'approve' | 'reject') {
   return run(async () => {
-    await api(`admin/photos/${encodeURIComponent(id)}/${action}`, {}, pin.value)
+    await api(`manage/photos/${encodeURIComponent(id)}/${action}`, {}, pin.value)
     status.value = action === 'approve' ? 'Photo approved.' : 'Photo rejected.'
     await refresh()
   })
@@ -48,7 +48,7 @@ function moderate(id: string, action: 'approve' | 'reject') {
 
 function toggle(station: Station) {
   return run(async () => {
-    const { active } = await api<{ active: boolean }>(`admin/stations/${encodeURIComponent(station.slug)}`, { active: !station.active }, pin.value, 'PATCH')
+    const { active } = await api<{ active: boolean }>(`manage/stations/${encodeURIComponent(station.slug)}`, { active: !station.active }, pin.value, 'PATCH')
     station.active = active
     status.value = `${station.name} ${active ? 'opened' : 'closed'}.`
   })
@@ -56,7 +56,7 @@ function toggle(station: Station) {
 
 function adjust() {
   return run(async () => {
-    await api('admin/points', { playerId: playerId.value, points: points.value }, pin.value)
+    await api('manage/points', { playerId: playerId.value, points: points.value }, pin.value)
     points.value = undefined
     status.value = 'Points adjusted.'
   })
@@ -64,7 +64,7 @@ function adjust() {
 
 function reset() {
   return run(async () => {
-    await api('admin/reset', { confirm: confirm.value }, pin.value)
+    await api('manage/reset', { confirm: confirm.value }, pin.value)
     confirm.value = ''
     status.value = 'Party data cleared.'
     await refresh()

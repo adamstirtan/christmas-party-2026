@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -21,6 +22,7 @@ sealed class ApiError(int status, string message) : Exception(message)
 
 public sealed class Airtable(IHttpClientFactory factory, IConfiguration settings, ILogger<Airtable> log)
 {
+    static readonly JsonSerializerOptions WriteJson = new();
     readonly HttpClient http = factory.CreateClient("airtable");
     readonly SemaphoreSlim gate = new(1);
     readonly Dictionary<string, (DateTimeOffset Expires, List<Row> Rows)> cache = [];
@@ -94,7 +96,7 @@ public sealed class Airtable(IHttpClientFactory factory, IConfiguration settings
             using var request = new HttpRequestMessage(method,
                 $"https://api.airtable.com/v0/{Uri.EscapeDataString(Required("AIRTABLE_BASE_ID"))}/{Uri.EscapeDataString(name)}{suffix}");
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Required("AIRTABLE_API_KEY"));
-            if (body is not null) request.Content = JsonContent.Create(body);
+            if (body is not null) request.Content = JsonContent.Create(body, options: WriteJson);
             using var response = await http.SendAsync(request, ct);
             if (response.StatusCode == HttpStatusCode.TooManyRequests)
             {
