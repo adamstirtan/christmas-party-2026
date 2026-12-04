@@ -259,6 +259,12 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .nes-lucas { width: min(100%, 18rem); margin-inline: auto; border-radius: .8rem; border: 1px solid #ffd681; }
 .nes-wrap { position: relative; width: min(100%, 42rem); margin-inline: auto; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .nes-screen { display: block; aspect-ratio: 256 / 240; width: 100%; overflow: hidden; border-radius: .9rem; border: 1px solid var(--glass-border); background: #000; touch-action: none; image-rendering: pixelated; }
+.nes-score-overlay { position: absolute; top: .5rem; left: .5rem; right: .5rem; z-index: 2; display: flex; justify-content: space-between; gap: .5rem; pointer-events: none; }
+.nes-score-plate { min-width: 5.4rem; padding: .32rem .55rem .42rem; border: 2px solid #00f5ff; background: linear-gradient(135deg, rgb(0 0 0 / .74), rgb(43 0 84 / .68)); box-shadow: 3px 3px 0 #ff2ea6, -2px -2px 0 rgb(255 234 0 / .72), 0 0 14px rgb(0 245 255 / .32); color: #fff; font-family: "Arial Black", Impact, ui-monospace, monospace; text-transform: uppercase; transform: skewX(-8deg); }
+.nes-score-plate span { display: block; color: #00f5ff; font-size: .62rem; letter-spacing: .18em; line-height: 1; text-shadow: 1px 1px 0 #000; }
+.nes-score-plate strong { display: block; color: #ffea00; font-size: clamp(1.05rem, 4.6vw, 1.65rem); letter-spacing: .04em; line-height: 1.05; text-shadow: 2px 2px 0 #ff2ea6, -1px -1px 0 #00f5ff, 0 2px 6px #000; }
+.nes-score-plate--time { border-color: #ff2ea6; box-shadow: -3px 3px 0 #00f5ff, 2px -2px 0 rgb(255 234 0 / .72), 0 0 14px rgb(255 46 166 / .32); text-align: right; transform: skewX(8deg); }
+.nes-score-plate--time span { color: #ff7ad9; }
 .nes-overlay { position: absolute; inset: 0; pointer-events: none; }
 .nes-start-overlay { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; touch-action: none; }
 .nes-start-overlay button { padding: 1rem 1.6rem; border: 2px solid #ffd681; border-radius: 999px; background: #e63946; color: #fff; font-size: 1.35rem; font-weight: 900; box-shadow: 0 8px 28px rgb(0 0 0 / .45); touch-action: none; }

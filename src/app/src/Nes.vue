@@ -427,6 +427,10 @@ onBeforeUnmount(() => {
 
     <div class="nes-wrap" @touchstart.prevent @touchmove.prevent>
       <canvas ref="canvas" class="nes-screen" width="256" height="240" role="img" aria-label="NES emulator screen"></canvas>
+      <div class="nes-score-overlay" aria-hidden="true">
+        <div class="nes-score-plate nes-score-plate--score"><span>Score</span><strong>{{ currentScore.toLocaleString() }}</strong></div>
+        <div class="nes-score-plate nes-score-plate--time"><span>Time</span><strong>{{ clock }}</strong></div>
+      </div>
       <div v-if="canStart && mode !== 'done'" class="nes-start-overlay">
         <button type="button" :disabled="busy" @click="startChallenge">Start final</button>
       </div>
@@ -461,14 +465,6 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div class="game-hud">
-      <span>Score <strong>{{ currentScore.toLocaleString() }}</strong></span>
-      <span>Race score <strong>{{ peakScore.toLocaleString() }}</strong></span>
-      <span>{{ worldLevel }}</span>
-      <span>Lives <strong>{{ lives }}</strong></span>
-      <span>Clock <strong>{{ clock }}</strong></span>
-      <span>Sound <strong>{{ audioState }}</strong></span>
-    </div>
     <p role="status">{{ status }}</p>
 
     <div v-if="mode === 'playing' || mode === 'armed'" class="actions">
