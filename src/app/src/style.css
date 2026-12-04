@@ -4,10 +4,8 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 280px; min-height: 100vh; background: var(--surface); text-align: left; }
-.snow { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
-.snow i { position: absolute; top: -8px; aspect-ratio: 1; border-radius: 50%; background: #efffff; opacity: .62; animation: snowfall linear infinite; }
-@keyframes snowfall { from { transform: translate3d(-18px, 0, 0); } to { transform: translate3d(38px, calc(100vh + 12px), 0); } }
-@media (prefers-reduced-motion: reduce) { .snow { display: none; } }
+.snow { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.party-header, .page, .projector { position: relative; z-index: 1; }
 h1, h2, p, figure { margin: 0; }
 h1, h2 { font-family: Georgia, serif; line-height: 1.05; }
 h1 { font-size: clamp(2.35rem, 8vw, 4.7rem); overflow-wrap: anywhere; }
