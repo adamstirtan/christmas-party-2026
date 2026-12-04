@@ -18,23 +18,24 @@ const timer = ref(0)
 const scoreValid = ref(true)
 const result = ref<Award>()
 const highScores = ref<NesHighScore[]>([])
+const audioState = ref('off')
 const { busy, error, run } = useAction()
 
 const canStart = computed(() => romName.value.length > 0 && mode.value !== 'armed' && mode.value !== 'playing')
-const challengeLength = 120
+const challengeLength = 150
 const elapsed = ref(0)
 const peakScore = ref(0)
 const bots = [
-  { id: 'qualifier', name: 'Qualifier', difficulty: 'Easy', final: 10000 },
-  { id: 'mora', name: 'Mora', difficulty: 'Medium', final: 24000 },
-  { id: 'lucas', name: 'Lucas', difficulty: 'Hard', final: 42000 },
+  { id: 'moira', name: 'Moira', difficulty: 'Easy', final: 12500 },
+  { id: 'lucas', name: 'Lucas', difficulty: 'Medium', final: 25000 },
+  { id: 'jimmy', name: 'Jimmy Woods', difficulty: 'Hard', final: 30000 },
 ]
 function botScore(bot: typeof bots[number], seconds: number) {
   const progress = Math.min(1, Math.max(0, seconds / challengeLength))
   let curve = progress
-  if (bot.id === 'qualifier') curve = progress < 0.5 ? progress * 0.72 : 0.36 + (progress - 0.5) * 1.28
-  if (bot.id === 'mora') curve = Math.pow(progress, 0.92)
-  if (bot.id === 'lucas') curve = progress < 0.25 ? progress * 1.55 : progress < 0.8 ? 0.3875 + (progress - 0.25) * 0.72 : 0.7835 + (progress - 0.8) * 1.0825
+  if (bot.id === 'moira') curve = progress < 0.5 ? progress * 0.72 : 0.36 + (progress - 0.5) * 1.28
+  if (bot.id === 'lucas') curve = Math.pow(progress, 0.92)
+  if (bot.id === 'jimmy') curve = progress < 0.25 ? progress * 1.55 : progress < 0.8 ? 0.3875 + (progress - 0.25) * 0.72 : 0.7835 + (progress - 0.8) * 1.0825
   return Math.floor(bot.final * Math.min(1, curve) / 10) * 10
 }
 const racers = computed(() => [
@@ -43,17 +44,17 @@ const racers = computed(() => [
 ].sort((a, b) => b.score - a.score))
 const playerRank = computed(() => racers.value.findIndex(racer => racer.player) + 1)
 const leader = computed(() => racers.value[0])
-const raceMax = computed(() => Math.max(42000, leader.value?.score ?? 0))
+const raceMax = computed(() => Math.max(30000, leader.value?.score ?? 0))
 const clock = computed(() => {
   const remaining = Math.max(0, Math.ceil(challengeLength - elapsed.value))
   return `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`
 })
 const announcement = computed(() => {
-  if (mode.value === 'done') return playerRank.value === 1 ? 'Video Armageddon champion.' : `${leader.value?.name ?? 'Lucas'} takes the final.`
-  if (mode.value !== 'playing') return 'Three rivals. One two-minute final.'
-  return playerRank.value === 1 ? 'You lead the final.' : `${leader.value?.name ?? 'Lucas'} leads. Chase them down.`
+  if (mode.value === 'done') return playerRank.value === 1 ? 'Video Armageddon champion.' : `${leader.value?.name ?? 'Jimmy Woods'} takes the final.`
+  if (mode.value !== 'playing') return 'Three rivals. One 2:30 final.'
+  return playerRank.value === 1 ? 'You lead the final.' : `${leader.value?.name ?? 'Jimmy Woods'} leads. Chase them down.`
 })
-const verdict = computed(() => finalScore.value > 42000 ? 'You beat Lucas. Video Armageddon champion.' : finalScore.value > 24000 ? 'You beat Mora. Lucas still owns the stage.' : finalScore.value > 10000 ? 'You cleared the qualifier. Mora is next.' : finalScore.value > 0 ? 'Score banked. Run it back?' : 'No score banked yet.')
+const verdict = computed(() => finalScore.value > 30000 ? 'You beat Jimmy Woods. Video Armageddon champion.' : finalScore.value > 25000 ? 'You beat Lucas. Jimmy Woods still owns the stage.' : finalScore.value > 12500 ? 'You beat Moira. Lucas is next.' : finalScore.value > 0 ? 'Score banked. Run it back?' : 'No score banked yet.')
 
 const frameStep = 1000 / 60.098
 let nes: NES | undefined
@@ -78,6 +79,7 @@ let leftSamples: number[] = []
 let rightSamples: number[] = []
 let gamepadButtons = new Set<number>()
 let nesSampleRate = 0
+let activePointers = new Map<number, number>()
 
 function ensureAudio() {
   if (!audio) {
@@ -86,8 +88,15 @@ function ensureAudio() {
     gain.gain.value = 0.45
     gain.connect(audio.destination)
     nextAudioTime = 0
+    const nav = navigator as Navigator & { audioSession?: { type: string } }
+    if (nav.audioSession) nav.audioSession.type = 'playback'
+    const unlock = audio.createBufferSource()
+    unlock.buffer = audio.createBuffer(1, 1, audio.sampleRate)
+    unlock.connect(gain)
+    unlock.start(0)
   }
-  if (audio.state === 'suspended') void audio.resume()
+  if (audio.state !== 'running') void audio.resume()
+  audioState.value = audio.state
   return audio
 }
 
@@ -128,7 +137,28 @@ function drawFrame() {
 }
 
 function press(button: number) {
+  if (audio && audio.state !== 'running') void audio.resume()
   nes?.buttonDown(1, button as never)
+}
+
+function releaseAllButtons() {
+  for (const button of [Controller.BUTTON_A, Controller.BUTTON_B, Controller.BUTTON_SELECT, Controller.BUTTON_START, Controller.BUTTON_UP, Controller.BUTTON_DOWN, Controller.BUTTON_LEFT, Controller.BUTTON_RIGHT]) release(button)
+  activePointers.clear()
+  gamepadButtons.clear()
+}
+
+function touchPress(event: PointerEvent, button: number) {
+  ensureAudio()
+  const target = event.currentTarget as HTMLElement
+  try { target.setPointerCapture(event.pointerId) } catch { /* Pointer capture is best-effort on iOS. */ }
+  activePointers.set(event.pointerId, button)
+  press(button)
+}
+
+function touchRelease(event: PointerEvent) {
+  const button = activePointers.get(event.pointerId)
+  if (button !== undefined) release(button)
+  activePointers.delete(event.pointerId)
 }
 
 function release(button: number) {
@@ -235,8 +265,10 @@ function startChallenge() {
   lastStartPulseAt = armedAt
   saved = false
   mode.value = 'armed'
-  status.value = 'Starting the final. The 2:00 clock starts when the level begins.'
+  status.value = 'Starting the final. The 2:30 clock starts when the level begins.'
+  releaseAllButtons()
   nes.loadROM(romBytes)
+  releaseAllButtons()
   startPulseFrame = frameCount + 55
   startReleaseFrame = frameCount + 65
 }
@@ -250,6 +282,7 @@ function saveScore(score: number) {
 
 function endRun(reason: string) {
   if (mode.value === 'done' || saved) return
+  releaseAllButtons()
   saved = true
   finalScore.value = peakScore.value
   endReason.value = reason
@@ -263,6 +296,7 @@ function endRun(reason: string) {
 }
 
 function readState() {
+  audioState.value = audio?.state ?? 'off'
   if (!nes) return
   const mem = (nes as unknown as { cpu?: { mem?: Uint8Array } }).cpu?.mem
   if (!mem) return
@@ -285,7 +319,7 @@ function readState() {
       challengeStartedAt = performance.now()
       elapsed.value = 0
       mode.value = 'playing'
-      status.value = 'Final live. Two minutes for the highest score.'
+      status.value = 'Final live. Two minutes thirty for the highest score.'
     } else if (mapSeen) {
       status.value = 'On the map. Go right, up, then A into 1-1. The clock starts in the level.'
     } else if (performance.now() - lastStartPulseAt > 2000) {
@@ -339,6 +373,9 @@ onMounted(() => {
   raf = requestAnimationFrame(loop)
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
+  window.addEventListener('pointerup', touchRelease)
+  window.addEventListener('pointercancel', touchRelease)
+  window.addEventListener('blur', releaseAllButtons)
   void loadHighScores()
   void (async () => {
     try {
@@ -355,6 +392,10 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(raf)
   window.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('keyup', onKeyUp)
+  window.removeEventListener('pointerup', touchRelease)
+  window.removeEventListener('pointercancel', touchRelease)
+  window.removeEventListener('blur', releaseAllButtons)
+  releaseAllButtons()
   void audio?.close()
 })
 </script>
@@ -363,7 +404,7 @@ onBeforeUnmount(() => {
   <section class="card stack">
     <p class="eyebrow">Video Armageddon final</p>
     <h1>Super Mario Bros. 3 Score Race</h1>
-    <p>Two minutes, three scripted rivals, and your best score saved to the party leaderboard. Beat the Qualifier, Mora, and Lucas if you can.</p>
+    <p>Two minutes thirty, three scripted rivals, and your best score saved to the party leaderboard. Beat Moira, Lucas, and Jimmy Woods if you can.</p>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
 
     <div class="wizard-stage" aria-label="Video Armageddon leaderboard">
@@ -384,22 +425,22 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div class="nes-wrap">
+    <div class="nes-wrap" @touchstart.prevent @touchmove.prevent>
       <canvas ref="canvas" class="nes-screen" width="256" height="240" role="img" aria-label="NES emulator screen"></canvas>
       <div v-if="romName && mode !== 'done'" class="nes-overlay" aria-label="NES touch controls">
         <div class="nes-overlay-top">
-          <button type="button" @pointerdown.prevent="press(Controller.BUTTON_SELECT)" @pointerup="release(Controller.BUTTON_SELECT)" @pointerleave="release(Controller.BUTTON_SELECT)" @pointercancel="release(Controller.BUTTON_SELECT)" @contextmenu.prevent>Select</button>
-          <button type="button" @pointerdown.prevent="press(Controller.BUTTON_START)" @pointerup="release(Controller.BUTTON_START)" @pointerleave="release(Controller.BUTTON_START)" @pointercancel="release(Controller.BUTTON_START)" @contextmenu.prevent>Start</button>
+          <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_SELECT)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>Select</button>
+          <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_START)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>Start</button>
         </div>
         <div class="nes-dpad">
-          <button type="button" aria-label="Up" @pointerdown.prevent="press(Controller.BUTTON_UP)" @pointerup="release(Controller.BUTTON_UP)" @pointerleave="release(Controller.BUTTON_UP)" @pointercancel="release(Controller.BUTTON_UP)" @contextmenu.prevent>↑</button>
-          <button type="button" aria-label="Left" @pointerdown.prevent="press(Controller.BUTTON_LEFT)" @pointerup="release(Controller.BUTTON_LEFT)" @pointerleave="release(Controller.BUTTON_LEFT)" @pointercancel="release(Controller.BUTTON_LEFT)" @contextmenu.prevent>←</button>
-          <button type="button" aria-label="Right" @pointerdown.prevent="press(Controller.BUTTON_RIGHT)" @pointerup="release(Controller.BUTTON_RIGHT)" @pointerleave="release(Controller.BUTTON_RIGHT)" @pointercancel="release(Controller.BUTTON_RIGHT)" @contextmenu.prevent>→</button>
-          <button type="button" aria-label="Down" @pointerdown.prevent="press(Controller.BUTTON_DOWN)" @pointerup="release(Controller.BUTTON_DOWN)" @pointerleave="release(Controller.BUTTON_DOWN)" @pointercancel="release(Controller.BUTTON_DOWN)" @contextmenu.prevent>↓</button>
+          <button type="button" aria-label="Up" @pointerdown.prevent="touchPress($event, Controller.BUTTON_UP)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>↑</button>
+          <button type="button" aria-label="Left" @pointerdown.prevent="touchPress($event, Controller.BUTTON_LEFT)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>←</button>
+          <button type="button" aria-label="Right" @pointerdown.prevent="touchPress($event, Controller.BUTTON_RIGHT)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>→</button>
+          <button type="button" aria-label="Down" @pointerdown.prevent="touchPress($event, Controller.BUTTON_DOWN)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>↓</button>
         </div>
         <div class="nes-actions">
-          <button type="button" @pointerdown.prevent="press(Controller.BUTTON_B)" @pointerup="release(Controller.BUTTON_B)" @pointerleave="release(Controller.BUTTON_B)" @pointercancel="release(Controller.BUTTON_B)" @contextmenu.prevent>B</button>
-          <button type="button" @pointerdown.prevent="press(Controller.BUTTON_A)" @pointerup="release(Controller.BUTTON_A)" @pointerleave="release(Controller.BUTTON_A)" @pointercancel="release(Controller.BUTTON_A)" @contextmenu.prevent>A</button>
+          <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_B)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>B</button>
+          <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_A)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>A</button>
         </div>
       </div>
       <div v-if="mode === 'done'" class="rooftop-modal" role="dialog" aria-modal="true" aria-labelledby="nes-result-title">
@@ -423,6 +464,7 @@ onBeforeUnmount(() => {
       <span>{{ worldLevel }}</span>
       <span>Lives <strong>{{ lives }}</strong></span>
       <span>Clock <strong>{{ clock }}</strong></span>
+      <span>Sound <strong>{{ audioState }}</strong></span>
     </div>
     <p role="status">{{ status }}</p>
 
