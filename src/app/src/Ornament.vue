@@ -206,6 +206,11 @@ onBeforeUnmount(() => {
     <h1>Andrea’s Ornament Assembly Line</h1>
     <p>One ornament stops in the centre. Flip it upright, add a hook if needed, then slide it. Slide too early and you lose a life. Keep going until you end your shift or run out of lives.</p>
 
+    <div class="ornament-shift-controls">
+      <button type="button" :disabled="mode === 'playing' || busy" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> {{ mode === 'done' ? 'Play again' : 'Start shift' }}</button>
+      <button type="button" class="secondary" :disabled="mode !== 'playing' || busy" @click="finish"><LogOut aria-hidden="true" :size="20" :stroke-width="2" /> End shift</button>
+    </div>
+
     <div v-if="mode !== 'done'" class="game-stage ornament-stage">
       <div class="ornament-frame">
       <svg viewBox="0 0 800 360" role="img" aria-label="Ornament assembly line">
@@ -261,7 +266,6 @@ onBeforeUnmount(() => {
         <button type="button" :disabled="!ready" @pointerdown.prevent="hook"><Anchor aria-hidden="true" :size="20" :stroke-width="2" /> Hook</button>
       </div>
       <button type="button" class="ornament-slide" :disabled="!ready" @pointerdown.prevent="slide"><ArrowRight aria-hidden="true" :size="20" :stroke-width="2" /> Slide</button>
-      <button type="button" class="secondary" @click="finish"><LogOut aria-hidden="true" :size="20" :stroke-width="2" /> End shift</button>
     </div>
 
     <div v-if="mode === 'done'" class="cookie-result stack" role="status">
@@ -281,9 +285,8 @@ onBeforeUnmount(() => {
     </section>
 
     <p v-if="error" role="alert" class="error">{{ error }}</p>
-    <div class="actions">
-      <button v-if="mode === 'idle' || mode === 'done'" :disabled="busy" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> {{ mode === 'done' ? 'Play again' : 'Start shift' }}</button>
-      <button v-if="mode === 'done' && error" class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
+    <div v-if="mode === 'done' && error" class="actions">
+      <button class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
     </div>
   </section>
 </template>

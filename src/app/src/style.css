@@ -189,6 +189,8 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .game-stage > svg { width: 100%; height: auto; display: block; border-radius: .7rem; }
 .game-hud { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; color: var(--muted); }
 .game-hud strong { color: var(--ink); }
+.ornament-shift-controls { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.ornament-shift-controls button { min-height: 3.5rem; font-size: 1.1rem; }
 .ornament-controls { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
 .ornament-controls button { min-height: 4rem; font-size: 1.2rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .belt-line.moving { animation: belt-move .45s linear infinite; }
