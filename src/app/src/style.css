@@ -242,16 +242,19 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 
 .nes-file input::file-selector-button { margin-right: .7rem; padding: .45rem .8rem; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: #2a2010; font-weight: 800; cursor: pointer; }
 .nes-rom { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
-.nes-wrap { position: relative; }
-.nes-screen { aspect-ratio: 256 / 240; width: min(100%, 42rem); margin-inline: auto; overflow: hidden; border-radius: .9rem; border: 1px solid var(--glass-border); background: #000; touch-action: none; }
-.nes-screen canvas { display: block; width: 100% !important; height: 100% !important; image-rendering: pixelated; }
-.nes-controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
-.nes-controls button { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.nes-dpad { display: grid; grid-template-columns: repeat(3, 3.4rem); grid-template-rows: repeat(3, 3.4rem); gap: .35rem; }
-.nes-dpad button { min-height: 3.4rem; padding: 0; font-size: 1.35rem; }
+.nes-wrap { position: relative; width: min(100%, 42rem); margin-inline: auto; }
+.nes-screen { display: block; aspect-ratio: 256 / 240; width: 100%; overflow: hidden; border-radius: .9rem; border: 1px solid var(--glass-border); background: #000; touch-action: none; image-rendering: pixelated; }
+.nes-overlay { position: absolute; inset: 0; pointer-events: none; }
+.nes-overlay button { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; background: rgb(16 41 31 / .16); border: 1px solid rgb(255 247 223 / .38); color: #fff7df; text-shadow: 0 1px 4px #000; backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px); }
+.nes-overlay button:active { background: rgb(255 214 129 / .28); }
+.nes-overlay-top { position: absolute; top: .5rem; left: 50%; transform: translateX(-50%); display: flex; gap: .5rem; }
+.nes-overlay-top button { min-height: 2.2rem; padding: .25rem .65rem; border-radius: 999px; font-size: .8rem; }
+.nes-dpad { position: absolute; left: .5rem; bottom: .5rem; display: grid; grid-template-columns: repeat(3, clamp(2.6rem, 13vw, 3.4rem)); grid-template-rows: repeat(3, clamp(2.6rem, 13vw, 3.4rem)); gap: .25rem; }
+.nes-dpad button { min-height: 0; padding: 0; border-radius: .65rem; font-size: 1.25rem; }
 .nes-dpad button:nth-child(1) { grid-column: 2; }
 .nes-dpad button:nth-child(2) { grid-column: 1; grid-row: 2; }
 .nes-dpad button:nth-child(3) { grid-column: 3; grid-row: 2; }
 .nes-dpad button:nth-child(4) { grid-column: 2; grid-row: 3; }
-.nes-actions { display: grid; grid-template-columns: repeat(2, minmax(4.5rem, 1fr)); gap: .6rem; align-content: start; }
-.nes-actions button { min-height: 3.6rem; font-size: 1.2rem; }
+.nes-actions { position: absolute; right: .5rem; bottom: .7rem; display: flex; align-items: end; gap: .55rem; }
+.nes-actions button { width: clamp(3.4rem, 16vw, 4.4rem); height: clamp(3.4rem, 16vw, 4.4rem); min-height: 0; padding: 0; border-radius: 50%; font-size: 1.25rem; }
+.nes-actions button:first-child { transform: translateY(.45rem); }

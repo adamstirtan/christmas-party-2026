@@ -115,9 +115,9 @@ function drawFrame() {
   for (let i = 0; i < latestFrame.length; i++) {
     const pixel = latestFrame[i]
     const offset = i * 4
-    data[offset] = (pixel >> 16) & 0xff
+    data[offset] = pixel & 0xff
     data[offset + 1] = (pixel >> 8) & 0xff
-    data[offset + 2] = pixel & 0xff
+    data[offset + 2] = (pixel >> 16) & 0xff
     data[offset + 3] = 0xff
   }
   context.putImageData(imageData, 0, 0)
@@ -359,6 +359,22 @@ onBeforeUnmount(() => {
 
     <div class="nes-wrap">
       <canvas ref="canvas" class="nes-screen" width="256" height="240" role="img" aria-label="NES emulator screen"></canvas>
+      <div v-if="romName && mode !== 'done'" class="nes-overlay" aria-label="NES touch controls">
+        <div class="nes-overlay-top">
+          <button type="button" @pointerdown.prevent="press(Controller.BUTTON_SELECT)" @pointerup="release(Controller.BUTTON_SELECT)" @pointerleave="release(Controller.BUTTON_SELECT)" @pointercancel="release(Controller.BUTTON_SELECT)" @contextmenu.prevent>Select</button>
+          <button type="button" @pointerdown.prevent="press(Controller.BUTTON_START)" @pointerup="release(Controller.BUTTON_START)" @pointerleave="release(Controller.BUTTON_START)" @pointercancel="release(Controller.BUTTON_START)" @contextmenu.prevent>Start</button>
+        </div>
+        <div class="nes-dpad">
+          <button type="button" aria-label="Up" @pointerdown.prevent="press(Controller.BUTTON_UP)" @pointerup="release(Controller.BUTTON_UP)" @pointerleave="release(Controller.BUTTON_UP)" @pointercancel="release(Controller.BUTTON_UP)" @contextmenu.prevent>↑</button>
+          <button type="button" aria-label="Left" @pointerdown.prevent="press(Controller.BUTTON_LEFT)" @pointerup="release(Controller.BUTTON_LEFT)" @pointerleave="release(Controller.BUTTON_LEFT)" @pointercancel="release(Controller.BUTTON_LEFT)" @contextmenu.prevent>←</button>
+          <button type="button" aria-label="Right" @pointerdown.prevent="press(Controller.BUTTON_RIGHT)" @pointerup="release(Controller.BUTTON_RIGHT)" @pointerleave="release(Controller.BUTTON_RIGHT)" @pointercancel="release(Controller.BUTTON_RIGHT)" @contextmenu.prevent>→</button>
+          <button type="button" aria-label="Down" @pointerdown.prevent="press(Controller.BUTTON_DOWN)" @pointerup="release(Controller.BUTTON_DOWN)" @pointerleave="release(Controller.BUTTON_DOWN)" @pointercancel="release(Controller.BUTTON_DOWN)" @contextmenu.prevent>↓</button>
+        </div>
+        <div class="nes-actions">
+          <button type="button" @pointerdown.prevent="press(Controller.BUTTON_B)" @pointerup="release(Controller.BUTTON_B)" @pointerleave="release(Controller.BUTTON_B)" @pointercancel="release(Controller.BUTTON_B)" @contextmenu.prevent>B</button>
+          <button type="button" @pointerdown.prevent="press(Controller.BUTTON_A)" @pointerup="release(Controller.BUTTON_A)" @pointerleave="release(Controller.BUTTON_A)" @pointercancel="release(Controller.BUTTON_A)" @contextmenu.prevent>A</button>
+        </div>
+      </div>
       <div v-if="mode === 'done'" class="rooftop-modal" role="dialog" aria-modal="true" aria-labelledby="nes-result-title">
         <div class="rooftop-modal-panel stack">
           <h2 id="nes-result-title">{{ endReason }}</h2>
@@ -385,20 +401,6 @@ onBeforeUnmount(() => {
       <button v-if="mode === 'playing' || mode === 'armed'" class="secondary" type="button" @click="endRun('Run ended')">End run</button>
     </div>
 
-    <div class="nes-controls" aria-label="NES touch controls">
-      <div class="nes-dpad">
-        <button type="button" aria-label="Up" @pointerdown.prevent="press(Controller.BUTTON_UP)" @pointerup="release(Controller.BUTTON_UP)" @pointerleave="release(Controller.BUTTON_UP)" @pointercancel="release(Controller.BUTTON_UP)">↑</button>
-        <button type="button" aria-label="Left" @pointerdown.prevent="press(Controller.BUTTON_LEFT)" @pointerup="release(Controller.BUTTON_LEFT)" @pointerleave="release(Controller.BUTTON_LEFT)" @pointercancel="release(Controller.BUTTON_LEFT)">←</button>
-        <button type="button" aria-label="Right" @pointerdown.prevent="press(Controller.BUTTON_RIGHT)" @pointerup="release(Controller.BUTTON_RIGHT)" @pointerleave="release(Controller.BUTTON_RIGHT)" @pointercancel="release(Controller.BUTTON_RIGHT)">→</button>
-        <button type="button" aria-label="Down" @pointerdown.prevent="press(Controller.BUTTON_DOWN)" @pointerup="release(Controller.BUTTON_DOWN)" @pointerleave="release(Controller.BUTTON_DOWN)" @pointercancel="release(Controller.BUTTON_DOWN)">↓</button>
-      </div>
-      <div class="nes-actions">
-        <button type="button" @pointerdown.prevent="press(Controller.BUTTON_B)" @pointerup="release(Controller.BUTTON_B)" @pointerleave="release(Controller.BUTTON_B)" @pointercancel="release(Controller.BUTTON_B)">B</button>
-        <button type="button" @pointerdown.prevent="press(Controller.BUTTON_A)" @pointerup="release(Controller.BUTTON_A)" @pointerleave="release(Controller.BUTTON_A)" @pointercancel="release(Controller.BUTTON_A)">A</button>
-        <button class="secondary" type="button" @pointerdown.prevent="press(Controller.BUTTON_SELECT)" @pointerup="release(Controller.BUTTON_SELECT)" @pointerleave="release(Controller.BUTTON_SELECT)" @pointercancel="release(Controller.BUTTON_SELECT)">Select</button>
-        <button class="secondary" type="button" @pointerdown.prevent="press(Controller.BUTTON_START)" @pointerup="release(Controller.BUTTON_START)" @pointerleave="release(Controller.BUTTON_START)" @pointercancel="release(Controller.BUTTON_START)">Start</button>
-      </div>
-    </div>
     <p>Keyboard and gamepad work too: arrows move, X is A, Z is B, Enter is Start.</p>
 
     <section class="launch-high-scores">
