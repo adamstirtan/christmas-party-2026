@@ -53,15 +53,29 @@ img { display: block; max-width: 100%; }
 .cards, .signs { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
 .games-intro { display: grid; gap: .8rem; padding: .5rem 0 .75rem; }
 .game-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.station { color: inherit; text-decoration: none; display: grid; align-content: start; gap: .45rem; padding: .9rem; }
-.station:hover { border-color: var(--accent); background: var(--surface); }
-.game-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .55rem; }
-.game-icon, .inline-icon { color: var(--accent); flex: none; }
+.station { position: relative; overflow: hidden; color: inherit; text-decoration: none; display: grid; align-content: start; gap: .7rem; min-height: 12.5rem; padding: 1.1rem; background: #17382a; border-top: .35rem solid var(--game-accent, var(--accent)); transition: transform .16s ease, border-color .16s ease; }
+.station:hover, .station:focus-visible { border-color: var(--game-accent, var(--accent)); transform: translateY(-3px) rotate(0deg); }
+.station--selfie { --game-accent: #ffd681; }
+.station--cookie { --game-accent: #efaa60; }
+.station--eggnog { --game-accent: #ffe9a8; }
+.station--ornament { --game-accent: #8ce8c3; }
+.station--launch { --game-accent: #ff8fab; }
+.station--trivia { --game-accent: #a5d8ff; }
+.station--hidden { --game-accent: #d8b4fe; }
+.game-watermark { position: absolute; right: -1.4rem; bottom: -1.8rem; color: var(--game-accent, var(--accent)); opacity: .09; pointer-events: none; }
+.game-topline { position: relative; display: flex; align-items: center; gap: .6rem; }
+.game-icon, .inline-icon { color: var(--game-accent, var(--accent)); flex: none; }
 .inline-icon { vertical-align: -.15em; }
-.game-copy { display: grid; gap: .22rem; overflow-wrap: anywhere; }
-.game-copy > span { color: var(--muted); font-size: .88rem; }
-.game-copy small, .game-arrow { color: var(--gold); }
-.game-arrow { color: var(--accent); }
+.game-kicker { color: var(--game-accent, var(--accent)); font-size: .78rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+.game-points { margin-left: auto; padding: .22rem .55rem; border-radius: 999px; background: var(--game-accent, var(--accent)); color: #10291f; font-size: .8rem; font-weight: 900; white-space: nowrap; }
+.game-title { position: relative; font-family: Georgia, serif; font-size: 1.45rem; line-height: 1.08; overflow-wrap: anywhere; }
+.game-copy { position: relative; color: var(--muted); overflow-wrap: anywhere; }
+.game-play { position: relative; align-self: end; display: inline-flex; align-items: center; gap: .2rem; color: var(--game-accent, var(--accent)); font-weight: 900; }
+@media (min-width: 621px) {
+  .station:nth-child(odd) { transform: rotate(-.6deg); }
+  .station:nth-child(even) { transform: rotate(.6deg); }
+  .station:hover, .station:focus-visible { transform: translateY(-3px) rotate(0deg); }
+}
 @media (max-width: 620px) {
   .nav { flex-wrap: wrap; }
   .nav nav { width: 100%; }

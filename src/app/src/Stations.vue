@@ -12,13 +12,22 @@ const station = computed(() => stations.value.find(item => item.slug === route.p
 const games = ['selfie', 'cookie', 'eggnog', 'ornament', 'launch', 'trivia']
 const icons = { selfie: Camera, cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, trivia: Snowflake }
 const descriptions: Record<string, string> = {
-  selfie: 'Strike a pose for the party scoreboard.',
-  cookie: 'Catch flying cookies with your mouth.',
-  hidden: 'Find one of the secret QR codes around the house.',
-  eggnog: 'Tap fast to empty bottles before time runs out.',
-  ornament: 'Flip and hook ornaments on the assembly line.',
-  launch: 'Launch a present and chase the lucky bounce.',
-  trivia: 'Five festive questions against the clock.',
+  selfie: 'Make a face worth projecting.',
+  cookie: 'Open wide. The cookies are incoming.',
+  hidden: 'Somewhere in this house, a QR code is hiding.',
+  eggnog: 'Tap like the eggnog owes you money.',
+  ornament: 'Flip it, hook it, do not drop the streak.',
+  launch: 'Send a present flying. Physics may help.',
+  trivia: 'Five questions. Bragging rights included.',
+}
+const kickers: Record<string, string> = {
+  selfie: 'Photo op',
+  cookie: 'Face game',
+  hidden: 'Secret hunt',
+  eggnog: 'Tap sprint',
+  ornament: 'Assembly line',
+  launch: 'Lucky bounce',
+  trivia: 'Brain freeze',
 }
 function load() { return run(async () => { stations.value = await api<Station[]>('stations') }) }
 function claim() {
@@ -41,9 +50,12 @@ void load()
     <p v-if="busy">Loading games…</p>
     <p v-else-if="!error && !stations.some(item => item.active)">No games are open yet.</p>
     <div class="cards game-cards">
-      <RouterLink v-for="item in stations.filter(s => s.active)" :key="item.slug" class="card station" :to="games.includes(item.type) ? `/${item.type}` : `/station/${encodeURIComponent(item.slug)}`">
-        <span class="game-head"><component :is="icons[item.type as keyof typeof icons] || Sparkles" class="game-icon" aria-hidden="true" :size="22" :stroke-width="2" /><strong>{{ item.name }}</strong><ChevronRight class="game-arrow" aria-hidden="true" :size="20" :stroke-width="2" /></span>
-        <span class="game-copy"><span>{{ descriptions[item.type] }}</span><small>{{ item.type === 'launch' ? '2 pts per launch' : `Up to ${item.points} pts` }}</small></span>
+      <RouterLink v-for="item in stations.filter(s => s.active)" :key="item.slug" :class="['card', 'station', `station--${item.type}`]" :to="games.includes(item.type) ? `/${item.type}` : `/station/${encodeURIComponent(item.slug)}`">
+        <component :is="icons[item.type as keyof typeof icons] || Sparkles" class="game-watermark" aria-hidden="true" :size="128" :stroke-width="1.5" />
+        <span class="game-topline"><component :is="icons[item.type as keyof typeof icons] || Sparkles" class="game-icon" aria-hidden="true" :size="34" :stroke-width="2" /><span class="game-kicker">{{ kickers[item.type] || 'Party game' }}</span><span class="game-points">{{ item.type === 'launch' ? '2 pts per launch' : `Up to ${item.points} pts` }}</span></span>
+        <strong class="game-title">{{ item.name }}</strong>
+        <span class="game-copy">{{ descriptions[item.type] }}</span>
+        <span class="game-play">Play <ChevronRight aria-hidden="true" :size="20" :stroke-width="2" /></span>
       </RouterLink>
     </div>
   </template>
