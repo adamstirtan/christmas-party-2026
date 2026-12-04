@@ -233,7 +233,7 @@ onBeforeUnmount(stop)
 <template>
   <section class="card stack">
     <p class="eyebrow">Station · Launch challenge</p>
-    <h1>Present Launch</h1>
+    <h1>Adam’s Present Launch</h1>
     <p>Lock the angle, lock the power, then hope the present finds a trampoline, balloon, chimney, or explosive gift. Each shot earns 2 points, and your best distance goes on the launch high-score list.</p>
 
     <div v-if="phase !== 'done'" class="game-stage launch-stage">
