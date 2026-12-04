@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ChevronRight, Cookie, Footprints, Gamepad2, Milk, Rocket, Search, Sparkles, TreePine } from '@lucide/vue'
+import { ChevronRight, Cookie, Footprints, Gamepad2, Milk, PartyPopper, Play, Rocket, RotateCcw, Search, Sparkles, TreePine } from '@lucide/vue'
 import { api, player, useAction, type Award, type Station } from './api'
 
 const route = useRoute()
@@ -51,7 +51,7 @@ void load()
 
 <template>
   <p v-if="error" role="alert" class="error">{{ error }}</p>
-  <button v-if="error && !stations.length" @click="load">Retry</button>
+  <button v-if="error && !stations.length" @click="load"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry</button>
   <template v-if="!$route.params.slug">
     <div class="games-intro">
       <p class="eyebrow">{{ player ? `Playing as ${player.name}` : 'Pick a game to get started' }}</p>
@@ -76,10 +76,10 @@ void load()
       <template v-if="station.type === 'hidden'">
         <p v-if="result" role="status">{{ result.unchanged ? 'You already collected these points.' : `Found it! +${result.added} points.` }}</p>
         <p v-else-if="!$route.query.token">Find and scan one of the secret QR codes somewhere in the house.</p>
-        <RouterLink v-else-if="!player" class="button" :to="{ path: '/', query: { next: $route.fullPath } }">Join to claim points</RouterLink>
-        <button v-else :disabled="busy" @click="claim">Claim points</button>
+        <RouterLink v-else-if="!player" class="button" :to="{ path: '/', query: { next: $route.fullPath } }"><PartyPopper aria-hidden="true" :size="20" :stroke-width="2" /> Join to claim points</RouterLink>
+        <button v-else :disabled="busy" @click="claim"><Sparkles aria-hidden="true" :size="20" :stroke-width="2" /> Claim points</button>
       </template>
-      <RouterLink v-else-if="games.includes(station.type)" class="button" :to="`/${station.type}`">Play now</RouterLink>
+      <RouterLink v-else-if="games.includes(station.type)" class="button" :to="`/${station.type}`"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play now</RouterLink>
       <p v-else>This station type is not supported.</p>
     </template>
     <p v-else-if="busy">Loading station…</p>

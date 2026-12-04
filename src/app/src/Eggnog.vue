@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { Play, RotateCcw } from '@lucide/vue'
 import { api, useAction, type Award } from './api'
 
 const duration = 15
@@ -131,8 +132,8 @@ onBeforeUnmount(stop)
 
     <p v-if="error" role="alert" class="error">{{ error }}</p>
     <div class="actions">
-      <button v-if="mode === 'idle' || mode === 'done'" :disabled="busy" @click="start">{{ mode === 'done' ? 'Play again' : 'Start chugging' }}</button>
-      <button v-if="mode === 'done' && error" class="secondary" :disabled="busy" @click="save">Retry saving score</button>
+      <button v-if="mode === 'idle' || mode === 'done'" :disabled="busy" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> {{ mode === 'done' ? 'Play again' : 'Start chugging' }}</button>
+      <button v-if="mode === 'done' && error" class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
     </div>
   </section>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { Heart } from '@lucide/vue'
+import { Anchor, ArrowRight, Heart, LogOut, Play, RefreshCw, RotateCcw } from '@lucide/vue'
 import { api, useAction, type Award, type OrnamentHighScore } from './api'
 
 interface Ornament {
@@ -256,11 +256,11 @@ onBeforeUnmount(() => {
       </div>
       <p role="status">{{ flash }}</p>
       <div class="ornament-controls">
-        <button type="button" :disabled="!ready" @pointerdown.prevent="flip">Flip</button>
-        <button type="button" :disabled="!ready" @pointerdown.prevent="hook">Hook</button>
+        <button type="button" :disabled="!ready" @pointerdown.prevent="flip"><RefreshCw aria-hidden="true" :size="20" :stroke-width="2" /> Flip</button>
+        <button type="button" :disabled="!ready" @pointerdown.prevent="hook"><Anchor aria-hidden="true" :size="20" :stroke-width="2" /> Hook</button>
       </div>
-      <button type="button" class="ornament-slide" :disabled="!ready" @pointerdown.prevent="slide">Slide</button>
-      <button type="button" class="secondary" @click="finish">End shift</button>
+      <button type="button" class="ornament-slide" :disabled="!ready" @pointerdown.prevent="slide"><ArrowRight aria-hidden="true" :size="20" :stroke-width="2" /> Slide</button>
+      <button type="button" class="secondary" @click="finish"><LogOut aria-hidden="true" :size="20" :stroke-width="2" /> End shift</button>
     </div>
 
     <div v-if="mode === 'done'" class="cookie-result stack" role="status">
@@ -284,8 +284,8 @@ onBeforeUnmount(() => {
 
     <p v-if="error" role="alert" class="error">{{ error }}</p>
     <div class="actions">
-      <button v-if="mode === 'idle' || mode === 'done'" :disabled="busy" @click="start">{{ mode === 'done' ? 'Play again' : 'Start shift' }}</button>
-      <button v-if="mode === 'done' && error" class="secondary" :disabled="busy" @click="save">Retry saving score</button>
+      <button v-if="mode === 'idle' || mode === 'done'" :disabled="busy" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> {{ mode === 'done' ? 'Play again' : 'Start shift' }}</button>
+      <button v-if="mode === 'done' && error" class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
     </div>
   </section>
 </template>

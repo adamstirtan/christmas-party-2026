@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Maximize, Minimize } from '@lucide/vue'
+import { Maximize, Minimize, Play, Square } from '@lucide/vue'
 import { Controller, NES } from 'jsnes'
 import { api, useAction, type Award, type NesHighScore } from './api'
 
@@ -512,7 +512,7 @@ onBeforeUnmount(() => {
         <div class="nes-overlay-top">
           <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_SELECT)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>Select</button>
           <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_START)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>Start</button>
-          <button v-if="fullscreen && canStart" type="button" :disabled="busy" @pointerdown.prevent="startChallenge">Start game</button>
+          <button v-if="fullscreen && canStart" type="button" :disabled="busy" @pointerdown.prevent="startChallenge"><Play aria-hidden="true" :size="18" :stroke-width="2" /> Start game</button>
           <button type="button" :aria-label="fullscreen ? 'Exit full screen' : 'Full screen'" @pointerdown.prevent="toggleFullscreen"><Minimize v-if="fullscreen" aria-hidden="true" :size="18" :stroke-width="2" /><Maximize v-else aria-hidden="true" :size="18" :stroke-width="2" /></button>
         </div>
         <div class="nes-stick" :class="{ 'nes-stick--active': stickActive }" aria-label="Virtual joystick" @pointerdown.prevent="stickDown" @pointermove.prevent="stickMove" @pointerup.prevent="stickUp" @pointercancel.prevent="stickUp" @lostpointercapture="stickUp" @contextmenu.prevent>
@@ -539,21 +539,21 @@ onBeforeUnmount(() => {
           <p>Final place: <strong>{{ playerRank }} of 4</strong></p>
           <p v-if="result">{{ result.unchanged ? 'Your best NES score stands.' : `Saved. +${result.added} party points.` }}</p>
           <div class="actions rooftop-modal-actions">
-            <button type="button" :disabled="!canStart || busy" @click="startChallenge">Play again</button>
+            <button type="button" :disabled="!canStart || busy" @click="startChallenge"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play again</button>
           </div>
         </div>
       </div>
     </div>
 
     <div v-if="romName && mode !== 'done'" class="actions nes-start-actions">
-      <button v-if="canStart" type="button" :disabled="busy" @click="startChallenge">Start game</button>
-      <button class="secondary" type="button" @click="toggleFullscreen">{{ fullscreen ? 'Exit full screen' : 'Full screen' }}</button>
+      <button v-if="canStart" type="button" :disabled="busy" @click="startChallenge"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Start game</button>
+      <button class="secondary" type="button" @click="toggleFullscreen"><component :is="fullscreen ? Minimize : Maximize" aria-hidden="true" :size="20" :stroke-width="2" />{{ fullscreen ? 'Exit full screen' : 'Full screen' }}</button>
     </div>
 
     <p role="status">{{ status }}</p>
 
     <div v-if="mode === 'playing' || mode === 'armed'" class="actions">
-      <button class="secondary" type="button" @click="endRun('Run ended')">End run</button>
+      <button class="secondary" type="button" @click="endRun('Run ended')"><Square aria-hidden="true" :size="20" :stroke-width="2" /> End run</button>
     </div>
 
     <p>Keyboard and gamepad work too: arrows move, X is A, Z is B, Enter is Start.</p>

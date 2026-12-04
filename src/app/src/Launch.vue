@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { ArrowRight, Crosshair, Play, Rocket, RotateCcw } from '@lucide/vue'
 import { api, useAction, type Award, type LaunchHighScore } from './api'
 
 type Phase = 'idle' | 'angle' | 'power' | 'flying' | 'between' | 'done'
@@ -368,9 +369,9 @@ onBeforeUnmount(stop)
         <span>Best <strong>{{ bestDistance }}m</strong></span>
       </div>
       <div class="launch-action">
-        <button v-if="phase === 'idle'" @click="startGame">Start</button>
-        <button v-else-if="phase === 'angle' || phase === 'power'" @pointerdown.prevent="action">{{ phase === 'angle' ? 'Lock angle' : 'Launch!' }}</button>
-        <button v-else-if="phase === 'between'" @click="nextLaunch">Next launch</button>
+        <button v-if="phase === 'idle'" @click="startGame"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Start</button>
+        <button v-else-if="phase === 'angle' || phase === 'power'" @pointerdown.prevent="action"><component :is="phase === 'angle' ? Crosshair : Rocket" aria-hidden="true" :size="20" :stroke-width="2" />{{ phase === 'angle' ? 'Lock angle' : 'Launch!' }}</button>
+        <button v-else-if="phase === 'between'" @click="nextLaunch"><ArrowRight aria-hidden="true" :size="20" :stroke-width="2" /> Next launch</button>
       </div>
       <div class="launch-meters">
         <label>Angle {{ Math.round(angle) }}°<progress :value="angle" max="70"></progress></label>
@@ -402,8 +403,8 @@ onBeforeUnmount(stop)
 
     <p v-if="error" role="alert" class="error">{{ error }}</p>
     <div class="actions">
-      <button v-if="phase === 'done'" :disabled="busy" @click="startGame">Play again</button>
-      <button v-if="phase === 'done' && error" class="secondary" :disabled="busy" @click="save">Retry saving score</button>
+      <button v-if="phase === 'done'" :disabled="busy" @click="startGame"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play again</button>
+      <button v-if="phase === 'done' && error" class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
     </div>
   </section>
 </template>

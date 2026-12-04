@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
-import { Bomb, Cookie as CookieIcon, Heart } from '@lucide/vue'
+import { Bomb, Cookie as CookieIcon, Heart, Play, RotateCcw } from '@lucide/vue'
 import { api, useAction, type Award, type CookieHighScore } from './api'
 import type { FaceLandmarker } from '@mediapipe/tasks-vision'
 
@@ -319,7 +319,7 @@ onBeforeUnmount(() => {
       <p v-else>No high scores yet.</p>
     </section>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
-    <button v-if="mode === 'idle' || mode === 'done'" :disabled="busy" @click="start">{{ mode === 'done' ? 'Play again' : 'Start game' }}</button>
-    <button v-if="mode === 'done' && error" class="secondary" :disabled="busy" @click="save">Retry saving score</button>
+    <button v-if="mode === 'idle' || mode === 'done'" :disabled="busy" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> {{ mode === 'done' ? 'Play again' : 'Start game' }}</button>
+    <button v-if="mode === 'done' && error" class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
   </section>
 </template>

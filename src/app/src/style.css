@@ -14,10 +14,11 @@ p { color: var(--muted); text-align: left; }
 a { color: var(--mint); }
 button, input, select { font: inherit; }
 button, .button {
-  display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: .55rem 1rem; border-radius: .65rem;
+  display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .5rem; padding: .55rem 1rem; border-radius: .65rem;
   border: 1px solid transparent; background: var(--gold); color: #2a2010; font-weight: 750; text-decoration: none; cursor: pointer;
 }
 button:disabled { opacity: .55; cursor: not-allowed; }
+button svg, .button svg { flex: none; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 button.secondary { background: var(--surface); color: #fff7df; border-color: var(--line); }
 button.danger { background: #ffaaa5; }

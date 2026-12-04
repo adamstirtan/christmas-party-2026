@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import * as THREE from 'three'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Play, RotateCcw } from '@lucide/vue'
 import { api, useAction, type Award, type RooftopHighScore } from './api'
 
 type ObstacleType = 'chimney' | 'snowbank' | 'lights'
@@ -430,8 +431,8 @@ onBeforeUnmount(() => {
           <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score}.` : `New personal best: ${result.score} · +${result.added} points!` }}</p>
           <p v-if="error" role="alert" class="error">{{ error }}</p>
           <div class="actions rooftop-modal-actions">
-            <button :disabled="busy" @click="start">Dash again</button>
-            <button v-if="error" class="secondary" :disabled="busy" @click="save">Retry saving score</button>
+            <button :disabled="busy" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Dash again</button>
+            <button v-if="error" class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
           </div>
         </div>
       </div>
@@ -446,10 +447,10 @@ onBeforeUnmount(() => {
     <p role="status">{{ flash }}</p>
 
     <div v-if="mode === 'playing'" class="rooftop-controls">
-      <button type="button" @pointerdown.prevent="move(-1)">Left</button>
-      <button type="button" @pointerdown.prevent="jump">Jump</button>
-      <button type="button" @pointerdown.prevent="duck">Duck</button>
-      <button type="button" @pointerdown.prevent="move(1)">Right</button>
+      <button type="button" @pointerdown.prevent="move(-1)"><ChevronLeft aria-hidden="true" :size="18" :stroke-width="2" /> Left</button>
+      <button type="button" @pointerdown.prevent="jump"><ArrowUp aria-hidden="true" :size="18" :stroke-width="2" /> Jump</button>
+      <button type="button" @pointerdown.prevent="duck"><ArrowDown aria-hidden="true" :size="18" :stroke-width="2" /> Duck</button>
+      <button type="button" @pointerdown.prevent="move(1)"><ChevronRight aria-hidden="true" :size="18" :stroke-width="2" /> Right</button>
     </div>
 
     <section class="cookie-high-scores" aria-label="Rooftop Dash high scores">
@@ -464,7 +465,7 @@ onBeforeUnmount(() => {
     </section>
 
     <div v-if="mode === 'idle'" class="actions">
-      <button :disabled="busy" @click="start">Start dash</button>
+      <button :disabled="busy" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Start dash</button>
     </div>
   </section>
 </template>

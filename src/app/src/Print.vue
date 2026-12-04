@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { Eye, Printer, RotateCcw } from '@lucide/vue'
 import { api, useAction, type Station } from './api'
 import Qr from './Qr.vue'
 import { partyName } from './party'
@@ -29,10 +30,10 @@ void load()
   <div class="no-print stack">
     <p class="eyebrow">Host tools</p><h1>Print QR signs</h1>
     <label>Party site address <input v-model="origin" type="url"></label>
-    <form class="actions" @submit.prevent="unlock"><label>Admin PIN for hidden codes <input v-model="pin" type="password" maxlength="128" required></label><button :disabled="busy">Include hidden codes</button></form>
-    <p v-if="error" class="error" role="alert">{{ error }}</p><button v-if="error && !stations.length" @click="load">Retry loading stations</button>
+    <form class="actions" @submit.prevent="unlock"><label>Admin PIN for hidden codes <input v-model="pin" type="password" maxlength="128" required></label><button :disabled="busy"><Eye aria-hidden="true" :size="20" :stroke-width="2" /> Include hidden codes</button></form>
+    <p v-if="error" class="error" role="alert">{{ error }}</p><button v-if="error && !stations.length" @click="load"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry loading stations</button>
     <p v-if="!base" class="error">Enter a valid HTTP or HTTPS address.</p>
-    <button :disabled="!base || busy" @click="print">Print signs</button>
+    <button :disabled="!base || busy" @click="print"><Printer aria-hidden="true" :size="20" :stroke-width="2" /> Print signs</button>
   </div>
   <div v-if="base" class="signs">
     <section v-for="code in [{name: 'Join the party', url: base + '/'}, ...codes]" :key="code.url" class="card sign"><p class="eyebrow">{{ partyName }}</p><h2>{{ code.name }}</h2><Qr :url="code.url" :label="`Scan for ${code.name}`" /><p>Scan with your phone camera</p></section>
