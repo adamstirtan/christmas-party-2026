@@ -1,17 +1,34 @@
 <script setup lang="ts">
 import { player } from './api'
+import { partyName } from './party'
+
+const snow = Array.from({ length: 18 }, (_, index) => ({
+  left: `${(index * 37 + 5) % 100}%`,
+  width: `${2 + index % 4}px`,
+  animationDelay: `${-index * 1.37}s`,
+  animationDuration: `${12 + index % 7 * 2}s`,
+}))
 </script>
 
 <template>
-  <header v-if="$route.path !== '/display'" class="nav">
-    <RouterLink to="/" class="brand"><span aria-hidden="true">✦</span> Christmas Circuit</RouterLink>
-    <nav aria-label="Main"><RouterLink to="/stations">Stations</RouterLink> <RouterLink to="/display">Scoreboard</RouterLink></nav>
+  <div v-if="!['/display', '/print-qr'].includes($route.path)" class="snow" aria-hidden="true">
+    <i v-for="(flake, index) in snow" :key="index" :style="flake"></i>
+  </div>
+  <header v-if="$route.path !== '/display'" class="party-header">
+    <div class="nav">
+      <RouterLink to="/" class="brand"><span aria-hidden="true">❄</span> {{ partyName }}</RouterLink>
+      <nav aria-label="Party navigation">
+        <RouterLink to="/stations" :class="{ 'nav-current': $route.meta.player || $route.path.startsWith('/station/') }">Games</RouterLink>
+        <RouterLink to="/display">Scoreboard</RouterLink>
+      </nav>
+    </div>
   </header>
   <main :class="$route.path === '/display' ? 'projector' : 'page'">
-    <section v-if="$route.meta.player && !player" class="card">
-      <h1>Join the hunt first</h1>
-      <p>Enter your name and we'll bring you right back here.</p>
-      <RouterLink class="button" :to="{ path: '/', query: { next: $route.fullPath } }">Join the hunt</RouterLink>
+    <RouterLink v-if="$route.meta.player || $route.path.startsWith('/station/')" class="back-link" to="/stations"><span aria-hidden="true">←</span> All games</RouterLink>
+    <section v-if="$route.meta.player && !player" class="card stack">
+      <h1>Join the party to play</h1>
+      <p>Enter your name and we'll bring you right back to this game.</p>
+      <RouterLink class="button" :to="{ path: '/', query: { next: $route.fullPath } }">Join the party</RouterLink>
     </section>
     <RouterView v-else :key="$route.path" />
   </main>

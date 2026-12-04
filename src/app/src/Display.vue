@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api, message, type Board } from './api'
 import Qr from './Qr.vue'
+import { partyName } from './party'
 
 const board = ref<Board>()
 const step = ref(0)
@@ -41,8 +42,8 @@ onBeforeUnmount(() => { clearInterval(pollTimer); clearInterval(rotation) })
 
 <template>
   <header class="display-head">
-    <div><p class="eyebrow">Live holiday scoreboard</p><h1>Christmas Circuit</h1></div>
-    <div class="actions display-controls"><RouterLink to="/">Home</RouterLink><button class="secondary" @click="fullscreen">Fullscreen</button><button class="secondary" :aria-pressed="calibration" @click="calibration = !calibration">Calibrate</button></div>
+    <div><p class="eyebrow">Live party scoreboard</p><h1>{{ partyName }}</h1></div>
+    <div class="actions display-controls"><RouterLink class="back-link" to="/stations"><span aria-hidden="true">←</span> Games</RouterLink><button class="secondary" @click="fullscreen">Fullscreen</button><button class="secondary" :aria-pressed="calibration" @click="calibration = !calibration">Calibrate</button></div>
   </header>
   <p v-if="fullscreenError" class="error" role="alert">Fullscreen unavailable: {{ fullscreenError }}</p>
   <p v-if="error" class="error" role="alert">{{ board ? 'Showing the last update. ' : '' }}{{ error }}</p>
@@ -61,11 +62,11 @@ onBeforeUnmount(() => { clearInterval(pollTimer); clearInterval(rotation) })
       <figure v-if="photo"><img :key="photo.id" :src="photo.image" :alt="`Party selfie from ${photo.name}`"><figcaption>{{ photo.name }}</figcaption></figure>
       <p v-else>Approved party photos will appear here.</p>
     </section>
-    <section class="card join-qr"><h2>Scan to join</h2><Qr :url="joinUrl" label="Scan to join the Christmas Circuit" /></section>
+    <section class="card join-qr"><h2>Scan to join</h2><Qr :url="joinUrl" :label="`Scan to join ${partyName}`" /></section>
   </div>
   <section v-if="board?.progress.length" class="progress-list" aria-label="Station progress">
     <div v-for="station in board.progress" :key="station.name"><strong>{{ station.name }}</strong><progress :value="station.completed" :max="Math.max(1, station.total)"></progress><span>{{ station.completed }}/{{ station.total }}</span></div>
   </section>
-  <p class="ticker"><strong>Latest from the hunt</strong> <span v-if="activity">{{ activity.name }} {{ activity.message }} · {{ activity.points }} pts</span><span v-else>Waiting for the first completion…</span></p>
+  <p class="ticker"><strong>Party highlights</strong> <span v-if="activity">{{ activity.name }} {{ activity.message }} · {{ activity.points }} pts</span><span v-else>Waiting for the first score…</span></p>
   <div v-if="calibration" class="calibration" aria-hidden="true"><i></i><i></i><i></i><i></i><div></div></div>
 </template>

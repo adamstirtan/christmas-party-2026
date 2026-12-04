@@ -1,6 +1,6 @@
-# Christmas Scavenger Circuit
+# Stirtan Christmas Party 2026
 
-A mobile-first Christmas party hunt with five QR stations, a live projector scoreboard, and a host dashboard. Guests join with just a name; the browser remembers their player key. Use the same browser when scanning each code.
+A mobile-first Christmas party game app with five challenges, a live projector scoreboard, and a host dashboard. Guests join with just a name and can choose games in any order or scan a QR sign. The browser remembers their player key; use the same browser when scanning each code.
 
 ## Set up Airtable
 
@@ -50,7 +50,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`. Use the deployed HTTPS address for phone QR codes and camera/motion permissions; desktop `localhost` is also a secure context. The cookie model and WASM load from Google and jsDelivr; video is processed locally and never uploaded. The tap and hold modes do not require sensors.
+Open `http://localhost:5173`. Use the deployed HTTPS address for phone QR codes and camera/motion permissions; desktop `localhost` is also a secure context. The cookie game requires a camera; its model and WASM load from Google and jsDelivr, and video is processed locally and never uploaded. Eggnog’s hold mode does not require motion sensors.
 
 Create an Azure Static Web App with a managed API and configure the settings above. Set the repository secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. [`cicd.yml`](./.github/workflows/cicd.yml) builds the Vue app and publishes the Windows .NET 10 isolated Functions API; pushes to `main` deploy both. GitHub Pages cannot run this API. No live Azure resources are created by the repository itself.
 

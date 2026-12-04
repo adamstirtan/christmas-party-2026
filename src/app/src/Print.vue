@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { api, useAction, type Station } from './api'
 import Qr from './Qr.vue'
+import { partyName } from './party'
 
 const stations = ref<Station[]>([])
 const tokens = ref<{ slug: string; token: string }[]>([])
@@ -34,6 +35,6 @@ void load()
     <button :disabled="!base || busy" @click="print">Print signs</button>
   </div>
   <div v-if="base" class="signs">
-    <section v-for="code in [{name: 'Join the hunt', url: base + '/'}, ...codes]" :key="code.url" class="card sign"><p class="eyebrow">Christmas Circuit</p><h2>{{ code.name }}</h2><Qr :url="code.url" :label="`Scan for ${code.name}`" /><p>Scan with your phone camera</p></section>
+    <section v-for="code in [{name: 'Join the party', url: base + '/'}, ...codes]" :key="code.url" class="card sign"><p class="eyebrow">{{ partyName }}</p><h2>{{ code.name }}</h2><Qr :url="code.url" :label="`Scan for ${code.name}`" /><p>Scan with your phone camera</p></section>
   </div>
 </template>

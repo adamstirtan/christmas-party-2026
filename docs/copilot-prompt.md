@@ -69,7 +69,7 @@ Frontend routes:
 
 Station details:
 - Selfie Booth: camera or upload, preview, compress, submit. Approved photos appear on the projector slideshow.
-- Cookie Mouth Game: use browser computer vision, preferably MediaPipe Tasks Vision FaceLandmarker, to detect mouth landmarks. Cookies move into frame. Collision is mouth center/radius overlap with cookie circles. Process video locally only. Fallback to tap-the-cookie if camera or face detection fails.
+- Cookie Mouth Game: use browser computer vision, preferably MediaPipe Tasks Vision FaceLandmarker, to detect mouth landmarks without drawing a marker. Large cookies travel across the frame from different edges. Collision is mouth center/radius overlap with the cookie; catches trigger a crunch and crumb burst. Process video locally only. Show retry guidance if camera or face detection fails.
 - Hidden QR Code: QR URL includes station slug and token. Scanning awards points once per player.
 - Virtual Eggnog Chug: use accelerometer/device orientation where available. Tilt in the sweet spot fills the meter. Spill penalty for too much tilt or shake. Fallback to press-and-hold.
 - Christmas Trivia: 5 random active questions, 4 choices, short timer, server-side validation where practical.
@@ -94,7 +94,7 @@ Acceptance criteria:
 - A guest can join with only a name.
 - QR station links work on phones.
 - Selfie photos can be submitted, approved, and shown on /display.
-- Cookie game detects mouth position and cookie collisions in the browser, with fallback.
+- Cookie game detects mouth position and cookie collisions in the browser and shows a score with a replay option.
 - Eggnog game uses motion sensors where available, with fallback.
 - Hidden QR awards points once per player.
 - Trivia awards points once per player.
