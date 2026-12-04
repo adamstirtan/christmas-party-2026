@@ -276,7 +276,7 @@ onBeforeUnmount(() => {
 
 <template>
   <canvas v-if="$route.path !== '/print-qr'" ref="snowCanvas" class="snow" aria-hidden="true"></canvas>
-  <header v-if="$route.path !== '/display'" class="party-header">
+  <header class="party-header">
     <div class="nav">
       <RouterLink to="/" class="brand"><Snowflake aria-hidden="true" :size="20" :stroke-width="2" /> {{ partyName }}</RouterLink>
       <nav aria-label="Party navigation">
@@ -286,7 +286,7 @@ onBeforeUnmount(() => {
       </nav>
     </div>
   </header>
-  <main :class="$route.path === '/display' ? 'projector' : 'page'">
+  <main class="page">
     <RouterLink v-if="$route.meta.player || $route.path.startsWith('/station/')" class="back-link" to="/stations"><ArrowLeft aria-hidden="true" :size="18" :stroke-width="2" /> All games</RouterLink>
     <section v-if="$route.meta.player && !player" class="card stack">
       <h1>Join the party to play</h1>
