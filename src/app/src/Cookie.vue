@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { Cookie as CookieIcon } from '@lucide/vue'
 import { api, useAction, type Award } from './api'
 import type { FaceLandmarker } from '@mediapipe/tasks-vision'
 
@@ -199,7 +200,7 @@ onBeforeUnmount(() => {
     <p v-if="notice" role="status">{{ notice }}</p>
     <div v-if="mode === 'loading' || mode === 'camera' || (mode === 'done' && burst)" class="arena cookie-arena" :style="{ '--cookie-size': `${radius * 200}%` }">
       <video ref="video" muted autoplay playsinline></video>
-      <CookieIcon v-if="mode === 'camera' && ready" aria-hidden="true" class="cookie" :stroke-width="2" :style="{ left: `${cookie.x * 100}%`, top: `${cookie.y * 100}%` }" />
+      <CookieIcon v-if="mode === 'camera' && ready" aria-hidden="true" class="cookie" :stroke-width="2.5" :style="{ left: `${cookie.x * 100}%`, top: `${cookie.y * 100}%` }" />
       <div v-if="burst" :key="burst.id" class="cookie-burst" aria-hidden="true" :style="{ left: `${burst.x * 100}%`, top: `${burst.y * 100}%` }" @animationend.self="burst = undefined">
         <span>CRUNCH!</span>
         <i v-for="crumb in 8" :key="crumb" :style="{ '--angle': `${crumb * 45}deg` }"></i>
