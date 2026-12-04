@@ -4,13 +4,11 @@ import { api, message, type Board } from './api'
 import Qr from './Qr.vue'
 
 const board = ref<Board>()
-const step = ref(0)
 const error = ref('')
 const joinUrl = `${location.origin}/`
-const activity = computed(() => board.value?.events.length ? board.value.events[step.value % board.value.events.length] : undefined)
+const highlights = computed(() => board.value?.events ?? [])
 let polling = false
 let pollTimer = 0
-let rotation = 0
 
 async function poll() {
   if (polling) return
@@ -23,9 +21,8 @@ async function poll() {
 onMounted(() => {
   void poll()
   pollTimer = window.setInterval(poll, 3000)
-  rotation = window.setInterval(() => { step.value++ }, 6000)
 })
-onBeforeUnmount(() => { clearInterval(pollTimer); clearInterval(rotation) })
+onBeforeUnmount(() => { clearInterval(pollTimer) })
 </script>
 
 <template>
@@ -43,55 +40,48 @@ onBeforeUnmount(() => { clearInterval(pollTimer); clearInterval(rotation) })
     </section>
     <section class="card join-qr"><h2>Join game</h2><Qr :url="joinUrl" label="Join game" /></section>
   </div>
-  <section class="card standings launch-board">
-    <h2>Olivia’s Cookie Crunch high scores</h2>
-    <div v-if="board?.cookieHighScores?.length" class="launch-score-cards launch-score-cards--display">
-      <article v-for="score in board.cookieHighScores.slice(0, 5)" :key="`${score.name}-${score.score}`" class="launch-score-card">
-        <h3>{{ score.name }}</h3>
-        <strong>{{ score.score }}</strong>
-      </article>
-    </div>
-    <p v-else>No cookie high scores yet.</p>
+  <section class="arcade-board">
+    <header><h2>Olivia’s Cookie Crunch</h2><span>Top 10</span></header>
+    <ol v-if="board?.cookieHighScores?.length" class="arcade-scores">
+      <li v-for="(score, index) in board.cookieHighScores.slice(0, 10)" :key="`${score.name}-${score.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ score.name }}</strong><span class="arcade-score">{{ score.score }}</span></li>
+    </ol>
+    <p v-else class="arcade-empty">No scores yet. Be the first name on the board.</p>
   </section>
-  <section class="card standings launch-board">
-    <h2>Andrea’s Ornament Assembly Line high scores</h2>
-    <div v-if="board?.ornamentHighScores?.length" class="launch-score-cards launch-score-cards--display">
-      <article v-for="score in board.ornamentHighScores.slice(0, 5)" :key="`${score.name}-${score.score}`" class="launch-score-card">
-        <h3>{{ score.name }}</h3>
-        <strong>{{ score.score }}</strong>
-      </article>
-    </div>
-    <p v-else>No ornament high scores yet.</p>
+  <section class="arcade-board">
+    <header><h2>Andrea’s Ornament Assembly Line</h2><span>Top 10</span></header>
+    <ol v-if="board?.ornamentHighScores?.length" class="arcade-scores">
+      <li v-for="(score, index) in board.ornamentHighScores.slice(0, 10)" :key="`${score.name}-${score.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ score.name }}</strong><span class="arcade-score">{{ score.score }}</span></li>
+    </ol>
+    <p v-else class="arcade-empty">No scores yet. Be the first name on the board.</p>
   </section>
-  <section class="card standings launch-board">
-    <h2>Santa’s Rooftop Dash high scores</h2>
-    <div v-if="board?.rooftopHighScores?.length" class="launch-score-cards launch-score-cards--display">
-      <article v-for="score in board.rooftopHighScores.slice(0, 5)" :key="`${score.name}-${score.score}`" class="launch-score-card">
-        <h3>{{ score.name }}</h3>
-        <strong>{{ score.score }}</strong>
-      </article>
-    </div>
-    <p v-else>No rooftop high scores yet.</p>
+  <section class="arcade-board">
+    <header><h2>Santa’s Rooftop Dash</h2><span>Top 10</span></header>
+    <ol v-if="board?.rooftopHighScores?.length" class="arcade-scores">
+      <li v-for="(score, index) in board.rooftopHighScores.slice(0, 10)" :key="`${score.name}-${score.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ score.name }}</strong><span class="arcade-score">{{ score.score.toLocaleString() }}</span></li>
+    </ol>
+    <p v-else class="arcade-empty">No scores yet. Be the first name on the board.</p>
   </section>
-  <section class="card standings launch-board">
-    <h2>Video Armageddon high scores</h2>
-    <div v-if="board?.nesHighScores?.length" class="launch-score-cards launch-score-cards--display">
-      <article v-for="score in board.nesHighScores.slice(0, 5)" :key="`${score.name}-${score.score}`" class="launch-score-card">
-        <h3>{{ score.name }}</h3>
-        <strong>{{ score.score.toLocaleString() }}</strong>
-      </article>
-    </div>
-    <p v-else>No Video Armageddon high scores yet.</p>
+  <section class="arcade-board">
+    <header><h2>Video Armageddon</h2><span>Top 10</span></header>
+    <ol v-if="board?.nesHighScores?.length" class="arcade-scores">
+      <li v-for="(score, index) in board.nesHighScores.slice(0, 10)" :key="`${score.name}-${score.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ score.name }}</strong><span class="arcade-score">{{ score.score.toLocaleString() }}</span></li>
+    </ol>
+    <p v-else class="arcade-empty">No scores yet. Be the first name on the board.</p>
   </section>
-  <section class="card standings launch-board">
-    <h2>Adam’s Present Launch high scores</h2>
-    <div v-if="board?.launchHighScores?.length" class="launch-score-cards launch-score-cards--display">
-      <article v-for="score in board.launchHighScores.slice(0, 5)" :key="`${score.name}-${score.distance}`" class="launch-score-card">
-        <h3>{{ score.name }}</h3>
-        <strong>{{ score.distance }}m</strong>
-      </article>
-    </div>
-    <p v-else>No launch high scores yet.</p>
+  <section class="arcade-board">
+    <header><h2>Adam’s Present Launch</h2><span>Top 10</span></header>
+    <ol v-if="board?.launchHighScores?.length" class="arcade-scores">
+      <li v-for="(score, index) in board.launchHighScores.slice(0, 10)" :key="`${score.name}-${score.distance}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ score.name }}</strong><span class="arcade-score">{{ score.distance }}m</span></li>
+    </ol>
+    <p v-else class="arcade-empty">No scores yet. Be the first name on the board.</p>
   </section>
-  <p class="ticker"><strong>Party highlights</strong> <span v-if="activity">{{ activity.name }} {{ activity.message }} · {{ activity.points }} pts</span><span v-else>Waiting for the first score…</span></p>
+  <div class="marquee-banner" aria-label="Party highlights">
+    <span class="marquee-label">Party highlights</span>
+    <div class="marquee-window">
+      <div v-if="highlights.length" class="marquee-track">
+        <span v-for="(item, index) in [...highlights, ...highlights]" :key="index" class="marquee-item"><strong>{{ item.name }}</strong> {{ item.message }} <em>{{ item.points }} pts</em></span>
+      </div>
+      <p v-else class="marquee-empty">Waiting for the first score…</p>
+    </div>
+  </div>
 </template>

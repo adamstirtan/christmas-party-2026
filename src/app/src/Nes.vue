@@ -561,12 +561,9 @@ onBeforeUnmount(() => {
     <section class="launch-high-scores">
       <h2>Video Armageddon high scores</h2>
       <p v-if="!highScores.length">No Video Armageddon high scores yet.</p>
-      <div v-else class="launch-score-cards">
-        <article v-for="entry in highScores" :key="`${entry.name}-${entry.score}`" class="launch-score-card">
-          <h3>{{ entry.name }}</h3>
-          <strong>{{ entry.score.toLocaleString() }}</strong>
-        </article>
-      </div>
+      <ol v-else class="arcade-scores">
+        <li v-for="(entry, index) in highScores.slice(0, 10)" :key="`${entry.name}-${entry.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ entry.name }}</strong><span class="arcade-score">{{ entry.score.toLocaleString() }}</span></li>
+      </ol>
     </section>
   </section>
 </template>

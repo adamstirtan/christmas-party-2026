@@ -393,12 +393,9 @@ onBeforeUnmount(stop)
     <section class="launch-high-scores" aria-label="Launch high scores">
       <h2>Launch high scores</h2>
       <p v-if="!highScores.length">No launch high scores yet.</p>
-      <div v-else class="launch-score-cards">
-        <article v-for="score in highScores" :key="`${score.name}-${score.distance}`" class="launch-score-card">
-          <h3>{{ score.name }}</h3>
-          <strong>{{ score.distance }}m</strong>
-        </article>
-      </div>
+      <ol v-else class="arcade-scores">
+        <li v-for="(score, index) in highScores.slice(0, 10)" :key="`${score.name}-${score.distance}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ score.name }}</strong><span class="arcade-score">{{ score.distance }}m</span></li>
+      </ol>
     </section>
 
     <p v-if="error" role="alert" class="error">{{ error }}</p>

@@ -139,8 +139,31 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .join-qr { text-align: left; }
 .join-qr { justify-items: center; }
 .join-qr .qr { width: min(100%, 28rem); }
-.ticker { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: .8rem 1.1rem; background: var(--glass-bg-strong); color: #fff7df; border: 1px solid var(--accent); border-radius: .65rem; box-shadow: var(--glass-shadow); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); }
-.ticker strong { color: var(--gold); }
+.marquee-banner { display: flex; align-items: stretch; gap: 0; margin-top: 1rem; overflow: hidden; border: 1px solid rgba(255, 214, 129, .55); border-radius: .8rem; background: linear-gradient(90deg, rgba(7, 18, 38, .94), rgba(16, 41, 31, .92)); box-shadow: var(--glass-shadow), inset 0 0 0 1px rgba(255,255,255,.06); color: #fff7df; }
+.marquee-label { flex: 0 0 auto; display: flex; align-items: center; padding: .8rem 1rem; background: linear-gradient(180deg, #ffd681, #ffb35c); color: #231303; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; font-size: .8rem; }
+.marquee-window { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: center; mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
+.marquee-track { display: flex; align-items: center; gap: 2.5rem; padding-left: 2.5rem; white-space: nowrap; animation: marquee-scroll 36s linear infinite; will-change: transform; }
+.marquee-banner:hover .marquee-track { animation-play-state: paused; }
+.marquee-item { font-size: 1rem; }
+.marquee-item strong { color: #ffd681; }
+.marquee-item em { font-style: normal; font-weight: 800; color: #8ef0c1; }
+.marquee-item::after { content: "✦"; margin-left: 2.5rem; color: rgba(255, 214, 129, .75); }
+.marquee-empty { margin: 0; padding: .8rem 1rem; }
+@keyframes marquee-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } .marquee-window { overflow-x: auto; } }
+.arcade-board { margin-top: 1rem; padding: 1rem; border: 1px solid rgba(142, 240, 193, .35); border-radius: .9rem; background: repeating-linear-gradient(180deg, rgba(255,255,255,.025) 0 2px, transparent 2px 4px), linear-gradient(180deg, rgba(7, 18, 38, .88), rgba(10, 26, 24, .86)); box-shadow: var(--glass-shadow), inset 0 0 24px rgba(142, 240, 193, .08); color: #efffff; }
+.arcade-board header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .7rem; }
+.arcade-board h2 { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; color: #ffd681; text-shadow: 0 0 10px rgba(255, 214, 129, .45); }
+.arcade-board header span { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #8ef0c1; letter-spacing: .12em; text-transform: uppercase; font-size: .8rem; }
+.arcade-scores { list-style: none; margin: .7rem 0 0; padding: 0; display: grid; gap: .35rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.arcade-scores li { display: grid; grid-template-columns: 3rem 1fr auto; align-items: center; gap: .8rem; padding: .55rem .7rem; border-radius: .5rem; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.06); }
+.arcade-scores li:nth-child(1) { background: rgba(255, 214, 129, .16); border-color: rgba(255, 214, 129, .5); }
+.arcade-scores li:nth-child(2) { background: rgba(220, 232, 255, .12); }
+.arcade-scores li:nth-child(3) { background: rgba(255, 179, 92, .12); }
+.arcade-rank { color: #8ef0c1; font-weight: 800; letter-spacing: .08em; }
+.arcade-scores strong { overflow-wrap: anywhere; letter-spacing: .03em; }
+.arcade-score { font-size: 1.35rem; font-weight: 800; color: #ffd681; text-shadow: 0 0 8px rgba(255, 214, 129, .4); white-space: nowrap; }
+.arcade-empty { margin: .5rem 0 0; color: rgba(239,255,255,.78); }
 @media (max-width: 700px) { .board { grid-template-columns: 1fr; } }
 @media print {
   :root, body, .card { color: #000; background: #fff; border-color: #000; }

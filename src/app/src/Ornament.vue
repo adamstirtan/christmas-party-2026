@@ -273,12 +273,9 @@ onBeforeUnmount(() => {
 
     <section class="cookie-high-scores" aria-label="Ornament Assembly Line high scores">
       <h2>High scores</h2>
-      <div v-if="highScores.length" class="launch-score-cards">
-        <article v-for="entry in highScores" :key="`${entry.name}-${entry.score}`" class="launch-score-card">
-          <h3>{{ entry.name }}</h3>
-          <strong>{{ entry.score }}</strong>
-        </article>
-      </div>
+      <ol v-if="highScores.length" class="arcade-scores">
+        <li v-for="(entry, index) in highScores.slice(0, 10)" :key="`${entry.name}-${entry.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ entry.name }}</strong><span class="arcade-score">{{ entry.score }}</span></li>
+      </ol>
       <p v-else>No high scores yet.</p>
     </section>
 

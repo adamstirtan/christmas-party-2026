@@ -41,7 +41,8 @@ public sealed class Game(Airtable db, IConfiguration settings)
             throw new ApiError(409, "That name is taken. Choose another name.");
         var playerKey = Key();
         await db.Create("Players", new { Name = name, PlayerKey = playerKey, CreatedAt = Timestamp, LastSeenAt = Timestamp, TotalScore = 0 }, ct);
-        return new { name, playerKey };
+        await db.Create("Events", new { PlayerKey = playerKey, PlayerName = name, Type = "Join", Message = "joined the party", Points = 1, CreatedAt = Timestamp }, ct);
+        return new { name, playerKey, points = 1 };
     }
 
     async Task<Row> Player(string key, CancellationToken ct) => (await db.List("Players", ct)).FirstOrDefault(p => p.Text("PlayerKey") == key)
@@ -262,7 +263,7 @@ public sealed class Game(Airtable db, IConfiguration settings)
         var attempts = (await db.List("Attempts", ct))
             .Where(a => keys.Contains(a.Text("PlayerKey")) && !string.IsNullOrWhiteSpace(a.Text("StationSlug"))).ToList();
         var manual = (await db.List("Events", ct))
-            .Where(e => e.Text("Type") == "Manual" && keys.Contains(e.Text("PlayerKey"))).ToList();
+            .Where(e => (e.Text("Type") == "Manual" || e.Text("Type") == "Join") && keys.Contains(e.Text("PlayerKey"))).ToList();
         var rankings = players.GroupBy(p => NameKey(p.Text("Name"))).Select(group =>
         {
             var groupKeys = group.Select(p => p.Text("PlayerKey")).ToHashSet(StringComparer.Ordinal);
