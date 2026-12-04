@@ -20,13 +20,18 @@ const border = ref<Border>('gold')
 const video = ref<HTMLVideoElement>()
 const signingOpen = ref(false)
 const signatureInput = ref<HTMLInputElement>()
+const noteInput = ref<HTMLTextAreaElement>()
 const { busy, error, run } = useAction()
 let stream: MediaStream | undefined
 let source: HTMLCanvasElement | undefined
 const frameImages = new Map<Border, Promise<HTMLImageElement>>()
 
+function sortEntries(list: GuestbookEntry[]) {
+  return [...list].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+}
+
 function load() {
-  return run(async () => { entries.value = await api<GuestbookEntry[]>('guestbook') })
+  return run(async () => { entries.value = sortEntries(await api<GuestbookEntry[]>('guestbook')) })
 }
 
 function stopCamera() {
@@ -97,10 +102,18 @@ async function compose() {
   throw new Error('This photo could not be compressed. Try again.')
 }
 
-function pickBorder(next: Border) {
-  border.value = next
-  if (!image.value) return
-  void compose().catch(cause => { error.value = message(cause) })
+function takePhoto() {
+  if (!name.value.trim()) {
+    error.value = 'Add your signature first, then take your photo.'
+    signatureInput.value?.focus()
+    return
+  }
+  if (!text.value.trim()) {
+    error.value = 'Add a note first, then take your photo.'
+    noteInput.value?.focus()
+    return
+  }
+  void startCamera()
 }
 
 async function startCamera() {
@@ -140,6 +153,7 @@ async function capture() {
     source = canvas
     await compose()
     stopCamera()
+    await submit()
   } catch (cause) { error.value = message(cause) }
 }
 
@@ -165,7 +179,7 @@ function submit() {
     text.value = ''
     removePhoto()
     status.value = 'Signed. Thanks for leaving a note.'
-    entries.value = await api<GuestbookEntry[]>('guestbook')
+    entries.value = sortEntries(await api<GuestbookEntry[]>('guestbook'))
     signingOpen.value = false
   })
 }
@@ -210,28 +224,17 @@ void load()
   <div v-if="signingOpen" class="guestbook-sheet-backdrop" @click.self="closeSigning">
     <article class="guestbook-open-book" role="dialog" aria-modal="true" aria-label="Sign the guest book">
       <button type="button" class="guestbook-close" aria-label="Close guest book" @click="closeSigning"><X aria-hidden="true" :size="22" :stroke-width="2" /></button>
-      <form class="guestbook-page-form stack" @submit.prevent="submit">
+      <form class="guestbook-page-form stack" @submit.prevent>
         <label>Signature <input ref="signatureInput" v-model="name" maxlength="40" required autocomplete="name" placeholder="Your name"></label>
-        <label>Note <textarea v-model="text" maxlength="500" rows="4" required placeholder="Merry Christmas!"></textarea></label>
-        <div class="guestbook-photo-controls stack">
-          <div class="border-picker" aria-label="Photo frame">
-            <button v-for="item in borders" :key="item.id" type="button" class="frame-tile" :class="{ selected: border === item.id }" :aria-pressed="border === item.id" :aria-label="item.name" @click="pickBorder(item.id)"><img :src="item.src" alt="" class="border-thumb"><span>{{ item.name }}</span></button>
-          </div>
-          <div class="booth-frame" :style="{ '--frame-ratio': String(currentBorder().width / currentBorder().height) }">
-            <video v-if="cameraOn" ref="video" muted autoplay playsinline></video>
-            <img v-else-if="image" :src="image" alt="Your framed guestbook photo preview">
-            <div v-else class="booth-placeholder"><Camera aria-hidden="true" :size="54" :stroke-width="2" /><span>Your framed photo will appear here.</span></div>
-            <img v-if="cameraOn" :src="currentBorder().src" alt="" class="booth-frame-overlay" aria-hidden="true">
-          </div>
-          <div class="actions">
-            <button v-if="!cameraOn && !image" type="button" :disabled="busy" @click="startCamera"><Camera aria-hidden="true" :size="20" :stroke-width="2" /> Start camera</button>
-            <button v-if="cameraOn" type="button" :disabled="busy" @click="capture">Capture photo</button>
-            <button v-if="image" type="button" class="secondary" :disabled="busy" @click="startCamera">Retake</button>
-            <button v-if="image" type="button" class="secondary" :disabled="busy" @click="removePhoto">Remove photo</button>
-          </div>
+        <label>Note <textarea ref="noteInput" v-model="text" maxlength="500" rows="4" required placeholder="Merry Christmas!"></textarea></label>
+        <label>Frame <select v-model="border" :disabled="busy"><option v-for="item in borders" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
+        <div v-if="cameraOn" class="booth-frame" :style="{ '--frame-ratio': String(currentBorder().width / currentBorder().height) }">
+          <video ref="video" muted autoplay playsinline></video>
+          <img :src="currentBorder().src" alt="" class="booth-frame-overlay" aria-hidden="true">
         </div>
         <p v-if="error" role="alert" class="error">{{ error }}</p>
-        <button :disabled="busy || !name.trim() || !text.trim()"><PenLine aria-hidden="true" :size="20" :stroke-width="2" /> Sign the guest book</button>
+        <button v-if="!cameraOn" type="button" class="guestbook-take-photo" :disabled="busy" @click="takePhoto"><Camera aria-hidden="true" :size="20" :stroke-width="2" /> Take photo</button>
+        <button v-else type="button" class="guestbook-take-photo" :disabled="busy" @click="capture"><Camera aria-hidden="true" :size="20" :stroke-width="2" /> Capture photo</button>
       </form>
     </article>
   </div>
