@@ -4,11 +4,11 @@ import { BookOpen, Camera, PenLine } from '@lucide/vue'
 import { api, message, player, useAction, type GuestbookEntry } from './api'
 
 type Border = 'gold' | 'merry' | 'wreath' | 'snow'
-const borders: { id: Border; name: string; src: string }[] = [
-  { id: 'gold', name: 'Vintage gold', src: '/selfie-frames/vintage-gold.png' },
-  { id: 'merry', name: 'Merry Christmas', src: '/selfie-frames/merry-christmas.png' },
-  { id: 'wreath', name: 'Vintage wreath', src: '/selfie-frames/vintage-wreath.png' },
-  { id: 'snow', name: 'Snowflake corners', src: '/selfie-frames/snowflake-corners.png' },
+const borders: { id: Border; name: string; src: string; width: number; height: number }[] = [
+  { id: 'gold', name: 'Vintage gold', src: '/selfie-frames/vintage-gold.png', width: 720, height: 1093 },
+  { id: 'merry', name: 'Merry Christmas', src: '/selfie-frames/merry-christmas.png', width: 720, height: 1071 },
+  { id: 'wreath', name: 'Vintage wreath', src: '/selfie-frames/vintage-wreath.png', width: 960, height: 720 },
+  { id: 'snow', name: 'Snowflake corners', src: '/selfie-frames/snowflake-corners.png', width: 1000, height: 1000 },
 ]
 const name = ref(player.value?.name ?? '')
 const text = ref('')
@@ -53,16 +53,26 @@ function loadFrame() {
   return loading
 }
 
+function frameSize(width: number) {
+  const item = currentBorder()
+  return { width, height: Math.round(width * item.height / item.width) }
+}
+
+function cropToFrame(sourceWidth: number, sourceHeight: number) {
+  const item = currentBorder()
+  const target = item.width / item.height
+  const sourceRatio = sourceWidth / sourceHeight
+  if (sourceRatio > target) {
+    const width = Math.round(sourceHeight * target)
+    return { sx: Math.round((sourceWidth - width) / 2), sy: 0, width, height: sourceHeight }
+  }
+  const height = Math.round(sourceWidth / target)
+  return { sx: 0, sy: Math.round((sourceHeight - height) / 2), width: sourceWidth, height }
+}
+
 async function drawBorder(context: CanvasRenderingContext2D, width: number, height: number) {
   const frame = await loadFrame()
-  if (border.value === 'wreath') {
-    const scale = Math.max(width / frame.naturalWidth, height / frame.naturalHeight)
-    const drawWidth = frame.naturalWidth * scale
-    const drawHeight = frame.naturalHeight * scale
-    context.drawImage(frame, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight)
-  } else {
-    context.drawImage(frame, 0, 0, width, height)
-  }
+  context.drawImage(frame, 0, 0, width, height)
 }
 
 async function compose() {
@@ -71,12 +81,13 @@ async function compose() {
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Photo preview is not available on this device.')
   for (const size of [720, 560, 420, 320]) {
-    canvas.width = size
-    canvas.height = size
+    const frame = frameSize(size)
+    canvas.width = frame.width
+    canvas.height = frame.height
     context.fillStyle = '#10291f'
-    context.fillRect(0, 0, size, size)
-    context.drawImage(source, 0, 0, size, size)
-    await drawBorder(context, size, size)
+    context.fillRect(0, 0, frame.width, frame.height)
+    context.drawImage(source, 0, 0, frame.width, frame.height)
+    await drawBorder(context, frame.width, frame.height)
     for (const quality of [0.82, 0.62, 0.42]) {
       const candidate = canvas.toDataURL('image/jpeg', quality)
       if (candidate.length <= 100_000) { image.value = candidate; return }
@@ -117,18 +128,16 @@ async function capture() {
   const element = video.value
   if (!element || element.readyState < 2) return
   try {
-    const size = 720
+    const frame = frameSize(720)
     const canvas = document.createElement('canvas')
-    canvas.width = size
-    canvas.height = size
+    canvas.width = frame.width
+    canvas.height = frame.height
     const context = canvas.getContext('2d')
     if (!context) throw new Error('Photo capture is not available on this device.')
-    const side = Math.min(element.videoWidth, element.videoHeight)
-    const sx = (element.videoWidth - side) / 2
-    const sy = (element.videoHeight - side) / 2
-    context.translate(size, 0)
+    const crop = cropToFrame(element.videoWidth, element.videoHeight)
+    context.translate(frame.width, 0)
     context.scale(-1, 1)
-    context.drawImage(element, sx, sy, side, side, 0, 0, size, size)
+    context.drawImage(element, crop.sx, crop.sy, crop.width, crop.height, 0, 0, frame.width, frame.height)
     source = canvas
     await compose()
     stopCamera()
@@ -146,14 +155,14 @@ async function select(event: Event) {
   try {
     const bitmap = await createImageBitmap(file)
     try {
-      const size = 720
+      const frame = frameSize(720)
       const canvas = document.createElement('canvas')
-      canvas.width = size
-      canvas.height = size
+      canvas.width = frame.width
+      canvas.height = frame.height
       const context = canvas.getContext('2d')
       if (!context) throw new Error('Photo preview is not available on this device.')
-      const side = Math.min(bitmap.width, bitmap.height)
-      context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size)
+      const crop = cropToFrame(bitmap.width, bitmap.height)
+      context.drawImage(bitmap, crop.sx, crop.sy, crop.width, crop.height, 0, 0, frame.width, frame.height)
       source = canvas
       await compose()
     } finally { bitmap.close() }
@@ -202,9 +211,9 @@ void load()
       <fieldset class="guestbook-photo-box stack">
         <legend>Framed photo (optional)</legend>
         <div class="border-picker" aria-label="Photo frame">
-          <button v-for="item in borders" :key="item.id" type="button" class="secondary" :class="{ selected: border === item.id }" :aria-pressed="border === item.id" @click="pickBorder(item.id)"><img :src="item.src" alt="" class="border-thumb">{{ item.name }}</button>
+          <button v-for="item in borders" :key="item.id" type="button" class="frame-tile" :class="{ selected: border === item.id }" :aria-pressed="border === item.id" :aria-label="item.name" @click="pickBorder(item.id)"><img :src="item.src" alt="" class="border-thumb"><span>{{ item.name }}</span></button>
         </div>
-        <div class="booth-frame" :class="`frame--${border}`">
+        <div class="booth-frame" :style="{ '--frame-ratio': String(currentBorder().width / currentBorder().height) }">
           <video v-if="cameraOn" ref="video" muted autoplay playsinline></video>
           <img v-else-if="image" :src="image" alt="Your framed guestbook photo preview">
           <div v-else class="booth-placeholder"><Camera aria-hidden="true" :size="54" :stroke-width="2" /><span>Your framed photo will appear here.</span></div>
@@ -216,7 +225,7 @@ void load()
           <button v-if="image" type="button" class="secondary" :disabled="busy" @click="startCamera">Retake</button>
           <button v-if="image" type="button" class="secondary" :disabled="busy" @click="removePhoto">Remove photo</button>
         </div>
-        <label class="booth-upload">Choose a photo <input type="file" accept="image/*" :disabled="busy" @change="select"></label>
+        <label class="booth-upload"><span>Choose from photos</span><input type="file" accept="image/*" :disabled="busy" @change="select"></label>
         <p class="guestbook-photo-note">Photos are framed before they are added to the book.</p>
       </fieldset>
       <button :disabled="busy || !name.trim() || !text.trim()"><PenLine aria-hidden="true" :size="20" :stroke-width="2" /> Sign the guest book</button>
