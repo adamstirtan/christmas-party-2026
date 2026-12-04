@@ -85,7 +85,7 @@ onBeforeUnmount(stop)
     <h1>Virtual Eggnog Chug</h1>
     <p>Tap the mug as fast as you can for 15 seconds. Every 12 taps empties a bottle.</p>
 
-    <div class="eggnog-stage" aria-live="polite">
+    <div v-if="mode !== 'done'" class="eggnog-stage" aria-live="polite">
       <div class="eggnog-stats">
         <span><strong>{{ seconds }}</strong> sec</span>
         <span><strong>{{ bottles }}</strong> bottles</span>
@@ -99,6 +99,9 @@ onBeforeUnmount(stop)
         :disabled="mode !== 'playing'"
         aria-label="Tap to drink eggnog"
         @pointerdown="tap"
+        @touchstart.prevent
+        @dblclick.prevent
+        @contextmenu.prevent
       >
         <span class="drinker" :key="gulp" aria-hidden="true">
           <span class="drinker-hat"></span>
