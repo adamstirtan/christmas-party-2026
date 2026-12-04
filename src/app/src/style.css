@@ -170,9 +170,28 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .launch-score-cards--display { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 
 .guestbook-list { margin-top: 1.75rem; }
-.guestbook-entry { display: grid; gap: .8rem; }
 .guestbook-message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .guestbook-meta { color: var(--muted); }
+.santa-list { background: #fff7df; color: #2a2010; border-color: #d8c49a; border-left: .45rem solid #b7373f; }
+.santa-list p { color: #5b4a2f; }
+.santa-head { display: flex; gap: 1rem; align-items: start; }
+.santa-head > svg { color: #b7373f; flex: none; margin-top: .35rem; }
+.santa-head .eyebrow { color: #b7373f; }
+.santa-form label { color: #2a2010; }
+.santa-form input, .santa-form textarea { background: #fffdf4; border-color: #d8c49a; color: #2a2010; }
+.santa-form textarea { line-height: 1.7; }
+.santa-photo span { display: inline-flex; align-items: center; gap: .45rem; }
+.santa-photo input::file-selector-button { margin-right: .7rem; padding: .45rem .8rem; border: 1px solid #b7373f; border-radius: 999px; background: #b7373f; color: #fff7df; font-weight: 800; cursor: pointer; }
+.santa-preview, .santa-thumb { border: .45rem solid #fffdf4; box-shadow: 0 .35rem 1rem #2a201026; transform: rotate(-1.5deg); }
+.santa-status { display: inline-flex; align-items: center; gap: .45rem; color: #2f7d4f; font-weight: 900; }
+.santa-signings h2 { display: inline-flex; align-items: center; gap: .5rem; }
+.santa-entries { display: grid; gap: .9rem; margin: 0; padding: 0; list-style: none; }
+.santa-entry { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem; align-items: start; padding: 1rem; background: #fff7df; color: #2a2010; border: 1px solid #d8c49a; border-left: .35rem solid #b7373f; border-radius: .8rem; }
+.santa-entry .guestbook-meta { color: #5b4a2f; }
+.santa-entry .guestbook-message { color: #2a2010; }
+.santa-number { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: #b7373f; color: #fff7df; font-weight: 900; }
+.santa-thumb { width: 6.5rem; max-height: 6.5rem; object-fit: cover; }
+@media (max-width: 620px) { .santa-entry { grid-template-columns: auto minmax(0, 1fr); } .santa-thumb { grid-column: 2; width: min(100%, 12rem); max-height: 12rem; } }
 
 .lives { display: inline-flex; gap: .15rem; vertical-align: -.15em; color: var(--accent); }
 

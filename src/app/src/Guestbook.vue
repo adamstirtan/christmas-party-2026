@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { Camera, Gift, PenLine, ScrollText, Star } from '@lucide/vue'
 import { api, message, player, useAction, type GuestbookEntry } from './api'
 
 const name = ref(player.value?.name ?? '')
@@ -50,7 +51,7 @@ function submit() {
     await api('guestbook', { name: name.value, message: text.value, image: image.value })
     text.value = ''
     image.value = ''
-    status.value = 'Thanks for signing the guestbook!'
+    status.value = 'You are on Santa’s list!'
     entries.value = await api<GuestbookEntry[]>('guestbook')
   })
 }
@@ -64,29 +65,39 @@ void load()
 </script>
 
 <template>
-  <section class="card stack">
-    <p class="eyebrow">Party guestbook</p>
-    <h1>Guestbook</h1>
-    <form class="stack" @submit.prevent="submit">
-      <label>Your name <input v-model="name" maxlength="40" required autocomplete="name"></label>
-      <label>Message <textarea v-model="text" maxlength="500" rows="4" required placeholder="Leave a little Christmas note…"></textarea></label>
-      <label>Add a photo (optional) <input type="file" accept="image/*" capture="environment" :disabled="busy" @change="select"></label>
-      <label>Or choose an image <input type="file" accept="image/*" :disabled="busy" @change="select"></label>
-      <img v-if="image" :src="image" alt="Your guestbook photo preview" class="photo">
-      <button :disabled="busy || !name.trim() || !text.trim()">Sign guestbook</button>
+  <section class="card stack santa-list">
+    <div class="santa-head">
+      <ScrollText aria-hidden="true" :size="42" :stroke-width="2" />
+      <div>
+        <p class="eyebrow">Santa’s list</p>
+        <h1>Sign Santa’s list</h1>
+        <p>Add your name, leave a Christmas note, and make the nice list.</p>
+      </div>
+    </div>
+    <form class="stack santa-form" @submit.prevent="submit">
+      <label>Name on the list <input v-model="name" maxlength="40" required autocomplete="name" placeholder="Your name"></label>
+      <label>Your Christmas note <textarea v-model="text" maxlength="500" rows="4" required placeholder="Dear Santa, this party is…"></textarea></label>
+      <label class="santa-photo"><span><Camera aria-hidden="true" :size="20" :stroke-width="2" /> Add a photo (optional)</span><input type="file" accept="image/*" :disabled="busy" @change="select"></label>
+      <img v-if="image" :src="image" alt="Your guestbook photo preview" class="photo santa-preview">
+      <button :disabled="busy || !name.trim() || !text.trim()"><PenLine aria-hidden="true" :size="20" :stroke-width="2" /> Add me to Santa’s list</button>
     </form>
-    <p v-if="status" role="status">{{ status }}</p>
+    <p v-if="status" role="status" class="santa-status"><Star aria-hidden="true" :size="18" :stroke-width="2" /> {{ status }}</p>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
   </section>
 
-  <section class="stack guestbook-list" aria-label="Guestbook signings">
-    <h2>Signings</h2>
+  <section class="stack guestbook-list santa-signings" aria-label="Guestbook signings">
+    <h2><Gift aria-hidden="true" :size="26" :stroke-width="2" /> The nice list</h2>
     <p v-if="busy && !entries.length">Loading signings…</p>
-    <p v-else-if="!entries.length">No signings yet. Be the first.</p>
-    <article v-for="entry in entries" :key="entry.id" class="card guestbook-entry">
-      <img v-if="entry.image" :src="entry.image" :alt="`Photo from ${entry.name}`" class="photo">
-      <p class="guestbook-message">{{ entry.message }}</p>
-      <p class="guestbook-meta"><strong>{{ entry.name }}</strong><span v-if="when(entry.createdAt)"> · {{ when(entry.createdAt) }}</span></p>
-    </article>
+    <p v-else-if="!entries.length">No signings yet. Be the first name on Santa’s list.</p>
+    <ol v-else class="santa-entries">
+      <li v-for="(entry, index) in entries" :key="entry.id" class="santa-entry">
+        <span class="santa-number">{{ index + 1 }}</span>
+        <div class="santa-entry-copy">
+          <p class="guestbook-meta"><strong>{{ entry.name }}</strong><span v-if="when(entry.createdAt)"> · {{ when(entry.createdAt) }}</span></p>
+          <p class="guestbook-message">{{ entry.message }}</p>
+        </div>
+        <img v-if="entry.image" :src="entry.image" :alt="`Photo from ${entry.name}`" class="photo santa-thumb">
+      </li>
+    </ol>
   </section>
 </template>
