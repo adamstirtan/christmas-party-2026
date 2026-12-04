@@ -53,8 +53,5 @@ onBeforeUnmount(() => { clearInterval(pollTimer); clearInterval(rotation) })
     </section>
     <section class="card join-qr"><h2>Scan to join</h2><Qr :url="joinUrl" :label="`Scan to join ${partyName}`" /></section>
   </div>
-  <section v-if="board?.progress.length" class="progress-list" aria-label="Station progress">
-    <div v-for="station in board.progress" :key="station.name"><strong>{{ station.name }}</strong><progress :value="station.completed" :max="Math.max(1, station.total)"></progress><span>{{ station.completed }}/{{ station.total }}</span></div>
-  </section>
   <p class="ticker"><strong>Party highlights</strong> <span v-if="activity">{{ activity.name }} {{ activity.message }} · {{ activity.points }} pts</span><span v-else>Waiting for the first score…</span></p>
 </template>

@@ -9,7 +9,6 @@ export interface Board {
   leaderboard: { name: string; score: number; completed: number }[]
   events: { name: string; message: string; points: number; at: string }[]
   photos: Photo[]
-  progress: { name: string; completed: number; total: number }[]
 }
 
 const stored = localStorage.getItem('circuit-player')
