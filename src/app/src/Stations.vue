@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Camera, ChevronRight, Cookie, Footprints, Gamepad2, Milk, Rocket, Search, Sparkles, TreePine } from '@lucide/vue'
+import { ChevronRight, Cookie, Footprints, Gamepad2, Milk, Rocket, Search, Sparkles, TreePine } from '@lucide/vue'
 import { api, player, useAction, type Award, type Station } from './api'
 
 const route = useRoute()
@@ -9,10 +9,9 @@ const stations = ref<Station[]>([])
 const result = ref<Award>()
 const { busy, error, run } = useAction()
 const station = computed(() => stations.value.find(item => item.slug === route.params.slug && item.active))
-const games = ['selfie', 'cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'nes']
-const icons = { selfie: Camera, cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2 }
+const games = ['cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'nes']
+const icons = { cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2 }
 const descriptions: Record<string, string> = {
-  selfie: 'Make a face worth projecting.',
   cookie: 'Catch cookies. Dodge the bombs.',
   hidden: 'Somewhere in this house, a QR code is hiding.',
   eggnog: 'Tap like the eggnog owes you money.',
@@ -22,7 +21,6 @@ const descriptions: Record<string, string> = {
   nes: 'Two minutes. Three rivals. Mario 3 points race.',
 }
 const kickers: Record<string, string> = {
-  selfie: 'Photo op',
   cookie: 'Face game',
   hidden: 'Secret hunt',
   eggnog: 'Tap sprint',
@@ -31,7 +29,7 @@ const kickers: Record<string, string> = {
   rooftop: 'Endless dash',
   nes: 'Video Armageddon',
 }
-function load() { return run(async () => { stations.value = await api<Station[]>('stations') }) }
+function load() { return run(async () => { stations.value = (await api<Station[]>('stations')).filter(item => item.type !== 'selfie' && item.slug !== 'selfie') }) }
 function claim() {
   if (!station.value || typeof route.query.token !== 'string') return
   const payload = { slug: station.value.slug, token: route.query.token }

@@ -44,9 +44,9 @@ onBeforeUnmount(() => { clearInterval(pollTimer); clearInterval(rotation) })
       <p v-else>{{ board ? 'Be the first to join!' : 'Waiting for the scoreboard…' }}</p>
     </section>
     <section class="card spotlight">
-      <h2>Selfie spotlight</h2>
-      <figure v-if="photo"><img :key="photo.id" :src="photo.image" :alt="`Party selfie from ${photo.name}`"><figcaption>{{ photo.name }}</figcaption></figure>
-      <p v-else>Approved party photos will appear here.</p>
+      <h2>Guestbook photos</h2>
+      <figure v-if="photo"><img :key="photo.id" :src="photo.image" :alt="`Guestbook photo from ${photo.name}`"><figcaption>{{ photo.name }}</figcaption></figure>
+      <p v-else>Guestbook photos will appear here.</p>
     </section>
     <section class="card join-qr"><h2>Scan to join</h2><Qr :url="joinUrl" :label="`Scan to join ${partyName}`" /></section>
   </div>

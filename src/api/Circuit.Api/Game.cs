@@ -186,35 +186,7 @@ public sealed class Game(Airtable db, IConfiguration settings)
         return bytes;
     }
 
-    public async Task<object> Photo(string key, JsonObject body, CancellationToken ct)
-    {
-        var player = await Player(key, ct);
-        var station = await Station("selfie", ct);
-        if ((await db.List("Photos", ct)).Any(p => p.Text("PlayerKey") == key && p.Text("Status") is "Pending" or "Approved"))
-            throw new ApiError(409, "You already have a pending or approved photo.");
-        var data = Text(body, "image", 100_000);
-        DecodeJpeg(data);
-        await db.Create("Photos", new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = station.Text("Slug"), ImageUrl = data, Status = "Pending", CreatedAt = Timestamp }, ct);
-        return new { status = "Pending" };
-    }
-
-    async Task<Row> FindPhoto(string id, CancellationToken ct) => (await db.List("Photos", ct)).FirstOrDefault(p => p.Id == id)
-        ?? throw new ApiError(404, "Photo not found.");
-
-    static object PhotoInfo(Row p) => new { id = p.Id, name = p.Text("PlayerName"), status = p.Text("Status"), image = $"/api/photos/{p.Id}/image" };
-
-    public async Task<object> AdminPhotos(CancellationToken ct) => (await db.List("Photos", ct)).Where(p => p.Text("Status") == "Pending").Select(PhotoInfo).ToArray();
-
-    public async Task<byte[]> Image(string id, string pin, CancellationToken ct)
-    {
-        var photo = await FindPhoto(id, ct);
-        if (photo.Text("Status") != "Approved") Admin(pin);
-        try { return DecodeJpeg(photo.Text("ImageUrl")); }
-        catch (ApiError ex) when (ex.Status == 400)
-        {
-            throw new ApiError(502, "This photo does not contain a valid JPEG in Airtable.");
-        }
-    }
+    static object GuestbookPhotoInfo(Row entry) => new { id = entry.Id, name = entry.Text("Name"), status = "Approved", image = $"/api/guestbook/{entry.Id}/image" };
 
     static object GuestbookInfo(Row entry) => new
     {
@@ -253,17 +225,6 @@ public sealed class Game(Airtable db, IConfiguration settings)
         {
             throw new ApiError(502, "This guestbook entry does not contain a valid JPEG in Airtable.");
         }
-    }
-
-    public async Task<object> Moderate(string id, bool approve, CancellationToken ct)
-    {
-        var photo = await FindPhoto(id, ct);
-        var status = approve ? "Approved" : "Rejected";
-        if (photo.Text("Status") == status) return new { status };
-        if (photo.Text("Status") != "Pending") throw new ApiError(409, "This photo has already been moderated.");
-        if (approve) await Award(await Player(photo.Text("PlayerKey"), ct), await Station(photo.Text("StationSlug"), ct, false), 1, 1, false, ct);
-        await db.Update("Photos", id, new { Status = status }, ct);
-        return new { status };
     }
 
     public async Task<object> Toggle(string slug, JsonObject body, CancellationToken ct)
@@ -327,7 +288,7 @@ public sealed class Game(Airtable db, IConfiguration settings)
         var events = attempts.Select(a => new Activity(a.Text("PlayerName"), "posted a score at " + stationNames.GetValueOrDefault(a.Text("StationSlug"), "a station"), a.Number("PointsAwarded"), a.Text("CompletedAt")))
             .Concat(manual.Select(a => new Activity(a.Text("PlayerName"), a.Text("Message"), a.Number("Points"), a.Text("CreatedAt"))))
             .OrderByDescending(a => a.At, StringComparer.Ordinal).Take(12).ToArray();
-        var photos = (await db.List("Photos", ct)).Where(p => p.Text("Status") == "Approved").Select(PhotoInfo).ToArray();
+        var photos = (await db.List("Guestbook", ct)).Where(entry => !string.IsNullOrWhiteSpace(entry.Text("ImageUrl"))).OrderBy(entry => entry.Text("CreatedAt"), StringComparer.Ordinal).Select(GuestbookPhotoInfo).ToArray();
         var progress = stations.Where(s => s.Flag("Active"))
             .GroupBy(s => s.Text("Type") == "hidden" ? "Hidden QR codes" : s.Text("Name"))
             .Select(group => new

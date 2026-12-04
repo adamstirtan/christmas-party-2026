@@ -9,7 +9,7 @@ const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/', component: Join },
   { path: '/stations', component: Stations },
   { path: '/station/:slug', component: Stations },
-  { path: '/selfie', component: () => import('./Selfie.vue'), meta: { player: true } },
+  { path: '/selfie', redirect: '/guestbook' },
   { path: '/cookie', component: () => import('./Cookie.vue'), meta: { player: true } },
   { path: '/eggnog', component: () => import('./Eggnog.vue'), meta: { player: true } },
   { path: '/ornament', component: () => import('./Ornament.vue'), meta: { player: true } },

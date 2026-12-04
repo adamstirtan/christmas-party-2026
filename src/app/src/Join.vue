@@ -10,7 +10,7 @@ const router = useRouter()
 const { busy, error, run } = useAction()
 function next() {
   const target = route.query.next
-  return typeof target === 'string' && /^\/(?:station\/[^/\\?#]+|selfie|cookie|eggnog|ornament|launch|rooftop|nes)(?:\?|$)/.test(target) ? target : '/stations'
+  return typeof target === 'string' && /^\/(?:station\/[^/\\?#]+|cookie|eggnog|ornament|launch|rooftop|nes)(?:\?|$)/.test(target) ? target : '/stations'
 }
 function join() {
   return run(async () => {

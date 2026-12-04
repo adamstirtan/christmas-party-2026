@@ -30,35 +30,25 @@ public sealed class Endpoints(Game game, ILogger<Endpoints> log)
         });
 
     [Function("Submissions")]
-    public Task<IActionResult> Submissions([HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "{resource:regex(^(attempts|photos|guestbook)$)}")] HttpRequest request, string resource) =>
+    public Task<IActionResult> Submissions([HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "{resource:regex(^(attempts|guestbook)$)}")] HttpRequest request, string resource) =>
         Run(request, async ct =>
         {
             var body = await Body(request, ct);
             if (resource == "guestbook") return await game.SignGuestbook(body, ct);
-            var key = Player(request);
-            return resource == "attempts" ? await game.Attempt(key, body, ct) : await game.Photo(key, body, ct);
+            return await game.Attempt(Player(request), body, ct);
         });
 
     [Function("GuestbookImage")]
     public Task<IActionResult> GuestbookImage([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "guestbook/{id}/image")] HttpRequest request, string id) =>
         Run(request, async ct => new FileContentResult(await game.GuestbookImage(id, ct), "image/jpeg"));
 
-    [Function("PhotoImage")]
-    public Task<IActionResult> PhotoImage([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "photos/{id}/image")] HttpRequest request, string id) =>
-        Run(request, async ct => new FileContentResult(await game.Image(id, Pin(request), ct), "image/jpeg"));
-
     [Function("ManageRead")]
-    public Task<IActionResult> AdminRead([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "manage/{resource:regex(^(photos|players|hidden-codes)$)}")] HttpRequest request, string resource) =>
+    public Task<IActionResult> AdminRead([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "manage/{resource:regex(^(players|hidden-codes)$)}")] HttpRequest request, string resource) =>
         Run(request, ct => resource switch
         {
-            "photos" => game.AdminPhotos(ct),
             "players" => game.AdminPlayers(ct),
             _ => game.HiddenCodes(ct),
         }, admin: true);
-
-    [Function("PhotoModeration")]
-    public Task<IActionResult> Moderate([HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "manage/photos/{id}/{decision:regex(^(approve|reject)$)}")] HttpRequest request, string id, string decision) =>
-        Run(request, ct => game.Moderate(id, decision == "approve", ct), admin: true);
 
     [Function("StationToggle")]
     public Task<IActionResult> Toggle([HttpTrigger(AuthorizationLevel.Anonymous, "patch", Route = "manage/stations/{slug}")] HttpRequest request, string slug) =>

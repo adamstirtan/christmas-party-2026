@@ -55,7 +55,6 @@ img { display: block; max-width: 100%; }
 .game-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .station { position: relative; overflow: hidden; color: inherit; text-decoration: none; display: grid; align-content: start; gap: .7rem; min-height: 12.5rem; padding: 1.1rem; background: rgb(255 247 223 / .08); border-top: .35rem solid var(--game-accent, var(--accent)); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); transition: transform .16s ease, border-color .16s ease; }
 .station:hover, .station:focus-visible { border-color: var(--game-accent, var(--accent)); transform: translateY(-3px) rotate(0deg); }
-.station--selfie { --game-accent: #ffd681; }
 .station--cookie { --game-accent: #efaa60; }
 .station--eggnog { --game-accent: #ffe9a8; }
 .station--ornament { --game-accent: #8ce8c3; }
@@ -170,30 +169,34 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .launch-score-card strong { margin-left: auto; text-align: right; font-size: 1.8rem; line-height: 1; color: var(--accent); white-space: nowrap; }
 .launch-score-cards--display { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 
-.guestbook-list { margin-top: 1.75rem; }
-.guestbook-message { white-space: pre-wrap; overflow-wrap: anywhere; }
-.guestbook-meta { color: var(--muted); }
-.santa-list { background: rgb(255 247 223 / .16); color: #fff7df; border-color: rgb(255 214 129 / .35); border-left: .45rem solid #b7373f; }
-.santa-list p { color: var(--muted); }
-.santa-head { display: flex; gap: 1rem; align-items: start; }
-.santa-head > svg { color: #b7373f; flex: none; margin-top: .35rem; }
-.santa-head .eyebrow { color: #b7373f; }
-.santa-form label { color: #fff7df; }
-.santa-form input, .santa-form textarea { background: rgb(16 41 31 / .34); border-color: rgb(255 247 223 / .28); color: #fff7df; }
-.santa-form input::placeholder, .santa-form textarea::placeholder { color: rgb(255 247 223 / .58); }
-.santa-form textarea { line-height: 1.7; }
-.santa-photo span { display: inline-flex; align-items: center; gap: .45rem; }
-.santa-photo input::file-selector-button { margin-right: .7rem; padding: .45rem .8rem; border: 1px solid #b7373f; border-radius: 999px; background: #b7373f; color: #fff7df; font-weight: 800; cursor: pointer; }
-.santa-preview, .santa-thumb { border: .45rem solid #fffdf4; box-shadow: 0 .35rem 1rem #2a201026; transform: rotate(-1.5deg); }
-.santa-status { display: inline-flex; align-items: center; gap: .45rem; color: #2f7d4f; font-weight: 900; }
-.santa-signings h2 { display: inline-flex; align-items: center; gap: .5rem; }
-.santa-entries { display: grid; gap: .9rem; margin: 0; padding: 0; list-style: none; }
-.santa-entry { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem; align-items: start; padding: 1rem; background: var(--glass-bg); color: inherit; border: 1px solid var(--glass-border); border-left: .35rem solid #b7373f; border-radius: .8rem; box-shadow: var(--glass-shadow); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); }
-.santa-entry .guestbook-meta { color: var(--muted); }
-.santa-entry .guestbook-message { color: inherit; }
-.santa-number { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: #b7373f; color: #fff7df; font-weight: 900; }
-.santa-thumb { width: 6.5rem; max-height: 6.5rem; object-fit: cover; }
-@media (max-width: 620px) { .santa-entry { grid-template-columns: auto minmax(0, 1fr); } .santa-thumb { grid-column: 2; width: min(100%, 12rem); max-height: 12rem; } }
+.guestbook-book { position: relative; z-index: 1; padding: clamp(1rem, 3vw, 1.6rem); border: 1px solid #d8b25c; border-radius: 1rem 1.6rem 1.6rem 1rem; background: linear-gradient(135deg, #5a1f27, #2d0d14 58%, #43151d); color: #fff7df; box-shadow: inset 0 0 0 2px rgb(216 178 92 / .35), inset .7rem 0 1.2rem rgb(0 0 0 / .35), 0 1.2rem 2.5rem rgb(0 0 0 / .35); }
+.guestbook-book::before { content: ''; position: absolute; inset: .55rem; border: 1px solid rgb(216 178 92 / .55); border-radius: .8rem 1.2rem 1.2rem .8rem; pointer-events: none; }
+.guestbook-cover-head { position: relative; display: flex; gap: 1rem; align-items: start; margin-bottom: 1.2rem; }
+.guestbook-cover-head > svg { color: #d8b25c; flex: none; margin-top: .35rem; }
+.guestbook-cover-head .eyebrow { color: #d8b25c; }
+.guestbook-cover-head h1 { font-family: Georgia, 'Times New Roman', serif; letter-spacing: .02em; }
+.guestbook-cover-head p { color: #f3e5c3; }
+.guestbook-page-form { position: relative; padding: clamp(1rem, 3vw, 1.5rem); border-radius: .35rem 1rem 1rem .35rem; background: repeating-linear-gradient(180deg, #fff8e7 0 1.85rem, #e7dcc0 1.85rem 1.9rem), #fff8e7; color: #2a2010; box-shadow: inset .45rem 0 .8rem rgb(90 60 20 / .18), 0 .6rem 1.4rem rgb(0 0 0 / .25); }
+.guestbook-page-form label { color: #3d2c12; font-family: Georgia, 'Times New Roman', serif; }
+.guestbook-page-form input, .guestbook-page-form textarea { background: rgb(255 255 255 / .72); border-color: #b9a06a; color: #2a2010; }
+.guestbook-page-form textarea { line-height: 1.7; }
+.guestbook-photo-box { margin: 0; padding: 1rem; border: 1px solid #b9a06a; border-radius: .6rem; background: rgb(255 255 255 / .38); }
+.guestbook-photo-box legend { padding: 0 .4rem; color: #3d2c12; font-family: Georgia, 'Times New Roman', serif; font-weight: 700; }
+.guestbook-page-form .border-picker button { background: #fffdf4; color: #2a2010; border-color: #b9a06a; }
+.guestbook-page-form .border-picker button.selected { background: #d8b25c; border-color: #8a6d2f; }
+.guestbook-photo-note { margin: 0; color: #6b5836; font-size: .9rem; }
+.guestbook-status { position: relative; color: #d8b25c; font-weight: 900; }
+.guestbook-pages { margin-top: 1.75rem; }
+.guestbook-pages h2 { font-family: Georgia, 'Times New Roman', serif; }
+.guestbook-entries { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.guestbook-entry-page { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: start; padding: 1.1rem 1.1rem 1.1rem 1.6rem; border-radius: .35rem 1rem 1rem .35rem; background: linear-gradient(90deg, transparent 0 1.1rem, rgb(183 55 63 / .35) 1.1rem 1.16rem, transparent 1.16rem), repeating-linear-gradient(180deg, #fff8e7 0 1.85rem, #e7dcc0 1.85rem 1.9rem), #fff8e7; color: #2a2010; box-shadow: inset .4rem 0 .7rem rgb(90 60 20 / .16), 0 .6rem 1.4rem rgb(0 0 0 / .22); }
+.guestbook-signature { margin: 0; font-family: 'Segoe Script', 'Brush Script MT', cursive; font-size: 1.55rem; line-height: 1.25; color: #24365e; }
+.guestbook-message { white-space: pre-wrap; overflow-wrap: anywhere; color: #2a2010; }
+.guestbook-meta { color: #6b5836; font-size: .88rem; }
+.guestbook-polaroid { position: relative; margin: 0; padding: .55rem .55rem 1.4rem; background: #fffdf4; box-shadow: 0 .5rem 1.1rem rgb(42 32 16 / .3); transform: rotate(2deg); }
+.guestbook-polaroid::before { content: ''; position: absolute; top: -.55rem; left: 50%; width: 4.2rem; height: 1.1rem; transform: translateX(-50%) rotate(-3deg); background: rgb(216 178 92 / .55); border: 1px solid rgb(138 109 47 / .35); }
+.guestbook-polaroid img { display: block; width: 8.5rem; height: 8.5rem; object-fit: cover; }
+@media (max-width: 620px) { .guestbook-entry-page { grid-template-columns: 1fr; } .guestbook-polaroid { justify-self: start; } .guestbook-polaroid img { width: min(100%, 12rem); height: auto; aspect-ratio: 1; } }
 
 .lives { display: inline-flex; gap: .15rem; vertical-align: -.15em; color: var(--accent); }
 
