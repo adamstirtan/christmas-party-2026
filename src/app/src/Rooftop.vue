@@ -428,7 +428,7 @@ onBeforeUnmount(() => {
           <p class="rooftop-final-score">{{ score }}</p>
           <p>{{ Math.floor(distance) }}m · {{ candy }} candy canes</p>
           <p v-if="busy">Saving your score…</p>
-          <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score}.` : `New personal best: ${result.score} · +${result.added} points!` }}</p>
+          <p v-else-if="result">{{ `+${result.added} points! ${result.unchanged ? 'Personal best' : 'New personal best'}: ${result.score}.` }}</p>
           <p v-if="error" role="alert" class="error">{{ error }}</p>
           <div class="actions rooftop-modal-actions">
             <button :disabled="busy" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Dash again</button>

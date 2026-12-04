@@ -268,7 +268,7 @@ onBeforeUnmount(() => {
       <p><strong>{{ score }}</strong> ornaments finished</p>
       <p>Best streak {{ bestStreak }}</p>
       <p v-if="busy">Saving your score…</p>
-      <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score} ornaments.` : `New personal best: ${result.score} ornaments · +${result.added} points!` }}</p>
+      <p v-else-if="result">{{ `+${result.added} points! ${result.unchanged ? 'Personal best' : 'New personal best'}: ${result.score} ornaments.` }}</p>
     </div>
 
     <section class="cookie-high-scores" aria-label="Ornament Assembly Line high scores">

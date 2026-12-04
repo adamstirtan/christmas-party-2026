@@ -128,10 +128,10 @@ public sealed class Game(Airtable db, IConfiguration settings)
         var old = (await db.List("Attempts", ct)).FirstOrDefault(a => a.Text("PlayerKey") == key && a.Text("StationSlug") == slug);
         var previousPoints = old?.Number("PointsAwarded") ?? 0;
         var bestScore = Math.Max(old?.Number("Score") ?? 0, score);
-        var points = station.Number("Points");
+        var points = previousPoints + station.Number("Points");
         var unchanged = old is not null && score <= old.Number("Score");
         await db.UpsertAttempt(new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = slug, Score = bestScore, PointsAwarded = points, CompletedAt = Timestamp }, ct);
-        return new { score = bestScore, points, added = Math.Max(0, points - previousPoints), unchanged };
+        return new { score = bestScore, points, added = station.Number("Points"), unchanged };
     }
 
     public async Task<object> NesHighScores(CancellationToken ct) => (await db.List("Attempts", ct))

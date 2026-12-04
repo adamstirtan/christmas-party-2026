@@ -127,7 +127,7 @@ onBeforeUnmount(stop)
       <p><strong>{{ bottles }}</strong> bottles emptied</p>
       <p>{{ taps }} taps · Score {{ rawScore }}/100</p>
       <p v-if="busy">Saving your score…</p>
-      <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score}/100.` : `+${result.added} points!` }}</p>
+      <p v-else-if="result">{{ `+${result.added} points! Personal best: ${result.score}/100.` }}</p>
     </div>
 
     <p v-if="error" role="alert" class="error">{{ error }}</p>

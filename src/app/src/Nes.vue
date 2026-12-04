@@ -537,7 +537,7 @@ onBeforeUnmount(() => {
           <p class="rooftop-final-score">{{ finalScore.toLocaleString() }}</p>
           <p>{{ verdict }}</p>
           <p>Final place: <strong>{{ playerRank }} of 4</strong></p>
-          <p v-if="result">{{ result.unchanged ? 'Your best NES score stands.' : `Saved. +${result.added} party points.` }}</p>
+          <p v-if="result">{{ `Saved. +${result.added} party points.${result.unchanged ? ' Your best NES score stands.' : ''}` }}</p>
           <div class="actions rooftop-modal-actions">
             <button type="button" :disabled="!canStart || busy" @click="startChallenge"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play again</button>
           </div>

@@ -68,7 +68,7 @@ Check(secondHidden["added"]!.GetValue<int>() == 20, "Second hidden QR did not aw
 await Attempt(new { slug = "eggnog", score = 50 });
 var eggnogBest = await Attempt(new { slug = "eggnog", score = 100 });
 var eggnogLower = await Attempt(new { slug = "eggnog", score = 25 });
-Check(eggnogBest["added"]!.GetValue<int>() == 0 && eggnogLower["score"]!.GetValue<int>() == 100, "Eggnog replay changed the wrong score.");
+Check(eggnogBest["added"]!.GetValue<int>() == 2 && eggnogLower["added"]!.GetValue<int>() == 2 && eggnogLower["points"]!.GetValue<int>() == 6 && eggnogLower["score"]!.GetValue<int>() == 100, "Eggnog replay did not award playing points or changed the wrong score.");
 var ornamentAward = await Attempt(new { slug = "ornament", score = 80 });
 var ornamentHighScores = await Call(r => endpoints.PublicRead(r, "ornament-high-scores"));
 Check(ornamentAward["added"]!.GetValue<int>() == 2 && ornamentAward["score"]!.GetValue<int>() == 80 && ornamentHighScores[0]!["score"]!.GetValue<int>() == 80, "Ornament high score was not recorded.");
@@ -81,14 +81,14 @@ Check(nesAward["added"]!.GetValue<int>() == 2 && nesAward["score"]!.GetValue<int
 var launchAward = await Attempt(new { slug = "launch", score = 1500 });
 Check(launchAward["added"]!.GetValue<int>() == 2 && launchAward["points"]!.GetValue<int>() == 2 && launchAward["score"]!.GetValue<int>() == 1500, "Launch did not award fixed playing points without a distance bonus.");
 var launchLower = await Attempt(new { slug = "launch", score = 300 });
-Check(launchLower["added"]!.GetValue<int>() == 0 && launchLower["points"]!.GetValue<int>() == 2 && launchLower["score"]!.GetValue<int>() == 1500, "Launch replay added points or lost the best distance.");
+Check(launchLower["added"]!.GetValue<int>() == 2 && launchLower["points"]!.GetValue<int>() == 4 && launchLower["score"]!.GetValue<int>() == 1500, "Launch replay did not award playing points or lost the best distance.");
 var launchHighScores = await Call(r => endpoints.PublicRead(r, "launch-high-scores"));
 Check(launchHighScores.AsArray().Count == 1 && launchHighScores[0]!["distance"]!.GetValue<int>() == 1500 && launchHighScores[0]!["points"] is null, "Launch high scores did not list only the best distance.");
 var cookieFirst = await Attempt(new { slug = "cookie", score = 6 });
 var best = await Attempt(new { slug = "cookie", score = 13 });
 var lower = await Attempt(new { slug = "cookie", score = 5 });
 var cookieHighScores = await Call(r => endpoints.PublicRead(r, "cookie-high-scores"));
-Check(cookieFirst["added"]!.GetValue<int>() == 2 && best["added"]!.GetValue<int>() == 0 && lower["score"]!.GetValue<int>() == 13 && cookieHighScores[0]!["score"]!.GetValue<int>() == 13, "Cookie high score replay changed the wrong score.");
+Check(cookieFirst["added"]!.GetValue<int>() == 2 && best["added"]!.GetValue<int>() == 2 && lower["added"]!.GetValue<int>() == 2 && lower["points"]!.GetValue<int>() == 6 && lower["score"]!.GetValue<int>() == 13 && cookieHighScores[0]!["score"]!.GetValue<int>() == 13, "Cookie replay did not award playing points or changed the wrong score.");
 
 var jpeg = "data:image/jpeg;base64," + Convert.ToBase64String(new byte[] { 255, 216, 255, 217 });
 var guestbookEntry = await Call(r => endpoints.Submissions(r, "guestbook"), new { name = " Guest ", message = "Merry Christmas!", image = jpeg });
@@ -97,7 +97,7 @@ var guestbook = await Call(r => endpoints.PublicRead(r, "guestbook"));
 Check(guestbook.AsArray().Count == 1 && guestbook[0]!["message"]!.GetValue<string>() == "Merry Christmas!", "Guestbook list did not return the signing in received order.");
 Check(await endpoints.GuestbookImage(Request(), guestbookEntry["id"]!.GetValue<string>()) is FileContentResult { ContentType: "image/jpeg" }, "Guestbook JPEG did not round-trip through Airtable.");
 var display = await Call(r => endpoints.PublicRead(r, "display"));
-Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]!.AsArray().Count == 2 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 52 && display["leaderboard"]![1]!["name"]!.GetValue<string>() == "Twin" && display["leaderboard"]![1]!["score"]!.GetValue<int>() == 20 && display["launchHighScores"]![0]!["distance"]!.GetValue<int>() == 1500 && display["cookieHighScores"]![0]!["score"]!.GetValue<int>() == 13 && display["ornamentHighScores"]![0]!["score"]!.GetValue<int>() == 80 && display["rooftopHighScores"]![0]!["score"]!.GetValue<int>() == 1200 && display["nesHighScores"]![0]!["score"]!.GetValue<int>() == 12300, "Guestbook photo did not update the scoreboard exactly once.");
+Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]!.AsArray().Count == 2 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 62 && display["leaderboard"]![1]!["name"]!.GetValue<string>() == "Twin" && display["leaderboard"]![1]!["score"]!.GetValue<int>() == 20 && display["launchHighScores"]![0]!["distance"]!.GetValue<int>() == 1500 && display["cookieHighScores"]![0]!["score"]!.GetValue<int>() == 13 && display["ornamentHighScores"]![0]!["score"]!.GetValue<int>() == 80 && display["rooftopHighScores"]![0]!["score"]!.GetValue<int>() == 1200 && display["nesHighScores"]![0]!["score"]!.GetValue<int>() == 12300, "Guestbook photo did not update the scoreboard exactly once.");
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "not confirmed" }, 400, "host-only");
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "RESET" }, pin: "host-only");
 Check((await Call(r => endpoints.PublicRead(r, "leaderboard"))).AsArray().Count == 0, "Reset did not clear rankings.");

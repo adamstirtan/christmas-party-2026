@@ -306,7 +306,7 @@ onBeforeUnmount(() => {
       <h2>{{ verdict }}</h2>
       <p><strong>{{ score }}</strong> cookies caught</p>
       <p v-if="busy">Saving your score…</p>
-      <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score} cookies.` : `New personal best: ${result.score} cookies · +${result.added} points!` }}</p>
+      <p v-else-if="result">{{ `+${result.added} points! ${result.unchanged ? 'Personal best' : 'New personal best'}: ${result.score} cookies.` }}</p>
     </div>
     <section class="cookie-high-scores" aria-label="Cookie Crunch high scores">
       <h2>High scores</h2>
