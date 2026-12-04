@@ -431,9 +431,6 @@ onBeforeUnmount(() => {
         <div class="nes-score-plate nes-score-plate--score"><span>Score</span><strong>{{ currentScore.toLocaleString() }}</strong></div>
         <div class="nes-score-plate nes-score-plate--time"><span>Time</span><strong>{{ clock }}</strong></div>
       </div>
-      <div v-if="canStart && mode !== 'done'" class="nes-start-overlay">
-        <button type="button" :disabled="busy" @click="startChallenge">Start final</button>
-      </div>
       <div v-if="romName && mode !== 'done'" class="nes-overlay" aria-label="NES touch controls">
         <div class="nes-overlay-top">
           <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_SELECT)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>Select</button>
@@ -463,6 +460,10 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
+    </div>
+
+    <div v-if="canStart && mode !== 'done'" class="actions nes-start-actions">
+      <button type="button" :disabled="busy" @click="startChallenge">Start game</button>
     </div>
 
     <p role="status">{{ status }}</p>
