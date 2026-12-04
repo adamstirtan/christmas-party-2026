@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Maximize, Minimize } from '@lucide/vue'
 import { Controller, NES } from 'jsnes'
 import { api, useAction, type Award, type NesHighScore } from './api'
 
 type Mode = 'no-rom' | 'ready' | 'armed' | 'playing' | 'done'
 
 const canvas = ref<HTMLCanvasElement>()
+const wrap = ref<HTMLElement>()
+const fullscreen = ref(false)
 const mode = ref<Mode>('no-rom')
 const romName = ref('')
 const status = ref('Loading Super Mario Bros. 3...')
@@ -22,6 +25,11 @@ const audioState = ref('off')
 const { busy, error, run } = useAction()
 
 const canStart = computed(() => romName.value.length > 0 && mode.value !== 'armed' && mode.value !== 'playing')
+function toggleFullscreen() {
+  fullscreen.value = !fullscreen.value
+  if (fullscreen.value) void wrap.value?.requestFullscreen?.().catch(() => {})
+  else if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+}
 const challengeLength = 150
 const elapsed = ref(0)
 const peakScore = ref(0)
@@ -425,7 +433,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div class="nes-wrap" @touchstart.prevent @touchmove.prevent>
+    <div ref="wrap" class="nes-wrap" :class="{ 'nes-wrap--fullscreen': fullscreen }" @touchstart.prevent @touchmove.prevent>
       <canvas ref="canvas" class="nes-screen" width="256" height="240" role="img" aria-label="NES emulator screen"></canvas>
       <div class="nes-score-overlay" aria-hidden="true">
         <div class="nes-score-plate nes-score-plate--score"><span>Score</span><strong>{{ currentScore.toLocaleString() }}</strong></div>
@@ -435,6 +443,8 @@ onBeforeUnmount(() => {
         <div class="nes-overlay-top">
           <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_SELECT)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>Select</button>
           <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_START)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>Start</button>
+          <button v-if="fullscreen && canStart" type="button" :disabled="busy" @pointerdown.prevent="startChallenge">Start game</button>
+          <button type="button" :aria-label="fullscreen ? 'Exit full screen' : 'Full screen'" @pointerdown.prevent="toggleFullscreen"><Minimize v-if="fullscreen" aria-hidden="true" :size="18" :stroke-width="2" /><Maximize v-else aria-hidden="true" :size="18" :stroke-width="2" /></button>
         </div>
         <div class="nes-dpad">
           <button type="button" aria-label="Up" @pointerdown.prevent="touchPress($event, Controller.BUTTON_UP)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>↑</button>
@@ -462,8 +472,9 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div v-if="canStart && mode !== 'done'" class="actions nes-start-actions">
-      <button type="button" :disabled="busy" @click="startChallenge">Start game</button>
+    <div v-if="romName && mode !== 'done'" class="actions nes-start-actions">
+      <button v-if="canStart" type="button" :disabled="busy" @click="startChallenge">Start game</button>
+      <button class="secondary" type="button" @click="toggleFullscreen">{{ fullscreen ? 'Exit full screen' : 'Full screen' }}</button>
     </div>
 
     <p role="status">{{ status }}</p>
