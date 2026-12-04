@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { api, useAction, type Station } from './api'
+import Qr from './Qr.vue'
+
+const stations = ref<Station[]>([])
+const tokens = ref<{ slug: string; token: string }[]>([])
+const origin = ref(location.origin)
+const pin = ref('')
+const { busy, error, run } = useAction()
+const base = computed(() => {
+  try { const url = new URL(origin.value); return ['http:', 'https:'].includes(url.protocol) ? url.origin : '' }
+  catch { return '' }
+})
+const codes = computed(() => stations.value.filter(s => s.active).flatMap(station => {
+  const token = tokens.value.find(item => item.slug === station.slug)?.token
+  if (station.type === 'hidden' && !token) return []
+  const path = `/station/${encodeURIComponent(station.slug)}`
+  return [{ name: station.name, url: base.value + path + (token ? `?token=${encodeURIComponent(token)}` : '') }]
+}))
+function load() { return run(async () => { stations.value = await api<Station[]>('stations') }) }
+function unlock() { return run(async () => { tokens.value = await api('admin/hidden-codes', undefined, pin.value); pin.value = '' }) }
+function print() { window.print() }
+void load()
+</script>
+
+<template>
+  <div class="no-print stack">
+    <p class="eyebrow">Host tools</p><h1>Print QR signs</h1>
+    <label>Party site address <input v-model="origin" type="url"></label>
+    <form class="actions" @submit.prevent="unlock"><label>Admin PIN for hidden codes <input v-model="pin" type="password" maxlength="128" required></label><button :disabled="busy">Include hidden codes</button></form>
+    <p v-if="error" class="error" role="alert">{{ error }}</p><button v-if="error && !stations.length" @click="load">Retry loading stations</button>
+    <p v-if="!base" class="error">Enter a valid HTTP or HTTPS address.</p>
+    <button :disabled="!base || busy" @click="print">Print signs</button>
+  </div>
+  <div v-if="base" class="signs">
+    <section v-for="code in [{name: 'Join the hunt', url: base + '/'}, ...codes]" :key="code.url" class="card sign"><p class="eyebrow">Christmas Circuit</p><h2>{{ code.name }}</h2><Qr :url="code.url" :label="`Scan for ${code.name}`" /><p>Scan with your phone camera</p></section>
+  </div>
+</template>

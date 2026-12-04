@@ -1,0 +1,140 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Circuit.Api;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+
+var fake = new FakeAirtable();
+foreach (var (slug, points) in new[] { ("hidden", 25), ("cookie", 30), ("trivia", 25), ("selfie", 20) })
+    fake.Seed("Stations", new { Slug = slug, Name = slug, Type = slug, Points = points, Active = true, ConfigJson = "{\"token\":\"secret-hidden-qr-code\"}" });
+for (var i = 0; i < 6; i++)
+    fake.Seed("Questions", new { Question = $"Question {i}", ChoicesJson = "[\"Yes\",\"No\",\"Maybe\",\"Never\"]", CorrectIndex = 0, Active = true });
+
+var settings = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+{
+    ["AIRTABLE_API_KEY"] = "dummy", ["AIRTABLE_BASE_ID"] = "test", ["ADMIN_PIN"] = "host-only",
+    ["TRIVIA_SIGNING_KEY"] = "dummy-test-key-with-at-least-32-characters",
+    ["PHOTO_BLOB_CONNECTION_STRING"] = "unused-legacy-setting",
+}).Build();
+var endpoints = new Endpoints(new Game(new Airtable(fake, settings, NullLogger<Airtable>.Instance), settings), NullLogger<Endpoints>.Instance);
+var key = "";
+
+async Task<JsonNode> Call(Func<HttpRequest, Task<IActionResult>> action, object? body = null, int status = 200, string? pin = null)
+{
+    var result = await action(Request(body, pin));
+    if (result is not ObjectResult response || response.StatusCode != status)
+        throw new Exception($"Expected {status}, received {JsonSerializer.Serialize(result)}");
+    return JsonSerializer.SerializeToNode(response.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+}
+
+HttpRequest Request(object? body = null, string? pin = null)
+{
+    var req = new DefaultHttpContext().Request;
+    if (key.Length > 0) req.Headers["X-Player-Key"] = key;
+    if (pin is not null) req.Headers["X-Admin-Pin"] = pin;
+    if (body is not null) req.Body = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(body));
+    return req;
+}
+
+static void Check(bool condition, string message) { if (!condition) throw new Exception(message); }
+
+await Call(endpoints.Players, new { name = "   " }, 400);
+var join = await Call(endpoints.Players, new { name = "  Guest " });
+key = join["playerKey"]!.GetValue<string>();
+Check(key.Length == 48 && join["name"]!.GetValue<string>() == "Guest", "Name-only join failed.");
+Check(!(await Call(r => endpoints.PublicRead(r, "stations"))).ToJsonString().Contains("secret-hidden-qr-code"), "Public stations leaked the hidden token.");
+Task<JsonNode> Attempt(object body, int status = 200) => Call(r => endpoints.Submissions(r, "attempts"), body, status);
+await Attempt(new { slug = "hidden", token = "wrong" }, 403);
+var hidden = new { slug = "hidden", token = "secret-hidden-qr-code" };
+var duplicate = await Task.WhenAll(Attempt(hidden), Attempt(hidden));
+Check(duplicate.Sum(a => a["added"]!.GetValue<int>()) == 25, "Duplicate QR awarded points twice.");
+await Attempt(new { slug = "cookie", score = 13 }, 400);
+await Attempt(new { slug = "cookie", score = 6 });
+var best = await Attempt(new { slug = "cookie", score = 12 });
+var lower = await Attempt(new { slug = "cookie", score = 5 });
+Check(best["added"]!.GetValue<int>() == 15 && lower["score"]!.GetValue<int>() == 12, "Replay changed the wrong score.");
+
+var round = await Call(r => endpoints.PublicRead(r, "questions"));
+var questions = round["questions"]!.AsArray();
+Check(questions.Count == 5 && questions.Select(q => q!["prompt"]!.GetValue<string>()).Distinct().Count() == 5 &&
+    questions.All(q => q!["choices"]!.AsArray().Count == 4 && q["correct"] is null), "Trivia leaked answers or did not return 5 unique 4-choice questions.");
+var token = round["token"]!.GetValue<string>();
+var answers = new[] { 0, 0, 1, -1, 0 };
+await Call(endpoints.Trivia, new { token = token + "x", answers }, 400);
+var quiz = await Call(endpoints.Trivia, new { token, answers });
+var repeat = await Call(endpoints.Trivia, new { token, answers = new int[5] });
+Check(quiz["points"]!.GetValue<int>() == 15 && repeat["added"]!.GetValue<int>() == 0, "Trivia grading or replay prevention failed.");
+
+var jpeg = "data:image/jpeg;base64," + Convert.ToBase64String(new byte[] { 255, 216, 255, 217 });
+await Call(r => endpoints.Submissions(r, "photos"), new { image = jpeg });
+await Call(r => endpoints.Submissions(r, "photos"), new { image = jpeg }, 409);
+await Call(r => endpoints.AdminRead(r, "photos"), status: 403);
+var pending = await Call(r => endpoints.AdminRead(r, "photos"), pin: "host-only");
+var id = pending[0]!["id"]!.GetValue<string>();
+await Call(r => endpoints.PhotoImage(r, id), status: 403);
+var before = await Call(r => endpoints.PublicRead(r, "display"));
+Check(before["photos"]!.AsArray().Count == 0, "Pending photo appeared in public display.");
+await Call(r => endpoints.Moderate(r, id, "approve"), pin: "host-only");
+await Call(r => endpoints.Moderate(r, id, "approve"), pin: "host-only");
+var display = await Call(r => endpoints.PublicRead(r, "display"));
+Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 90, "Approval did not update the scoreboard exactly once.");
+Check(await endpoints.PhotoImage(Request(), id) is FileContentResult { ContentType: "image/jpeg" } image &&
+    image.FileContents.SequenceEqual(Convert.FromBase64String(jpeg.Split(',')[1])), "Approved JPEG did not round-trip through Airtable.");
+await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "not confirmed" }, 400, "host-only");
+await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "RESET" }, pin: "host-only");
+Check((await Call(r => endpoints.PublicRead(r, "leaderboard"))).AsArray().Count == 0, "Reset did not clear rankings.");
+Console.WriteLine("Circuit API checks passed.");
+
+sealed class FakeAirtable : HttpMessageHandler, IHttpClientFactory
+{
+    readonly Dictionary<string, List<JsonObject>> tables = [];
+    int nextId;
+    public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
+    List<JsonObject> Table(string table) => tables.TryGetValue(table, out var rows) ? rows : tables[table] = [];
+    public void Seed(string table, object fields) => Add(Table(table), JsonSerializer.SerializeToNode(fields)!);
+
+    JsonObject Add(List<JsonObject> rows, JsonNode fields)
+    {
+        var record = new JsonObject { ["id"] = $"rec{++nextId}", ["fields"] = fields.DeepClone() };
+        rows.Add(record);
+        return record;
+    }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        var uri = request.RequestUri!;
+        var path = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var table = Table(path[2]);
+        var body = request.Content is null ? null : await request.Content.ReadFromJsonAsync<JsonObject>(ct);
+        object response;
+        if (request.Method == HttpMethod.Get) response = new { records = table };
+        else if (request.Method == HttpMethod.Post) response = Add(table, body!["fields"]!);
+        else if (request.Method == HttpMethod.Delete)
+        {
+            var ids = uri.Query.TrimStart('?').Split('&').Select(part => part.Split('=')[1]).ToHashSet();
+            table.RemoveAll(row => ids.Contains(row["id"]!.GetValue<string>()));
+            response = new { records = Array.Empty<object>() };
+        }
+        else if (request.Method == HttpMethod.Patch && body!["performUpsert"] is JsonObject upsert)
+        {
+            var fields = body["records"]![0]!["fields"]!;
+            var keys = upsert["fieldsToMergeOn"]!.AsArray().Select(key => key!.GetValue<string>()).ToArray();
+            var record = table.SingleOrDefault(row => keys.All(key => JsonNode.DeepEquals(row["fields"]![key], fields[key])));
+            if (record is null) record = Add(table, fields);
+            else record["fields"] = fields.DeepClone();
+            response = new { records = new[] { record } };
+        }
+        else if (request.Method == HttpMethod.Patch)
+        {
+            var row = table.Single(row => row["id"]!.GetValue<string>() == path[3]);
+            foreach (var field in body!["fields"]!.AsObject()) row["fields"]![field.Key] = field.Value?.DeepClone();
+            response = row;
+        }
+        else throw new NotSupportedException(request.Method.Method);
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(response) };
+    }
+}

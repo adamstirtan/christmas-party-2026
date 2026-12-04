@@ -1,0 +1,55 @@
+import { ref } from 'vue'
+
+export interface Player { name: string; playerKey: string }
+export interface Station { slug: string; name: string; type: string; points: number; active: boolean }
+export interface Award { score: number; points: number; added: number; unchanged: boolean }
+export interface Photo { id: string; name: string; image: string }
+export interface Board {
+  leaderboard: { name: string; score: number; completed: number }[]
+  events: { name: string; message: string; points: number; at: string }[]
+  photos: Photo[]
+  progress: { name: string; completed: number; total: number }[]
+}
+
+const stored = localStorage.getItem('circuit-player')
+export const player = ref<Player | null>(stored ? JSON.parse(stored) : null)
+
+export function setPlayer(value: Player | null) {
+  player.value = value
+  if (value) localStorage.setItem('circuit-player', JSON.stringify(value))
+  else localStorage.removeItem('circuit-player')
+}
+
+export async function request(path: string, body?: object, pin?: string, method = body ? 'POST' : 'GET') {
+  const headers = new Headers()
+  if (player.value) headers.set('X-Player-Key', player.value.playerKey)
+  if (pin !== undefined) headers.set('X-Admin-Pin', pin)
+  if (body) headers.set('Content-Type', 'application/json')
+  const response = await fetch('/api/' + path, { method, headers, body: body && JSON.stringify(body), signal: AbortSignal.timeout(20_000) })
+  if (!response.ok) {
+    if (response.status === 401) setPlayer(null)
+    const error = response.headers.get('content-type')?.includes('application/json') ? (await response.json()).error : null
+    throw new Error(error || `Request failed (${response.status}). Try again.`)
+  }
+  return response
+}
+
+export async function api<T>(path: string, body?: object, pin?: string, method?: string): Promise<T> {
+  return (await request(path, body, pin, method)).json()
+}
+
+export function message(error: unknown) { return error instanceof Error ? error.message : String(error) }
+
+export function useAction() {
+  const busy = ref(false)
+  const error = ref('')
+  async function run(work: () => Promise<void>) {
+    if (busy.value) return
+    busy.value = true
+    error.value = ''
+    try { await work() }
+    catch (cause) { error.value = message(cause) }
+    finally { busy.value = false }
+  }
+  return { busy, error, run }
+}

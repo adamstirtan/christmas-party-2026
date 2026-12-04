@@ -1,0 +1,8 @@
+Question,ChoicesJson,CorrectIndex,Category,Active
+Which plant is traditionally hung in doorways at Christmas?,"[""Holly"",""Rosemary"",""Mistletoe"",""Ivy""]",2,Traditions,true
+What date is Boxing Day?,"[""December 24"",""December 25"",""December 26"",""December 31""]",2,Traditions,true
+What is usually placed at the top of a Christmas tree?,"[""A stocking"",""A star"",""A mitten"",""A bell jar""]",1,Traditions,true
+Which spice gives gingerbread its name?,"[""Ginger"",""Clove"",""Cardamom"",""Nutmeg""]",0,Food,true
+What kind of tree is commonly used as a Christmas tree?,"[""Maple"",""Birch"",""Palm"",""Fir""]",3,Nature,true
+How many arms does a typical snowflake have?,"[""Four"",""Five"",""Six"",""Eight""]",2,Nature,true
+What is a traditional main ingredient in eggnog?,"[""Eggs"",""Apples"",""Oats"",""Lemons""]",0,Food,true

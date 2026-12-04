@@ -1,0 +1,4 @@
+{
+  "navigationFallback": { "rewrite": "/index.html", "exclude": ["/api", "/api/*", "/assets/*"] },
+  "platform": { "apiRuntime": "dotnet-isolated:10.0" }
+}

@@ -25,7 +25,7 @@ Tech stack:
 - Backend data: Airtable.
 - Hosting: Azure Static Web Apps with managed Functions.
 - Keep Airtable API keys and admin secrets server-side only. Never expose them in the frontend.
-- Use environment variables such as AIRTABLE_API_KEY, AIRTABLE_BASE_ID, AIRTABLE_PLAYERS_TABLE, AIRTABLE_STATIONS_TABLE, AIRTABLE_ATTEMPTS_TABLE, AIRTABLE_PHOTOS_TABLE, AIRTABLE_QUESTIONS_TABLE, AIRTABLE_EVENTS_TABLE, ADMIN_PIN, and optional Azure Blob Storage settings for photo files.
+- Use environment variables such as AIRTABLE_API_KEY, AIRTABLE_BASE_ID, AIRTABLE_PLAYERS_TABLE, AIRTABLE_STATIONS_TABLE, AIRTABLE_ATTEMPTS_TABLE, AIRTABLE_PHOTOS_TABLE, AIRTABLE_QUESTIONS_TABLE, AIRTABLE_EVENTS_TABLE, and ADMIN_PIN.
 
 Airtable schema:
 Players: Name, PlayerKey, CreatedAt, LastSeenAt, TotalScore.
@@ -38,8 +38,7 @@ Settings: Key, Value.
 
 Photo storage:
 - Airtable is the system of record for players, stations, attempts, scores, events, and photo metadata/status.
-- Store photo image files in Azure Blob Storage if configured, and save the image URL in Airtable.
-- If Blob Storage is not configured, implement a clearly marked fallback that stores a compressed JPEG data URL in Airtable for small party use.
+- Store the compressed JPEG data URL directly in Airtable's `Photos.ImageUrl` long-text field. Do not use a separate photo storage service.
 - Compress and resize photos client-side before upload.
 
 API endpoints:
