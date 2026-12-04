@@ -15,23 +15,28 @@ interface Ornament {
 }
 
 const mode = ref<'idle' | 'playing' | 'done'>('idle')
-const ornaments = ref<Ornament[]>([])
+const current = ref<Ornament>()
+const next = ref<Ornament>()
+const exiting = ref<Ornament>()
 const score = ref(0)
 const streak = ref(0)
 const bestStreak = ref(0)
 const lives = ref(3)
+const seconds = ref(30)
+const sliding = ref(false)
 const flash = ref('')
 const result = ref<Award>()
 const { busy, error, run } = useAction()
 let frame = 0
 let last = 0
-let spawnAt = 0
+let started = 0
 let nextId = 1
+let audio: AudioContext | undefined
 
-const speed = computed(() => 13 + Math.min(17, score.value * 0.55))
+const ready = computed(() => mode.value === 'playing' && !sliding.value && current.value?.x === 50)
 const rawScore = computed(() => Math.min(100, score.value * 4 + Math.min(20, bestStreak.value)))
-const active = computed(() => ornaments.value.filter((item) => !item.judged && item.x <= 64 && item.x >= 30).sort((a, b) => Math.abs(a.x - 47) - Math.abs(b.x - 47))[0])
-const verdict = computed(() => score.value >= 25 ? 'Assembly line legend!' : score.value >= 15 ? 'Elf supervisor material.' : score.value >= 8 ? 'Solid workshop shift.' : 'The ornaments are unionizing.')
+const verdict = computed(() => score.value >= 20 ? 'Assembly line legend!' : score.value >= 12 ? 'Elf supervisor material.' : score.value >= 6 ? 'Solid workshop shift.' : 'The ornaments are unionizing.')
+const visible = computed(() => [exiting.value, current.value, next.value].filter((item): item is Ornament => Boolean(item)))
 
 function stop() {
   cancelAnimationFrame(frame)
@@ -43,22 +48,72 @@ function save() {
 
 function finish() {
   stop()
+  sliding.value = false
   mode.value = 'done'
+  sound('finish')
   if (rawScore.value > 0) void save()
 }
 
-function spawn() {
+function makeOrnament(x: number): Ornament {
   const colors = ['#e63946', '#2a9d8f', '#f4d35e', '#7b5ea7', '#4cc9f0']
   const patterns: Ornament['pattern'][] = ['dots', 'stripes', 'star']
-  ornaments.value.push({
+  return {
     id: nextId++,
-    x: 106,
+    x,
     upsideDown: Math.random() < 0.5,
     hookPresent: Math.random() < 0.5,
     judged: false,
     color: colors[Math.floor(Math.random() * colors.length)],
     pattern: patterns[Math.floor(Math.random() * patterns.length)],
-  })
+  }
+}
+
+function enableAudio() {
+  try {
+    audio ??= new AudioContext()
+    void audio.resume().catch(() => undefined)
+  } catch { audio = undefined }
+}
+
+function tone(frequency: number, duration = 0.08, type: OscillatorType = 'sine', volume = 0.08, delay = 0) {
+  if (!audio || audio.state !== 'running') return
+  const start = audio.currentTime + delay
+  const oscillator = audio.createOscillator()
+  const gain = audio.createGain()
+  oscillator.type = type
+  oscillator.frequency.setValueAtTime(frequency, start)
+  gain.gain.setValueAtTime(volume, start)
+  gain.gain.exponentialRampToValueAtTime(0.001, start + duration)
+  oscillator.connect(gain).connect(audio.destination)
+  oscillator.onended = () => { oscillator.disconnect(); gain.disconnect() }
+  oscillator.start(start)
+  oscillator.stop(start + duration)
+}
+
+function noise(duration = 0.18, volume = 0.05) {
+  if (!audio || audio.state !== 'running') return
+  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * duration), audio.sampleRate)
+  const samples = buffer.getChannelData(0)
+  for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length)
+  const source = audio.createBufferSource()
+  const filter = audio.createBiquadFilter()
+  const gain = audio.createGain()
+  source.buffer = buffer
+  filter.type = 'lowpass'
+  filter.frequency.value = 700
+  gain.gain.value = volume
+  source.connect(filter).connect(gain).connect(audio.destination)
+  source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect() }
+  source.start()
+}
+
+function sound(kind: 'flip' | 'hook' | 'slide' | 'correct' | 'wrong' | 'finish') {
+  if (kind === 'flip') tone(520, 0.06, 'triangle', 0.06)
+  else if (kind === 'hook') { tone(880, 0.05, 'square', 0.035); tone(1320, 0.07, 'sine', 0.04, 0.04) }
+  else if (kind === 'slide') noise(0.28, 0.045)
+  else if (kind === 'correct') { tone(740, 0.07, 'sine', 0.06); tone(1100, 0.1, 'sine', 0.05, 0.06) }
+  else if (kind === 'wrong') { tone(180, 0.16, 'sawtooth', 0.06); noise(0.12, 0.035) }
+  else { tone(660, 0.09, 'sine', 0.06); tone(880, 0.09, 'sine', 0.06, 0.09); tone(1320, 0.14, 'sine', 0.05, 0.18) }
 }
 
 function judge(item: Ornament) {
@@ -68,63 +123,87 @@ function judge(item: Ornament) {
     score.value++
     streak.value++
     bestStreak.value = Math.max(bestStreak.value, streak.value)
-    flash.value = streak.value >= 5 ? `Streak ${streak.value}!` : 'Perfect!'
+    flash.value = streak.value >= 5 ? `Streak ${streak.value}!` : 'Perfect. Slide the next one!'
+    sound('correct')
   } else {
     lives.value--
     streak.value = 0
-    flash.value = item.upsideDown && !item.hookPresent ? 'Upside down and hookless!' : item.upsideDown ? 'Upside down!' : 'Missing hook!'
-    if (lives.value <= 0) finish()
+    flash.value = item.upsideDown && !item.hookPresent ? 'Upside down and hookless. Life lost.' : item.upsideDown ? 'Upside down. Life lost.' : 'Missing hook. Life lost.'
+    sound('wrong')
   }
+}
+
+function slide() {
+  if (!ready.value || !current.value) return
+  judge(current.value)
+  sound('slide')
+  exiting.value = current.value
+  current.value = next.value
+  next.value = makeOrnament(106)
+  sliding.value = true
+  if (lives.value <= 0) finish()
 }
 
 function tick(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0)
   last = now
-  if (now >= spawnAt) {
-    spawn()
-    spawnAt = now + Math.max(760, 1500 - score.value * 28)
+  seconds.value = Math.max(0, Math.ceil(30 - (now - started) / 1000))
+  if (!seconds.value) { finish(); return }
+  if (sliding.value) {
+    const speed = 95 * dt
+    if (exiting.value) exiting.value.x -= speed
+    if (current.value && current.value.x > 50) current.value.x = Math.max(50, current.value.x - speed)
+    if (next.value && next.value.x > 88) next.value.x = Math.max(88, next.value.x - speed)
+    if (exiting.value && exiting.value.x <= -12) exiting.value = undefined
+    if (current.value?.x === 50 && !exiting.value) sliding.value = false
   }
-  for (const item of ornaments.value) {
-    item.x -= speed.value * dt
-    if (!item.judged && item.x < 27) judge(item)
-  }
-  ornaments.value = ornaments.value.filter((item) => item.x > -12)
   if (mode.value === 'playing') frame = requestAnimationFrame(tick)
 }
 
 function start() {
   stop()
-  ornaments.value = []
+  enableAudio()
   score.value = 0
   streak.value = 0
   bestStreak.value = 0
   lives.value = 3
-  flash.value = 'Fix the ornaments in the gold zone.'
+  seconds.value = 30
+  flash.value = 'Fix the centre ornament, then slide it.'
   result.value = undefined
   error.value = ''
   nextId = 1
-  last = performance.now()
-  spawnAt = last + 350
+  current.value = makeOrnament(106)
+  next.value = makeOrnament(124)
+  exiting.value = undefined
+  sliding.value = true
+  started = last = performance.now()
   mode.value = 'playing'
   frame = requestAnimationFrame(tick)
 }
 
 function flip() {
-  if (active.value) active.value.upsideDown = !active.value.upsideDown
+  if (!ready.value || !current.value) return
+  current.value.upsideDown = !current.value.upsideDown
+  sound('flip')
 }
 
 function hook() {
-  if (active.value) active.value.hookPresent = !active.value.hookPresent
+  if (!ready.value || !current.value) return
+  current.value.hookPresent = !current.value.hookPresent
+  sound('hook')
 }
 
-onBeforeUnmount(stop)
+onBeforeUnmount(() => {
+  stop()
+  if (audio) void audio.close().catch(() => undefined)
+})
 </script>
 
 <template>
   <section class="card stack">
     <p class="eyebrow">Station · Assembly line</p>
     <h1>Andrea’s Ornament Assembly Line</h1>
-    <p>Ornaments slide in from the right. In the gold zone, flip them upright and add hooks when needed. Three mistakes ends the shift.</p>
+    <p>One ornament stops in the centre. Flip it upright, add a hook if needed, then slide it. Slide too early and you lose a life. You have 30 seconds.</p>
 
     <div v-if="mode !== 'done'" class="game-stage ornament-stage">
       <svg viewBox="0 0 800 360" role="img" aria-label="Ornament assembly line">
@@ -144,18 +223,12 @@ onBeforeUnmount(stop)
           <circle v-for="n in 18" :key="n" :cx="35 + n * 42" :cy="34 + (n % 3) * 12" r="5" :fill="['#ffd681', '#ff8fab', '#8ce8c3', '#9fd8ff'][n % 4]" />
           <path d="M0 52 C150 92 260 18 410 58 S650 92 800 42" fill="none" stroke="#ffd681" stroke-width="3" opacity=".55" />
         </g>
-        <g opacity=".8">
-          <rect x="48" y="92" width="96" height="58" rx="8" fill="#5b3a29" />
-          <rect x="64" y="108" width="64" height="10" fill="#ffd681" opacity=".65" />
-          <rect x="650" y="88" width="104" height="62" rx="8" fill="#4a2f3f" />
-          <rect x="668" y="104" width="68" height="10" fill="#ff8fab" opacity=".65" />
-        </g>
-        <rect x="246" y="92" width="272" height="190" rx="18" fill="#ffd681" opacity=".12" stroke="#ffd681" stroke-width="4" stroke-dasharray="10 8" />
-        <text x="382" y="82" text-anchor="middle" fill="#ffd681" font-size="22" font-weight="800">WORK ZONE</text>
+        <rect x="310" y="92" width="180" height="190" rx="18" fill="#ffd681" opacity=".12" stroke="#ffd681" stroke-width="4" stroke-dasharray="10 8" />
+        <text x="400" y="82" text-anchor="middle" fill="#ffd681" font-size="22" font-weight="800">CENTRE STOP</text>
         <rect x="0" y="252" width="800" height="58" fill="#263238" />
-        <line x1="0" y1="281" x2="800" y2="281" stroke="#90a4ae" stroke-width="8" stroke-dasharray="34 24" class="belt-line" />
+        <line x1="0" y1="281" x2="800" y2="281" stroke="#90a4ae" stroke-width="8" stroke-dasharray="34 24" class="belt-line" :class="{ moving: sliding }" />
         <rect x="0" y="310" width="800" height="50" fill="#10291f" />
-        <g v-for="item in ornaments" :key="item.id" :transform="`translate(${item.x * 8} 205)`">
+        <g v-for="item in visible" :key="item.id" :transform="`translate(${item.x * 8} 205)`">
           <circle r="58" fill="url(#ornamentGlow)" />
           <g :transform="`rotate(${item.upsideDown ? 180 : 0})`" class="ornament-spin">
             <path v-if="item.hookPresent" d="M0 -48 C -18 -72 18 -72 0 -48" fill="none" stroke="#e8f6ff" stroke-width="6" stroke-linecap="round" />
@@ -171,24 +244,26 @@ onBeforeUnmount(stop)
             <circle cx="-15" cy="-18" r="9" fill="#ffffff" opacity=".55" />
           </g>
           <text v-if="item.judged" y="-70" text-anchor="middle" :fill="item.correct ? '#8ce8c3' : '#ffaaa5'" font-size="24" font-weight="900">{{ item.correct ? '✓' : '×' }}</text>
-          <circle v-if="active?.id === item.id" r="54" fill="none" stroke="#ffd681" stroke-width="4" stroke-dasharray="8 7" />
+          <circle v-if="ready && current?.id === item.id" r="54" fill="none" stroke="#ffd681" stroke-width="4" stroke-dasharray="8 7" />
         </g>
       </svg>
       <div class="game-hud">
+        <span>Time <strong>{{ seconds }}s</strong></span>
         <span>Score <strong>{{ score }}</strong></span>
         <span>Streak <strong>{{ streak }}</strong></span>
         <span>Lives <span class="lives"><Heart v-for="n in lives" :key="n" aria-hidden="true" :size="16" :stroke-width="2" /></span></span>
       </div>
       <p role="status">{{ flash }}</p>
       <div class="ornament-controls">
-        <button type="button" :disabled="mode !== 'playing' || !active" @pointerdown.prevent="flip">Flip</button>
-        <button type="button" :disabled="mode !== 'playing' || !active" @pointerdown.prevent="hook">Hook</button>
+        <button type="button" :disabled="!ready" @pointerdown.prevent="flip">Flip</button>
+        <button type="button" :disabled="!ready" @pointerdown.prevent="hook">Hook</button>
       </div>
+      <button type="button" class="ornament-slide" :disabled="!ready" @pointerdown.prevent="slide">Slide</button>
     </div>
 
     <div v-if="mode === 'done'" class="cookie-result stack" role="status">
       <h2>{{ verdict }}</h2>
-      <p><strong>{{ score }}</strong> ornaments fixed</p>
+      <p><strong>{{ score }}</strong> ornaments finished</p>
       <p>Best streak {{ bestStreak }} · Score {{ rawScore }}/100</p>
       <p v-if="busy">Saving your score…</p>
       <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score}/100.` : `+${result.added} points!` }}</p>
