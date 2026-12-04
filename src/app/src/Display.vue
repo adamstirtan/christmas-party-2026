@@ -2,13 +2,11 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api, message, type Board } from './api'
 import Qr from './Qr.vue'
-import { partyName } from './party'
 
 const board = ref<Board>()
 const step = ref(0)
 const error = ref('')
 const joinUrl = `${location.origin}/`
-const photo = computed(() => board.value?.photos.length ? board.value.photos[step.value % board.value.photos.length] : undefined)
 const activity = computed(() => board.value?.events.length ? board.value.events[step.value % board.value.events.length] : undefined)
 let polling = false
 let pollTimer = 0
@@ -43,12 +41,7 @@ onBeforeUnmount(() => { clearInterval(pollTimer); clearInterval(rotation) })
       </ol>
       <p v-else>{{ board ? 'Be the first to join!' : 'Waiting for the scoreboard…' }}</p>
     </section>
-    <section class="card spotlight">
-      <h2>Guestbook photos</h2>
-      <figure v-if="photo"><img :key="photo.id" :src="photo.image" :alt="`Guestbook photo from ${photo.name}`"><figcaption>{{ photo.name }}</figcaption></figure>
-      <p v-else>Guestbook photos will appear here.</p>
-    </section>
-    <section class="card join-qr"><h2>Scan to join</h2><Qr :url="joinUrl" :label="`Scan to join ${partyName}`" /></section>
+    <section class="card join-qr"><h2>Join game</h2><Qr :url="joinUrl" label="Join game" /></section>
   </div>
   <section class="card standings launch-board">
     <h2>Olivia’s Cookie Crunch high scores</h2>
