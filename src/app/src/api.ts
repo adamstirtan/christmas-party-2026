@@ -9,6 +9,7 @@ export interface LaunchHighScore { name: string; distance: number }
 export interface CookieHighScore { name: string; score: number }
 export interface OrnamentHighScore { name: string; score: number }
 export interface RooftopHighScore { name: string; score: number }
+export interface NesHighScore { name: string; score: number }
 export interface Board {
   leaderboard: { name: string; score: number; completed: number }[]
   events: { name: string; message: string; points: number; at: string }[]
@@ -17,6 +18,7 @@ export interface Board {
   cookieHighScores: CookieHighScore[]
   ornamentHighScores: OrnamentHighScore[]
   rooftopHighScores: RooftopHighScore[]
+  nesHighScores: NesHighScore[]
 }
 
 const stored = localStorage.getItem('circuit-player')

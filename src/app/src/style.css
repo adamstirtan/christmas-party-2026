@@ -59,6 +59,7 @@ img { display: block; max-width: 100%; }
 .station--ornament { --game-accent: #8ce8c3; }
 .station--launch { --game-accent: #ff8fab; }
 .station--rooftop { --game-accent: #9fd8ff; }
+.station--nes { --game-accent: #ff6b6b; }
 .station--trivia { --game-accent: #a5d8ff; }
 .station--hidden { --game-accent: #d8b4fe; }
 .game-watermark { position: absolute; right: -1.4rem; bottom: -1.8rem; color: var(--game-accent, var(--accent)); opacity: .09; pointer-events: none; }
@@ -238,3 +239,19 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .rooftop-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
 .rooftop-controls button { min-height: 3.6rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 @media (max-width: 560px) { .rooftop-controls { grid-template-columns: repeat(2, 1fr); } .rooftop-stage { height: 58vh; } }
+
+.nes-file input::file-selector-button { margin-right: .7rem; padding: .45rem .8rem; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: #2a2010; font-weight: 800; cursor: pointer; }
+.nes-rom { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.nes-wrap { position: relative; }
+.nes-screen { aspect-ratio: 256 / 240; width: min(100%, 42rem); margin-inline: auto; overflow: hidden; border-radius: .9rem; border: 1px solid var(--glass-border); background: #000; touch-action: none; }
+.nes-screen canvas { display: block; width: 100% !important; height: 100% !important; image-rendering: pixelated; }
+.nes-controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+.nes-controls button { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.nes-dpad { display: grid; grid-template-columns: repeat(3, 3.4rem); grid-template-rows: repeat(3, 3.4rem); gap: .35rem; }
+.nes-dpad button { min-height: 3.4rem; padding: 0; font-size: 1.35rem; }
+.nes-dpad button:nth-child(1) { grid-column: 2; }
+.nes-dpad button:nth-child(2) { grid-column: 1; grid-row: 2; }
+.nes-dpad button:nth-child(3) { grid-column: 3; grid-row: 2; }
+.nes-dpad button:nth-child(4) { grid-column: 2; grid-row: 3; }
+.nes-actions { display: grid; grid-template-columns: repeat(2, minmax(4.5rem, 1fr)); gap: .6rem; align-content: start; }
+.nes-actions button { min-height: 3.6rem; font-size: 1.2rem; }
