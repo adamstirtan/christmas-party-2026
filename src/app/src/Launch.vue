@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { ArrowRight, Crosshair, Play, Rocket, RotateCcw } from '@lucide/vue'
+import { Crosshair, Play, Rocket, RotateCcw } from '@lucide/vue'
 import { api, useAction, type Award, type LaunchHighScore } from './api'
 
-type Phase = 'idle' | 'angle' | 'power' | 'flying' | 'between' | 'done'
+type Phase = 'idle' | 'angle' | 'power' | 'flying' | 'done'
 type BoostType = 'trampoline' | 'balloon' | 'explosive' | 'chimney' | 'snowbank'
 
 interface Boost {
@@ -26,12 +26,10 @@ interface Particle {
 const phase = ref<Phase>('idle')
 const angle = ref(38)
 const power = ref(65)
-const launches = ref(0)
 const bestDistance = ref(0)
 const distance = ref(0)
 const message = ref('Tap to lock the angle, tap again to lock power.')
 const result = ref<Award>()
-const shots = ref<number[]>([])
 const highScores = ref<LaunchHighScore[]>([])
 const { busy, error, run } = useAction()
 
@@ -134,17 +132,10 @@ function burst(x: number, y: number, color: string, count = 18) {
 
 function finishLaunch() {
   sound('stop')
-  const shotDistance = Math.round(distance.value)
-  shots.value.push(shotDistance)
-  bestDistance.value = Math.max(bestDistance.value, shotDistance)
-  if (launches.value >= 3) {
-    phase.value = 'done'
-    stop()
-    if (bestDistance.value > 0) void save()
-  } else {
-    phase.value = 'between'
-    message.value = `Launch ${launches.value} landed at ${Math.round(distance.value)}m. Best: ${bestDistance.value}m.`
-  }
+  bestDistance.value = Math.round(distance.value)
+  phase.value = 'done'
+  stop()
+  void save()
 }
 
 function applyBoost(boost: Boost) {
@@ -185,7 +176,11 @@ function tick(now: number) {
   oscillator += dt
 
   if (phase.value === 'angle') angle.value = 38 + Math.sin(oscillator * 2.4) * 24
-  if (phase.value === 'power') power.value = 67 + Math.sin(oscillator * 3.4) * 32
+  if (phase.value === 'power') {
+    const cycle = (oscillator * 1.25) % 2
+    const sweep = cycle < 1 ? cycle : 2 - cycle
+    power.value = 30 + Math.pow(sweep, 1.8) * 70
+  }
 
   if (phase.value === 'flying') {
     const p = present.value
@@ -230,20 +225,9 @@ function tick(now: number) {
 
 function startGame() {
   stop()
-  launches.value = 0
-  shots.value = []
   bestDistance.value = 0
   result.value = undefined
   error.value = ''
-  resetPresent()
-  phase.value = 'angle'
-  oscillator = 0
-  message.value = 'Tap to lock the angle.'
-  last = performance.now()
-  frame = requestAnimationFrame(tick)
-}
-
-function nextLaunch() {
   resetPresent()
   phase.value = 'angle'
   oscillator = 0
@@ -264,7 +248,6 @@ function action() {
     const speed = 260 + power.value * 6.2
     present.value.vx = Math.cos(radians) * speed
     present.value.vy = -Math.sin(radians) * speed
-    launches.value++
     sound('launch')
     swingAt = performance.now()
     phase.value = 'flying'
@@ -365,16 +348,13 @@ onBeforeUnmount(stop)
       </svg>
 
       <div class="game-hud">
-        <span>Launch <strong>{{ Math.min(3, launches + (phase === 'flying' ? 0 : 1)) }}/3</strong></span>
-        <span>Best <strong>{{ bestDistance }}m</strong></span>
+        <span>Best <strong>{{ Math.max(bestDistance, Math.round(distance)) }}m</strong></span>
       </div>
       <div class="launch-action">
         <button v-if="phase === 'idle'" @click="startGame"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Start</button>
         <button v-else-if="phase === 'angle' || phase === 'power'" @pointerdown.prevent="action"><component :is="phase === 'angle' ? Crosshair : Rocket" aria-hidden="true" :size="20" :stroke-width="2" />{{ phase === 'angle' ? 'Lock angle' : 'Launch!' }}</button>
-        <button v-else-if="phase === 'between'" @click="nextLaunch"><ArrowRight aria-hidden="true" :size="20" :stroke-width="2" /> Next launch</button>
       </div>
       <div class="launch-meters">
-        <label>Angle {{ Math.round(angle) }}°<progress :value="angle" max="70"></progress></label>
         <label>Power {{ Math.round(power) }}%<progress :value="power" max="100"></progress></label>
       </div>
       <p role="status">{{ message }}</p>
@@ -382,12 +362,10 @@ onBeforeUnmount(stop)
 
     <div v-if="phase === 'done'" class="cookie-result stack" role="status">
       <h2>{{ verdict }}</h2>
-      <p><strong>{{ bestDistance }}m</strong> best launch</p>
+      <p><strong>{{ bestDistance }}m</strong> launch</p>
       <p v-if="busy">Saving your score…</p>
       <p v-else-if="result">+{{ result.added }} points! Personal best: {{ result.score }}m.</p>
-      <ol v-if="shots.length" class="launch-shots">
-        <li v-for="(shot, index) in shots" :key="index">Shot {{ index + 1 }}: {{ shot }}m</li>
-      </ol>
+      <button :disabled="busy" @click="startGame"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play again</button>
     </div>
 
     <section class="launch-high-scores" aria-label="Launch high scores">
@@ -399,9 +377,8 @@ onBeforeUnmount(stop)
     </section>
 
     <p v-if="error" role="alert" class="error">{{ error }}</p>
-    <div class="actions">
-      <button v-if="phase === 'done'" :disabled="busy" @click="startGame"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play again</button>
-      <button v-if="phase === 'done' && error" class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
+    <div v-if="phase === 'done' && error" class="actions">
+      <button class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
     </div>
   </section>
 </template>
