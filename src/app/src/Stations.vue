@@ -19,7 +19,7 @@ const descriptions: Record<string, string> = {
   ornament: 'Flip it, hook it, do not drop the streak.',
   launch: 'Send a present flying. Physics may help.',
   rooftop: 'Sprint the rooftops. Mind the chimneys.',
-  nes: 'One life in 1-1. Chase the high score.',
+  nes: 'Two minutes. Three rivals. Mario 3 points race.',
 }
 const kickers: Record<string, string> = {
   selfie: 'Photo op',
@@ -29,7 +29,7 @@ const kickers: Record<string, string> = {
   ornament: 'Assembly line',
   launch: 'Lucky bounce',
   rooftop: 'Endless dash',
-  nes: 'Retro score chase',
+  nes: 'Video Armageddon',
 }
 function load() { return run(async () => { stations.value = await api<Station[]>('stations') }) }
 function claim() {

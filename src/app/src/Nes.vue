@@ -7,11 +7,12 @@ type Mode = 'no-rom' | 'ready' | 'armed' | 'playing' | 'done'
 
 const canvas = ref<HTMLCanvasElement>()
 const mode = ref<Mode>('no-rom')
-const status = ref('')
+const romName = ref('')
+const status = ref('Select a Super Mario Bros. 3 ROM to set up this station.')
 const currentScore = ref(0)
 const finalScore = ref(0)
 const endReason = ref('')
-const worldLevel = ref('1-1')
+const worldLevel = ref('World 1')
 const lives = ref(0)
 const timer = ref(0)
 const scoreValid = ref(true)
@@ -19,11 +20,42 @@ const result = ref<Award>()
 const highScores = ref<NesHighScore[]>([])
 const { busy, error, run } = useAction()
 
-const canStart = computed(() => mode.value === 'ready' || mode.value === 'done')
-const verdict = computed(() => finalScore.value >= 10000 ? 'Coin-op royalty.' : finalScore.value >= 5000 ? 'That is a serious 1-1.' : finalScore.value > 0 ? 'Score banked. Run it back?' : 'No score banked yet.')
+const canStart = computed(() => romName.value.length > 0 && mode.value !== 'armed' && mode.value !== 'playing')
+const challengeLength = 120
+const elapsed = ref(0)
+const peakScore = ref(0)
+const bots = [
+  { id: 'qualifier', name: 'Qualifier', difficulty: 'Easy', final: 10000 },
+  { id: 'mora', name: 'Mora', difficulty: 'Medium', final: 24000 },
+  { id: 'lucas', name: 'Lucas', difficulty: 'Hard', final: 42000 },
+]
+function botScore(bot: typeof bots[number], seconds: number) {
+  const progress = Math.min(1, Math.max(0, seconds / challengeLength))
+  let curve = progress
+  if (bot.id === 'qualifier') curve = progress < 0.5 ? progress * 0.72 : 0.36 + (progress - 0.5) * 1.28
+  if (bot.id === 'mora') curve = Math.pow(progress, 0.92)
+  if (bot.id === 'lucas') curve = progress < 0.25 ? progress * 1.55 : progress < 0.8 ? 0.3875 + (progress - 0.25) * 0.72 : 0.7835 + (progress - 0.8) * 1.0825
+  return Math.floor(bot.final * Math.min(1, curve) / 10) * 10
+}
+const racers = computed(() => [
+  { id: 'you', name: 'You', difficulty: 'Player', score: peakScore.value, player: true },
+  ...bots.map(bot => ({ ...bot, score: botScore(bot, elapsed.value), player: false })),
+].sort((a, b) => b.score - a.score))
+const playerRank = computed(() => racers.value.findIndex(racer => racer.player) + 1)
+const leader = computed(() => racers.value[0])
+const raceMax = computed(() => Math.max(42000, leader.value?.score ?? 0))
+const clock = computed(() => {
+  const remaining = Math.max(0, Math.ceil(challengeLength - elapsed.value))
+  return `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`
+})
+const announcement = computed(() => {
+  if (mode.value === 'done') return playerRank.value === 1 ? 'Video Armageddon champion.' : `${leader.value?.name ?? 'Lucas'} takes the final.`
+  if (mode.value !== 'playing') return 'Three rivals. One two-minute final.'
+  return playerRank.value === 1 ? 'You lead the final.' : `${leader.value?.name ?? 'Lucas'} leads. Chase them down.`
+})
+const verdict = computed(() => finalScore.value > 42000 ? 'You beat Lucas. Video Armageddon champion.' : finalScore.value > 24000 ? 'You beat Mora. Lucas still owns the stage.' : finalScore.value > 10000 ? 'You cleared the qualifier. Mora is next.' : finalScore.value > 0 ? 'Score banked. Run it back?' : 'No score banked yet.')
 
 const frameStep = 1000 / 60.098
-const romRequest = new AbortController()
 let nes: NES | undefined
 let romBytes: Uint8Array | undefined
 let context: CanvasRenderingContext2D | undefined
@@ -35,7 +67,9 @@ let accumulator = 0
 let frameCount = 0
 let startPulseFrame = -1
 let startReleaseFrame = -1
-let maxLives = 0
+let challengeStartedAt = 0
+let armedAt = 0
+let lastStartPulseAt = 0
 let saved = false
 let audio: AudioContext | undefined
 let gain: GainNode | undefined
@@ -44,7 +78,43 @@ let leftSamples: number[] = []
 let rightSamples: number[] = []
 let gamepadButtons = new Set<number>()
 
-function ensureAudio(resume = true) {
+function openDb() {
+  return new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open('christmas-nes', 1)
+    request.onupgradeneeded = () => request.result.createObjectStore('rom')
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+}
+
+async function idbGet() {
+  const db = await openDb()
+  return new Promise<{ name: string; data: ArrayBuffer } | undefined>((resolve, reject) => {
+    const request = db.transaction('rom', 'readonly').objectStore('rom').get('smb3')
+    request.onsuccess = () => resolve(request.result as { name: string; data: ArrayBuffer } | undefined)
+    request.onerror = () => reject(request.error)
+  })
+}
+
+async function idbSet(name: string, data: ArrayBuffer) {
+  const db = await openDb()
+  return new Promise<void>((resolve, reject) => {
+    const request = db.transaction('rom', 'readwrite').objectStore('rom').put({ name, data }, 'smb3')
+    request.onsuccess = () => resolve()
+    request.onerror = () => reject(request.error)
+  })
+}
+
+async function idbDelete() {
+  const db = await openDb()
+  return new Promise<void>((resolve, reject) => {
+    const request = db.transaction('rom', 'readwrite').objectStore('rom').delete('smb3')
+    request.onsuccess = () => resolve()
+    request.onerror = () => reject(request.error)
+  })
+}
+
+function ensureAudio() {
   if (!audio) {
     audio = new AudioContext()
     gain = audio.createGain()
@@ -52,7 +122,7 @@ function ensureAudio(resume = true) {
     gain.connect(audio.destination)
     nextAudioTime = 0
   }
-  if (resume && audio.state === 'suspended') void audio.resume()
+  if (audio.state === 'suspended') void audio.resume()
   return audio
 }
 
@@ -139,31 +209,61 @@ function loop(time: number) {
   }
 }
 
+function ensureNes() {
+  if (nes) return nes
+  const sampleRate = ensureAudio().sampleRate
+  nes = new NES({
+    sampleRate,
+    onFrame: frameBuffer => { latestFrame = frameBuffer },
+    onAudioSample: (left, right) => { leftSamples.push(left); rightSamples.push(right) },
+  })
+  return nes
+}
+
 function isNesRom(bytes: Uint8Array) {
   return bytes.length > 16 && bytes[0] === 0x4e && bytes[1] === 0x45 && bytes[2] === 0x53 && bytes[3] === 0x1a
 }
 
-async function loadRom() {
-  const response = await fetch(`${import.meta.env.BASE_URL}smb1.nes`, { signal: romRequest.signal })
-  if (!response.ok) throw new Error(`Could not load the game ROM (HTTP ${response.status}).`)
-  const bytes = new Uint8Array(await response.arrayBuffer())
-  if (romRequest.signal.aborted) return
-  if (!isNesRom(bytes)) throw new Error('The game file is not a valid .nes ROM.')
+function isSmb3Rom(bytes: Uint8Array) {
+  const mapper = ((bytes[6] >> 4) | (bytes[7] & 0xf0))
+  return isNesRom(bytes) && mapper === 4
+}
 
-  const emulator = new NES({
-    sampleRate: ensureAudio(false).sampleRate,
-    onFrame: frameBuffer => { latestFrame = frameBuffer },
-    onAudioSample: (left, right) => {
-      if (audio?.state !== 'running') return
-      leftSamples.push(left)
-      rightSamples.push(right)
-    },
-  })
-  emulator.loadROM(bytes)
-  nes = emulator
+async function loadRomBytes(data: ArrayBuffer, name: string, save = true) {
+  const bytes = new Uint8Array(data)
+  if (!isSmb3Rom(bytes)) throw new Error('That file does not look like a Super Mario Bros. 3 ROM.')
   romBytes = bytes
+  ensureNes().loadROM(bytes)
+  romName.value = name
   mode.value = 'ready'
-  status.value = 'Game ready. Start the challenge when the player is ready.'
+  result.value = undefined
+  finalScore.value = 0
+  currentScore.value = 0
+  peakScore.value = 0
+  elapsed.value = 0
+  saved = false
+  status.value = 'ROM loaded on this device. Start the final when the player is ready.'
+  if (save) await idbSet(name, data)
+}
+
+async function onFileChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  await run(async () => { await loadRomBytes(await file.arrayBuffer(), file.name) })
+  input.value = ''
+}
+
+async function forgetRom() {
+  await run(async () => {
+    await idbDelete()
+    romBytes = undefined
+    nes = undefined
+    romName.value = ''
+    mode.value = 'no-rom'
+    status.value = 'ROM removed from this device.'
+    context?.clearRect(0, 0, 256, 240)
+  })
 }
 
 function startChallenge() {
@@ -172,11 +272,15 @@ function startChallenge() {
   result.value = undefined
   finalScore.value = 0
   currentScore.value = 0
+  peakScore.value = 0
+  elapsed.value = 0
   endReason.value = ''
-  maxLives = 0
+  challengeStartedAt = 0
+  armedAt = performance.now()
+  lastStartPulseAt = armedAt
   saved = false
   mode.value = 'armed'
-  status.value = 'Starting World 1-1...'
+  status.value = 'Starting the final. The 2:00 clock starts when the level begins.'
   nes.loadROM(romBytes)
   startPulseFrame = frameCount + 55
   startReleaseFrame = frameCount + 65
@@ -192,7 +296,7 @@ function saveScore(score: number) {
 function endRun(reason: string) {
   if (mode.value === 'done' || saved) return
   saved = true
-  finalScore.value = currentScore.value
+  finalScore.value = peakScore.value
   endReason.value = reason
   mode.value = 'done'
   if (!scoreValid.value) {
@@ -207,27 +311,38 @@ function readState() {
   if (!nes) return
   const mem = (nes as unknown as { cpu?: { mem?: Uint8Array } }).cpu?.mem
   if (!mem) return
-  const digits = [0x07dd, 0x07de, 0x07df, 0x07e0, 0x07e1, 0x07e2].map(address => mem[address])
-  scoreValid.value = digits.every(digit => digit <= 9)
-  if (scoreValid.value) currentScore.value = digits.reduce((total, digit) => total * 10 + digit, 0)
-  const world = mem[0x075f] + 1
-  const level = mem[0x0760] + 1
-  worldLevel.value = `${world}-${level}`
-  lives.value = mem[0x075a]
-  const timerDigits = [0x07f8, 0x07f9, 0x07fa].map(address => mem[address])
+  const scoreRaw = (mem[0x0715] << 16) | (mem[0x0716] << 8) | mem[0x0717]
+  scoreValid.value = scoreRaw <= 999999
+  if (scoreValid.value) {
+    currentScore.value = scoreRaw * 10
+    peakScore.value = Math.max(peakScore.value, currentScore.value)
+  }
+  const world = Math.min(8, mem[0x0727] + 1)
+  worldLevel.value = `World ${world}`
+  lives.value = mem[0x0736]
+  const timerDigits = [0x05ee, 0x05ef, 0x05f0].map(address => mem[address])
   timer.value = timerDigits.every(digit => digit <= 9) ? timerDigits.reduce((total, digit) => total * 10 + digit, 0) : 0
 
-  if (mode.value === 'armed' && mem[0x0770] === 1 && world === 1 && level === 1 && timer.value > 0) {
-    maxLives = lives.value
-    mode.value = 'playing'
-    status.value = 'Run live. Finish 1-1 or lose a life to bank the score.'
+  if (mode.value === 'armed') {
+    const inLevel = timer.value > 0 && mem[0x070a] !== 0
+    const mapSeen = mem[0x0079] !== 0 && mem[0x0079] !== 255 && mem[0x0075] !== 0
+    if (inLevel) {
+      challengeStartedAt = performance.now()
+      elapsed.value = 0
+      mode.value = 'playing'
+      status.value = 'Final live. Two minutes for the highest score.'
+    } else if (mapSeen) {
+      status.value = 'On the map. Go right, up, then A into 1-1. The clock starts in the level.'
+    } else if (performance.now() - lastStartPulseAt > 2000) {
+      lastStartPulseAt = performance.now()
+      startPulseFrame = frameCount + 5
+      startReleaseFrame = frameCount + 15
+    }
     return
   }
   if (mode.value !== 'playing') return
-  maxLives = Math.max(maxLives, lives.value)
-  if (world !== 1 || level !== 1) endRun('Level complete')
-  else if (lives.value < maxLives) endRun('Life lost')
-  else if (mem[0x0759] !== 0) endRun('Time up')
+  elapsed.value = Math.min(challengeLength, (performance.now() - challengeStartedAt) / 1000)
+  if (elapsed.value >= challengeLength) endRun('Time! Final scores are in')
 }
 
 function keyButton(event: KeyboardEvent) {
@@ -270,11 +385,22 @@ onMounted(() => {
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
   void loadHighScores()
-  void run(loadRom)
+  void (async () => {
+    try {
+      const response = await fetch(`${import.meta.env.BASE_URL}smb3.nes`)
+      if (response.ok) {
+        await loadRomBytes(await response.arrayBuffer(), 'Super Mario Bros. 3', false)
+        return
+      }
+    } catch { /* Fall back to a ROM selected on this device. */ }
+    try {
+      const stored = await idbGet()
+      if (stored) await loadRomBytes(stored.data, stored.name, false)
+    } catch { /* The file picker still works if local storage is unavailable. */ }
+  })()
 })
 
 onBeforeUnmount(() => {
-  romRequest.abort()
   cancelAnimationFrame(raf)
   window.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('keyup', onKeyUp)
@@ -284,14 +410,41 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="card stack">
-    <p class="eyebrow">Retro score chase</p>
-    <h1>NES 1-1 High Score</h1>
-    <p>One life in World 1-1. The score is read from the game and saved to the party leaderboard when the level ends or a life is lost.</p>
+    <p class="eyebrow">Video Armageddon final</p>
+    <h1>Super Mario Bros. 3 Score Race</h1>
+    <p>Two minutes, three scripted rivals, and your best score saved to the party leaderboard. Beat the Qualifier, Mora, and Lucas if you can.</p>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
+
+    <label class="nes-file">Select the Super Mario Bros. 3 ROM file on this device
+      <input type="file" accept=".nes,application/octet-stream" @change="onFileChange">
+    </label>
+    <p v-if="romName" class="nes-rom">Loaded: <strong>{{ romName }}</strong> <button class="secondary" type="button" :disabled="busy" @click="forgetRom">Forget ROM</button></p>
+
+    <div class="wizard-stage" aria-label="Video Armageddon leaderboard">
+      <div class="wizard-banner">
+        <div class="power-glove" aria-label="Power Glove">
+          <svg viewBox="0 0 64 64" role="img" aria-label="Power Glove"><path d="M22 58V28c0-3 5-3 5 0V16c0-3 5-3 5 0v10V12c0-3 5-3 5 0v14V16c0-3 5-3 5 0v18c5-4 9-2 8 3l-3 10c-2 7-8 11-15 11H22z"/><rect x="24" y="34" width="18" height="12" rx="2"/><circle cx="29" cy="40" r="1.8"/><circle cx="34" cy="40" r="1.8"/><circle cx="39" cy="40" r="1.8"/></svg>
+          <span>Power Glove</span>
+        </div>
+        <div>
+          <p class="wizard-title">VIDEO ARMAGEDDON</p>
+          <p class="wizard-announcement">{{ announcement }}</p>
+        </div>
+        <div class="wizard-clock" aria-label="Challenge clock">{{ clock }}</div>
+      </div>
+      <div class="wizard-board">
+        <div v-for="(racer, index) in racers" :key="racer.id" class="wizard-racer" :class="{ 'wizard-racer--you': racer.player }">
+          <span class="wizard-rank">{{ index + 1 }}</span>
+          <span class="wizard-name">{{ racer.name }}<small>{{ racer.difficulty }}</small></span>
+          <span class="wizard-bar"><span :style="{ width: `${Math.min(100, racer.score / raceMax * 100)}%` }"></span></span>
+          <strong>{{ racer.score.toLocaleString() }}</strong>
+        </div>
+      </div>
+    </div>
 
     <div class="nes-wrap">
       <canvas ref="canvas" class="nes-screen" width="256" height="240" role="img" aria-label="NES emulator screen"></canvas>
-      <div v-if="mode !== 'no-rom' && mode !== 'done'" class="nes-overlay" aria-label="NES touch controls">
+      <div v-if="romName && mode !== 'done'" class="nes-overlay" aria-label="NES touch controls">
         <div class="nes-overlay-top">
           <button type="button" @pointerdown.prevent="press(Controller.BUTTON_SELECT)" @pointerup="release(Controller.BUTTON_SELECT)" @pointerleave="release(Controller.BUTTON_SELECT)" @pointercancel="release(Controller.BUTTON_SELECT)" @contextmenu.prevent>Select</button>
           <button type="button" @pointerdown.prevent="press(Controller.BUTTON_START)" @pointerup="release(Controller.BUTTON_START)" @pointerleave="release(Controller.BUTTON_START)" @pointercancel="release(Controller.BUTTON_START)" @contextmenu.prevent>Start</button>
@@ -312,6 +465,7 @@ onBeforeUnmount(() => {
           <h2 id="nes-result-title">{{ endReason }}</h2>
           <p class="rooftop-final-score">{{ finalScore.toLocaleString() }}</p>
           <p>{{ verdict }}</p>
+          <p>Final place: <strong>{{ playerRank }} of 4</strong></p>
           <p v-if="result">{{ result.unchanged ? 'Your best NES score stands.' : `Saved. +${result.added} party points.` }}</p>
           <div class="actions rooftop-modal-actions">
             <button type="button" :disabled="!canStart || busy" @click="startChallenge">Play again</button>
@@ -322,22 +476,23 @@ onBeforeUnmount(() => {
 
     <div class="game-hud">
       <span>Score <strong>{{ currentScore.toLocaleString() }}</strong></span>
-      <span>World <strong>{{ worldLevel }}</strong></span>
+      <span>Race score <strong>{{ peakScore.toLocaleString() }}</strong></span>
+      <span>{{ worldLevel }}</span>
       <span>Lives <strong>{{ lives }}</strong></span>
-      <span>Time <strong>{{ timer }}</strong></span>
+      <span>Clock <strong>{{ clock }}</strong></span>
     </div>
-    <p role="status">{{ mode === 'no-rom' && busy ? 'Loading game...' : status }}</p>
+    <p role="status">{{ status }}</p>
 
     <div class="actions">
-      <button type="button" :disabled="!canStart || busy" @click="startChallenge">Start challenge</button>
+      <button type="button" :disabled="!canStart || busy" @click="startChallenge">Start final</button>
       <button v-if="mode === 'playing' || mode === 'armed'" class="secondary" type="button" @click="endRun('Run ended')">End run</button>
     </div>
 
     <p>Keyboard and gamepad work too: arrows move, X is A, Z is B, Enter is Start.</p>
 
     <section class="launch-high-scores">
-      <h2>NES high scores</h2>
-      <p v-if="!highScores.length">No NES high scores yet.</p>
+      <h2>Video Armageddon high scores</h2>
+      <p v-if="!highScores.length">No Video Armageddon high scores yet.</p>
       <div v-else class="launch-score-cards">
         <article v-for="entry in highScores" :key="`${entry.name}-${entry.score}`" class="launch-score-card">
           <h3>{{ entry.name }}</h3>

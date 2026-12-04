@@ -84,14 +84,14 @@ onBeforeUnmount(() => { clearInterval(pollTimer); clearInterval(rotation) })
     <p v-else>No rooftop high scores yet.</p>
   </section>
   <section class="card standings launch-board">
-    <h2>NES 1-1 high scores</h2>
+    <h2>Video Armageddon high scores</h2>
     <div v-if="board?.nesHighScores?.length" class="launch-score-cards launch-score-cards--display">
       <article v-for="score in board.nesHighScores.slice(0, 5)" :key="`${score.name}-${score.score}`" class="launch-score-card">
         <h3>{{ score.name }}</h3>
         <strong>{{ score.score.toLocaleString() }}</strong>
       </article>
     </div>
-    <p v-else>No NES high scores yet.</p>
+    <p v-else>No Video Armageddon high scores yet.</p>
   </section>
   <section class="card standings launch-board">
     <h2>Adam’s Present Launch high scores</h2>
