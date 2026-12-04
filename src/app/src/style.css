@@ -156,7 +156,7 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .ornament-controls { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
 .ornament-controls button { min-height: 4rem; font-size: 1.2rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .belt-line.moving { animation: belt-move .45s linear infinite; }
-.ornament-spin { transition: transform .16s ease; transform-origin: center; }
+.ornament-spin { transition: transform .3s cubic-bezier(.2,.8,.2,1); transform-box: fill-box; transform-origin: center; will-change: transform; }
 @keyframes belt-move { to { stroke-dashoffset: 58; } }
 .ornament-slide { width: 100%; min-height: 4.5rem; font-size: 1.35rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .launch-meters { display: grid; gap: .45rem; }

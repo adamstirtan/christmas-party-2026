@@ -229,10 +229,12 @@ onBeforeUnmount(() => {
         <rect x="0" y="310" width="800" height="50" fill="#10291f" />
         <g v-for="item in visible" :key="item.id" :transform="`translate(${item.x * 8} 205)`">
           <circle r="58" fill="url(#ornamentGlow)" />
-          <g :transform="`rotate(${item.upsideDown ? 180 : 0})`" class="ornament-spin">
-            <path v-if="item.hookPresent" d="M0 -48 C -18 -72 18 -72 0 -48" fill="none" stroke="#e8f6ff" stroke-width="6" stroke-linecap="round" />
-            <rect x="-13" y="-50" width="26" height="16" rx="4" fill="#d9c27a" />
+          <g class="ornament-spin" :style="{ transform: `rotate(${item.upsideDown ? 180 : 0}deg)` }">
+            <path v-if="item.hookPresent" d="M0 -54 C -18 -76 18 -76 0 -54" fill="none" stroke="#fff7df" stroke-width="7" stroke-linecap="round" />
+            <rect x="-16" y="-56" width="32" height="19" rx="5" fill="#d9c27a" stroke="#fff7df" stroke-width="2" />
+            <path d="M-9 39 L0 56 L9 39 Z" fill="#d9c27a" stroke="#fff7df" stroke-width="2" stroke-linejoin="round" />
             <circle r="42" :fill="item.color" stroke="#fff7df" stroke-width="4" />
+            <path d="M-24 -28 C-32 -8 -30 18 -18 32" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".45" />
             <g v-if="item.pattern === 'dots'" fill="#fff7df" opacity=".85">
               <circle cx="-17" cy="-10" r="5" /><circle cx="13" cy="-18" r="4" /><circle cx="18" cy="12" r="5" /><circle cx="-9" cy="20" r="4" />
             </g>
