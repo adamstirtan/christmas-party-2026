@@ -14,13 +14,14 @@ public sealed class Endpoints(Game game, ILogger<Endpoints> log)
         Run(request, async ct => await game.Join(await Body(request, ct), ct));
 
     [Function("PublicRead")]
-    public Task<IActionResult> PublicRead([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "{resource:regex(^(stations|leaderboard|display|questions|launch-high-scores|guestbook)$)}")] HttpRequest request, string resource) =>
+    public Task<IActionResult> PublicRead([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "{resource:regex(^(stations|leaderboard|display|questions|launch-high-scores|cookie-high-scores|guestbook)$)}")] HttpRequest request, string resource) =>
         Run(request, ct => resource switch
         {
             "stations" => game.Stations(ct),
             "leaderboard" => game.Leaderboard(ct),
             "display" => game.Display(ct),
             "launch-high-scores" => game.LaunchHighScores(ct),
+            "cookie-high-scores" => game.CookieHighScores(ct),
             "guestbook" => game.Guestbook(ct),
             _ => game.Questions(Player(request), ct),
         });

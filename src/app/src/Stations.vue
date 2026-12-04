@@ -13,7 +13,7 @@ const games = ['selfie', 'cookie', 'eggnog', 'ornament', 'launch', 'trivia']
 const icons = { selfie: Camera, cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, trivia: Snowflake }
 const descriptions: Record<string, string> = {
   selfie: 'Make a face worth projecting.',
-  cookie: 'Open wide. The cookies are incoming.',
+  cookie: 'Catch cookies. Dodge the bombs.',
   hidden: 'Somewhere in this house, a QR code is hiding.',
   eggnog: 'Tap like the eggnog owes you money.',
   ornament: 'Flip it, hook it, do not drop the streak.',

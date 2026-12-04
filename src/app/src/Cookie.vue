@@ -1,36 +1,48 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
-import { Cookie as CookieIcon } from '@lucide/vue'
-import { api, useAction, type Award } from './api'
+import { Bomb, Cookie as CookieIcon, Heart } from '@lucide/vue'
+import { api, useAction, type Award, type CookieHighScore } from './api'
 import type { FaceLandmarker } from '@mediapipe/tasks-vision'
 
+interface Item {
+  id: number
+  type: 'cookie' | 'bomb'
+  x: number
+  y: number
+  vx: number
+  vy: number
+  radius: number
+  rotation: number
+  spin: number
+}
+
 const version = '0.10.22-rc.20250304'
-const seconds = ref(20)
 const score = ref(0)
+const lives = ref(3)
 const result = ref<Award>()
+const highScores = ref<CookieHighScore[]>([])
 const mode = ref<'idle' | 'loading' | 'camera' | 'done'>('idle')
 const notice = ref('')
 const video = ref<HTMLVideoElement>()
-const cookie = ref({ x: 0.5, y: 0.5 })
-const burst = ref<{ x: number; y: number; id: number }>()
-const verdict = computed(() => score.value === 12 ? 'Cookie legend!' : score.value >= 7 ? 'The cookie jar never stood a chance.' : score.value > 0 ? 'Crumb-believable effort!' : 'The cookies got away!')
+const items = ref<Item[]>([])
+const burst = ref<{ x: number; y: number; id: number; text: string; bomb?: boolean }>()
+const verdict = computed(() => score.value >= 30 ? 'Cookie legend!' : score.value >= 18 ? 'The cookie jar never stood a chance.' : score.value > 0 ? 'Crumb-believable effort!' : 'The cookies got away!')
 const { busy, error, run } = useAction()
 let stream: MediaStream | undefined
 let detector: FaceLandmarker | undefined
 let frame = 0
 let generation = 0
-let started = 0
-let spawned = 0
+let last = 0
 let lastVideoTime = -1
 let faceSeen = 0
+let nextSpawn = 0
+let nextId = 1
+let burstId = 1
 const ready = ref(false)
-let edge = -1
-let origin = { x: 0, y: 0 }
-let target = { x: 0, y: 0 }
-let flight = 0
+let mouth = { x: 0.5, y: 0.5, radius: 0.08, open: false }
 let audio: AudioContext | undefined
 let crunch: AudioBuffer | undefined
-const radius = 0.085
+const gravity = 1.18
 
 function stop() {
   generation++
@@ -41,16 +53,49 @@ function stop() {
   detector = undefined
 }
 
+async function loadHighScores() {
+  try { highScores.value = await api<CookieHighScore[]>('cookie-high-scores') } catch { highScores.value = [] }
+}
+
+function save() {
+  return run(async () => { result.value = await api<Award>('attempts', { slug: 'cookie', score: score.value }); await loadHighScores() })
+}
+
+function finish() {
+  stop()
+  mode.value = 'done'
+  if (score.value > 0) void save()
+}
+
+function loseLife(text: string, x: number, y: number, bomb = false) {
+  lives.value--
+  burst.value = { x, y, id: burstId++, text, bomb }
+  notice.value = lives.value > 0 ? `${text} ${lives.value} ${lives.value === 1 ? 'life' : 'lives'} left.` : `${text} Game over.`
+  if (bomb) playBoom()
+  else playMiss()
+  if (lives.value <= 0) finish()
+}
+
 function spawn(now: number) {
-  edge = edge < 0 ? Math.floor(Math.random() * 4) : (edge + 1 + Math.floor(Math.random() * 3)) % 4
-  const lane = () => 0.28 + Math.random() * 0.44
-  const near = 0.035
-  const far = 1 - near
-  origin = [{ x: near, y: lane() }, { x: lane(), y: near }, { x: far, y: lane() }, { x: lane(), y: far }][edge]
-  target = [{ x: far, y: lane() }, { x: lane(), y: far }, { x: near, y: lane() }, { x: lane(), y: near }][edge]
-  cookie.value = origin
-  flight = 2550 + Math.random() * 850
-  spawned = now
+  const bombChance = Math.min(0.34, 0.2 + score.value * 0.006)
+  const count = score.value >= 14 && Math.random() < 0.28 ? 2 : 1
+  for (let i = 0; i < count; i++) {
+    const x = 0.16 + Math.random() * 0.68
+    const apex = 0.12 + Math.random() * 0.18
+    const startY = 1.08
+    items.value.push({
+      id: nextId++,
+      type: Math.random() < bombChance ? 'bomb' : 'cookie',
+      x,
+      y: startY,
+      vx: (0.5 - x) * (0.08 + Math.random() * 0.16),
+      vy: -Math.sqrt(2 * gravity * (startY - apex)),
+      radius: 0.075 + Math.random() * 0.018,
+      rotation: Math.random() * 360,
+      spin: (Math.random() - 0.5) * 180,
+    })
+  }
+  nextSpawn = now + Math.max(520, 980 - score.value * 18) + Math.random() * 180
 }
 
 function audioUnavailable(error: unknown) { console.warn('Cookie crunch audio is unavailable.', error) }
@@ -84,29 +129,51 @@ function playCrunch() {
   sound.start()
 }
 
-function finish() {
-  stop()
-  mode.value = 'done'
-  if (score.value > 0) void save()
+function playBoom() {
+  if (!audio || audio.state !== 'running') return
+  const now = audio.currentTime
+  const oscillator = audio.createOscillator()
+  const gain = audio.createGain()
+  oscillator.type = 'sine'
+  oscillator.frequency.setValueAtTime(140, now)
+  oscillator.frequency.exponentialRampToValueAtTime(38, now + 0.28)
+  gain.gain.setValueAtTime(0.22, now)
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3)
+  oscillator.connect(gain).connect(audio.destination)
+  oscillator.start(now)
+  oscillator.stop(now + 0.3)
 }
 
-function save() {
-  return run(async () => { result.value = await api<Award>('attempts', { slug: 'cookie', score: score.value }) })
+function playMiss() {
+  if (!audio || audio.state !== 'running') return
+  const now = audio.currentTime
+  const oscillator = audio.createOscillator()
+  const gain = audio.createGain()
+  oscillator.type = 'triangle'
+  oscillator.frequency.setValueAtTime(420, now)
+  oscillator.frequency.exponentialRampToValueAtTime(180, now + 0.16)
+  gain.gain.setValueAtTime(0.08, now)
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18)
+  oscillator.connect(gain).connect(audio.destination)
+  oscillator.start(now)
+  oscillator.stop(now + 0.18)
 }
 
-function catchCookie(now: number) {
+function eat(item: Item) {
+  items.value = items.value.filter(entry => entry.id !== item.id)
+  if (item.type === 'bomb') {
+    loseLife('BOOM!', item.x, item.y, true)
+    return
+  }
   score.value++
-  burst.value = { ...cookie.value, id: score.value }
+  burst.value = { x: item.x, y: item.y, id: burstId++, text: 'CRUNCH!' }
   playCrunch()
-  if (score.value === 12) finish()
-  else spawn(now)
 }
 
 function play() {
   ready.value = false
-  started = faceSeen = performance.now()
+  faceSeen = last = performance.now()
   lastVideoTime = -1
-  seconds.value = 20
   mode.value = 'camera'
   frame = requestAnimationFrame(tick)
 }
@@ -123,12 +190,31 @@ function cameraFailed(reason: string) {
 }
 
 function tick(now: number) {
-  if (ready.value) seconds.value = Math.max(0, Math.ceil(20 - (now - started) / 1000))
-  if (!seconds.value) { finish(); return }
+  const dt = Math.min(0.04, (now - last) / 1000 || 0)
+  last = now
   if (ready.value) {
-    const progress = (now - spawned) / flight
-    if (progress >= 1) spawn(now)
-    else cookie.value = { x: origin.x + (target.x - origin.x) * progress, y: origin.y + (target.y - origin.y) * progress }
+    if (now >= nextSpawn) spawn(now)
+    const remaining: Item[] = []
+    for (const item of items.value) {
+      item.vy += gravity * dt
+      item.x += item.vx * dt
+      item.y += item.vy * dt
+      item.rotation += item.spin * dt
+      if (mouth.open && Math.hypot(mouth.x - item.x, mouth.y - item.y) <= item.radius + mouth.radius * 0.8) {
+        eat(item)
+        if (mode.value !== 'camera') return
+        continue
+      }
+      if (item.y > 1.14 && item.vy > 0) {
+        if (item.type === 'cookie') {
+          loseLife('MISS!', Math.min(0.92, Math.max(0.08, item.x)), 0.92)
+          if (mode.value !== 'camera') return
+        }
+        continue
+      }
+      remaining.push(item)
+    }
+    items.value = remaining
   }
   const element = video.value
   if (mode.value === 'camera' && detector && element && element.readyState >= 2 && lastVideoTime !== element.currentTime) {
@@ -138,16 +224,15 @@ function tick(now: number) {
       const [upper, lower, left, right] = points ? [points[13], points[14], points[61], points[291]] : []
       if (upper && lower && left && right) {
         faceSeen = now
-        if (!ready.value) { ready.value = true; started = now; spawn(now) }
+        if (!ready.value) { ready.value = true; nextSpawn = now + 250 }
         const width = element.videoWidth
         const height = element.videoHeight
-        // Map landmarks into the centered square crop and mirrored preview.
         const side = Math.min(width, height)
         const x = 1 - (((upper.x + lower.x) / 2 * width - (width - side) / 2) / side)
         const y = ((upper.y + lower.y) / 2 * height - (height - side) / 2) / side
         const mouthRadius = Math.abs(left.x - right.x) * width / side / 2
         const gap = Math.abs(upper.y - lower.y) * height / side
-        if (gap > mouthRadius * 0.35 && Math.hypot(x - cookie.value.x, y - cookie.value.y) <= radius + mouthRadius) catchCookie(now)
+        mouth = { x, y, radius: mouthRadius, open: gap > mouthRadius * 0.35 }
       }
     } catch { cameraFailed('Face detection stopped.'); return }
   }
@@ -160,10 +245,13 @@ async function start() {
   enableAudio()
   const attempt = generation
   score.value = 0
+  lives.value = 3
+  items.value = []
   result.value = undefined
   error.value = ''
   notice.value = ''
   burst.value = undefined
+  nextId = 1
   mode.value = 'loading'
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera unavailable')
@@ -187,6 +275,8 @@ async function start() {
   } catch { if (attempt === generation) cameraFailed('Camera or face tracking is unavailable.') }
 }
 
+void loadHighScores()
+
 onBeforeUnmount(() => {
   stop()
   if (audio) void audio.close().catch(audioUnavailable)
@@ -196,25 +286,38 @@ onBeforeUnmount(() => {
 <template>
   <section class="card stack">
     <p class="eyebrow">Station · Camera challenge</p><h1>Olivia’s Cookie Crunch</h1>
-    <p>Line up with the cookie and open your mouth to catch it. Camera video stays on your device.</p>
+    <p>Cookies and bombs launch from the bottom. Eat the cookies, dodge the bombs, and do not let a cookie fall. You have 3 lives. Camera video stays on your device.</p>
     <p v-if="notice" role="status">{{ notice }}</p>
-    <div v-if="mode === 'loading' || mode === 'camera' || (mode === 'done' && burst)" class="arena cookie-arena" :style="{ '--cookie-size': `${radius * 200}%` }">
+    <div v-if="mode === 'loading' || mode === 'camera' || (mode === 'done' && burst)" class="arena cookie-arena">
       <video ref="video" muted autoplay playsinline></video>
-      <CookieIcon v-if="mode === 'camera' && ready" aria-hidden="true" class="cookie" :stroke-width="2.5" :style="{ left: `${cookie.x * 100}%`, top: `${cookie.y * 100}%` }" />
-      <div v-if="burst" :key="burst.id" class="cookie-burst" aria-hidden="true" :style="{ left: `${burst.x * 100}%`, top: `${burst.y * 100}%` }" @animationend.self="burst = undefined">
-        <span>CRUNCH!</span>
+      <template v-if="mode === 'camera' && ready">
+        <CookieIcon v-for="item in items.filter(entry => entry.type === 'cookie')" :key="item.id" aria-hidden="true" class="cookie" :stroke-width="2.5" :style="{ left: `${item.x * 100}%`, top: `${item.y * 100}%`, width: `${item.radius * 200}%`, height: `${item.radius * 200}%`, transform: `translate(-50%, -50%) rotate(${item.rotation}deg)` }" />
+        <Bomb v-for="item in items.filter(entry => entry.type === 'bomb')" :key="item.id" aria-hidden="true" class="bomb" :stroke-width="2.5" :style="{ left: `${item.x * 100}%`, top: `${item.y * 100}%`, width: `${item.radius * 200}%`, height: `${item.radius * 200}%`, transform: `translate(-50%, -50%) rotate(${item.rotation}deg)` }" />
+      </template>
+      <div v-if="burst" :key="burst.id" class="cookie-burst" :class="{ bomb: burst.bomb }" aria-hidden="true" :style="{ left: `${burst.x * 100}%`, top: `${burst.y * 100}%` }" @animationend.self="burst = undefined">
+        <span>{{ burst.text }}</span>
         <i v-for="crumb in 8" :key="crumb" :style="{ '--angle': `${crumb * 45}deg` }"></i>
       </div>
     </div>
     <p v-if="mode === 'loading'" role="status">Starting camera and face tracking…</p>
     <p v-if="mode === 'camera' && !ready" role="status">Center your face in the preview to begin.</p>
-    <p v-if="mode === 'camera' && ready">{{ seconds }} seconds · {{ score }}/12 cookies</p>
+    <p v-if="mode === 'camera' && ready">Score {{ score }} · Lives <span class="lives"><Heart v-for="n in lives" :key="n" aria-hidden="true" :size="16" :stroke-width="2" /></span></p>
     <div v-if="mode === 'done'" class="cookie-result stack" role="status">
       <h2>{{ verdict }}</h2>
-      <p><strong>{{ score }}/12</strong> cookies caught</p>
+      <p><strong>{{ score }}</strong> cookies caught</p>
       <p v-if="busy">Saving your score…</p>
-      <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score}/12.` : `+${result.added} points!` }}</p>
+      <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score} cookies.` : `New personal best: ${result.score} cookies · +${result.added} points!` }}</p>
     </div>
+    <section class="cookie-high-scores" aria-label="Cookie Crunch high scores">
+      <h2>High scores</h2>
+      <div v-if="highScores.length" class="launch-score-cards">
+        <article v-for="entry in highScores" :key="`${entry.name}-${entry.score}`" class="launch-score-card">
+          <h3>{{ entry.name }}</h3>
+          <strong>{{ entry.score }}</strong>
+        </article>
+      </div>
+      <p v-else>No high scores yet.</p>
+    </section>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
     <button v-if="mode === 'idle' || mode === 'done'" :disabled="busy" @click="start">{{ mode === 'done' ? 'Play again' : 'Start game' }}</button>
     <button v-if="mode === 'done' && error" class="secondary" :disabled="busy" @click="save">Retry saving score</button>
