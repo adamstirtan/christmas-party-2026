@@ -11,7 +11,7 @@ const snow = Array.from({ length: 18 }, (_, index) => ({
 </script>
 
 <template>
-  <div v-if="!['/display', '/print-qr'].includes($route.path)" class="snow" aria-hidden="true">
+  <div v-if="$route.path !== '/print-qr'" class="snow" aria-hidden="true">
     <i v-for="(flake, index) in snow" :key="index" :style="flake"></i>
   </div>
   <header v-if="$route.path !== '/display'" class="party-header">

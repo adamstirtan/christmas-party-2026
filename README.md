@@ -55,7 +55,7 @@ Open `http://localhost:5173`. Use the deployed HTTPS address for phone QR codes 
 Create an Azure Static Web App with a managed API and configure the settings above. Set the repository secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. [`cicd.yml`](./.github/workflows/cicd.yml) builds the Vue app and publishes the Windows .NET 10 isolated Functions API; pushes to `main` deploy both. GitHub Pages cannot run this API. No live Azure resources are created by the repository itself.
 
 1. Open `/print-qr`, unlock the hidden codes with the passcode, print the signs, and conceal the hidden signs.
-2. Open `/display` on the projector. Use **Fullscreen** and **Calibrate** to set up the image.
+2. Open `/display` on the projector.
 3. Open `/admin` to approve photos, open or close stations, adjust scores, or clear party records. Reset preserves the station and question setup but removes guest sessions, attempts, adjustments, and photos. Confirm the base belongs to this party first.
 
 Run `npm --prefix src/app run build`, `dotnet build src/api/Circuit.Api`, and `dotnet run --project tests/Circuit.Checks` from the repository root to validate changes. The checks use an in-memory Airtable test double, not a live base.
