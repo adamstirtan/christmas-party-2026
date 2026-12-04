@@ -66,33 +66,32 @@ public sealed class Game(Airtable db, IConfiguration settings)
         if (station.Text("Type") == "launch")
         {
             var distance = Number(body, "score", 1, 100_000);
-            return await AwardLaunch(player, station, distance, ct);
+            return await AwardBestScore(player, station, distance, ct);
         }
         if (station.Text("Type") == "cookie")
         {
             var cookies = Number(body, "score", 1, 10_000);
-            return await AwardCookie(player, station, cookies, ct);
+            return await AwardBestScore(player, station, cookies, ct);
         }
         if (station.Text("Type") == "ornament")
         {
             var ornaments = Number(body, "score", 1, 10_000);
-            return await AwardOrnament(player, station, ornaments, ct);
+            return await AwardBestScore(player, station, ornaments, ct);
         }
         if (station.Text("Type") == "rooftop")
         {
             var rooftopScore = Number(body, "score", 1, 1_000_000);
-            return await AwardRooftop(player, station, rooftopScore, ct);
+            return await AwardBestScore(player, station, rooftopScore, ct);
         }
         if (station.Text("Type") == "nes")
         {
             var nesScore = Number(body, "score", 0, 999_999);
-            return await AwardNes(player, station, nesScore, ct);
+            return await AwardBestScore(player, station, nesScore, ct);
         }
-        var max = station.Text("Type") switch { "eggnog" => 100, _ => 0 };
-        if (max != 0)
+        if (station.Text("Type") == "eggnog")
         {
-            var score = Number(body, "score", 1, max);
-            return await Award(player, station, score, max, true, ct);
+            var score = Number(body, "score", 1, 100);
+            return await AwardBestScore(player, station, score, ct);
         }
         if (station.Text("Type") != "hidden") throw new ApiError(400, "Use the station's submission form.");
         if (!Matches(HiddenToken(station), Text(body, "token", 256))) throw new ApiError(403, "This hidden QR code is invalid.");
@@ -121,74 +120,18 @@ public sealed class Game(Airtable db, IConfiguration settings)
         return new { score, points, added = points - previous, unchanged = false };
     }
 
-    async Task<object> AwardLaunch(Row player, Row station, int distance, CancellationToken ct)
+    async Task<object> AwardBestScore(Row player, Row station, int score, CancellationToken ct)
     {
         db.Invalidate("Attempts");
         var key = player.Text("PlayerKey");
         var slug = station.Text("Slug");
         var old = (await db.List("Attempts", ct)).FirstOrDefault(a => a.Text("PlayerKey") == key && a.Text("StationSlug") == slug);
         var previousPoints = old?.Number("PointsAwarded") ?? 0;
-        var bestDistance = Math.Max(old?.Number("Score") ?? 0, distance);
-        const int launchPoints = 6; // A completed game has 3 launches at 2 points each.
-        var points = previousPoints + launchPoints;
-        await db.UpsertAttempt(new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = slug, Score = bestDistance, PointsAwarded = points, CompletedAt = Timestamp }, ct);
-        return new { score = bestDistance, points, added = launchPoints, unchanged = false };
-    }
-
-    async Task<object> AwardCookie(Row player, Row station, int cookies, CancellationToken ct)
-    {
-        db.Invalidate("Attempts");
-        var key = player.Text("PlayerKey");
-        var slug = station.Text("Slug");
-        var old = (await db.List("Attempts", ct)).FirstOrDefault(a => a.Text("PlayerKey") == key && a.Text("StationSlug") == slug);
-        var previousPoints = old?.Number("PointsAwarded") ?? 0;
-        var bestScore = Math.Max(old?.Number("Score") ?? 0, cookies);
-        var points = Math.Max(previousPoints, Math.Min(station.Number("Points"), bestScore));
-        var unchanged = old is not null && cookies <= old.Number("Score");
+        var bestScore = Math.Max(old?.Number("Score") ?? 0, score);
+        var points = station.Number("Points");
+        var unchanged = old is not null && score <= old.Number("Score");
         await db.UpsertAttempt(new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = slug, Score = bestScore, PointsAwarded = points, CompletedAt = Timestamp }, ct);
-        return new { score = bestScore, points, added = points - previousPoints, unchanged };
-    }
-
-    async Task<object> AwardOrnament(Row player, Row station, int ornaments, CancellationToken ct)
-    {
-        db.Invalidate("Attempts");
-        var key = player.Text("PlayerKey");
-        var slug = station.Text("Slug");
-        var old = (await db.List("Attempts", ct)).FirstOrDefault(a => a.Text("PlayerKey") == key && a.Text("StationSlug") == slug);
-        var previousPoints = old?.Number("PointsAwarded") ?? 0;
-        var bestScore = Math.Max(old?.Number("Score") ?? 0, ornaments);
-        var points = Math.Max(previousPoints, Math.Min(station.Number("Points"), bestScore));
-        var unchanged = old is not null && ornaments <= old.Number("Score");
-        await db.UpsertAttempt(new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = slug, Score = bestScore, PointsAwarded = points, CompletedAt = Timestamp }, ct);
-        return new { score = bestScore, points, added = points - previousPoints, unchanged };
-    }
-
-    async Task<object> AwardRooftop(Row player, Row station, int rooftopScore, CancellationToken ct)
-    {
-        db.Invalidate("Attempts");
-        var key = player.Text("PlayerKey");
-        var slug = station.Text("Slug");
-        var old = (await db.List("Attempts", ct)).FirstOrDefault(a => a.Text("PlayerKey") == key && a.Text("StationSlug") == slug);
-        var previousPoints = old?.Number("PointsAwarded") ?? 0;
-        var bestScore = Math.Max(old?.Number("Score") ?? 0, rooftopScore);
-        var points = Math.Max(previousPoints, Math.Min(station.Number("Points"), bestScore / 50));
-        var unchanged = old is not null && rooftopScore <= old.Number("Score");
-        await db.UpsertAttempt(new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = slug, Score = bestScore, PointsAwarded = points, CompletedAt = Timestamp }, ct);
-        return new { score = bestScore, points, added = points - previousPoints, unchanged };
-    }
-
-    async Task<object> AwardNes(Row player, Row station, int nesScore, CancellationToken ct)
-    {
-        db.Invalidate("Attempts");
-        var key = player.Text("PlayerKey");
-        var slug = station.Text("Slug");
-        var old = (await db.List("Attempts", ct)).FirstOrDefault(a => a.Text("PlayerKey") == key && a.Text("StationSlug") == slug);
-        var previousPoints = old?.Number("PointsAwarded") ?? 0;
-        var bestScore = Math.Max(old?.Number("Score") ?? 0, nesScore);
-        var points = Math.Max(previousPoints, Math.Min(station.Number("Points"), bestScore / 500));
-        var unchanged = old is not null && nesScore <= old.Number("Score");
-        await db.UpsertAttempt(new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = slug, Score = bestScore, PointsAwarded = points, CompletedAt = Timestamp }, ct);
-        return new { score = bestScore, points, added = points - previousPoints, unchanged };
+        return new { score = bestScore, points, added = Math.Max(0, points - previousPoints), unchanged };
     }
 
     public async Task<object> NesHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
@@ -230,64 +173,6 @@ public sealed class Game(Airtable db, IConfiguration settings)
         .OrderByDescending(a => a.distance)
         .Take(10)
         .ToArray();
-
-    sealed record Question(string Id, string Prompt, string[] Choices, int Correct);
-    sealed record Round(string Player, string[] Ids, long Expires);
-
-    async Task<List<Question>> QuestionBank(CancellationToken ct)
-    {
-        List<Question> questions = [];
-        foreach (var row in (await db.List("Questions", ct)).Where(q => q.Flag("Active")))
-        {
-            var choices = Parse<string[]>(row.Text("ChoicesJson"));
-            var correct = row.Number("CorrectIndex");
-            if (choices.Length != 4 || choices.Any(string.IsNullOrWhiteSpace) || correct is < 0 or > 3 || string.IsNullOrWhiteSpace(row.Text("Question")))
-                throw new ApiError(502, "A trivia question is misconfigured in Airtable.");
-            questions.Add(new(row.Id, row.Text("Question"), choices, correct));
-        }
-        return questions;
-    }
-
-    byte[] Sign(string payload)
-    {
-        var secret = settings["TRIVIA_SIGNING_KEY"];
-        if (secret is null || secret.Length < 32) throw new ApiError(503, "The host must configure TRIVIA_SIGNING_KEY (32+ characters).");
-        return HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(payload));
-    }
-
-    public async Task<object> Questions(string key, CancellationToken ct)
-    {
-        await Player(key, ct);
-        var station = await Station("trivia", ct);
-        if ((await db.List("Attempts", ct)).Any(a => a.Text("PlayerKey") == key && a.Text("StationSlug") == station.Text("Slug")))
-            throw new ApiError(409, "Trivia can only be completed once per player.");
-        var bank = await QuestionBank(ct);
-        if (bank.Count < 5) throw new ApiError(503, "The host must enable at least five trivia questions.");
-        var shuffled = bank.ToArray();
-        Random.Shared.Shuffle(shuffled);
-        var selected = shuffled[..5];
-        var payload = Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(new Round(key, selected.Select(q => q.Id).ToArray(), Now.AddSeconds(50).ToUnixTimeSeconds()), Json));
-        return new { token = payload + "." + Convert.ToHexString(Sign(payload)), seconds = 45, questions = selected.Select(q => new { q.Prompt, q.Choices }) };
-    }
-
-    public async Task<object> Trivia(string key, JsonObject body, CancellationToken ct)
-    {
-        var token = Text(body, "token", 2048).Split('.', 2);
-        if (token.Length != 2 || !Matches(Convert.ToHexString(Sign(token[0])), token[1])) throw new ApiError(400, "Invalid trivia round.");
-        var round = JsonSerializer.Deserialize<Round>(Convert.FromBase64String(token[0]), Json)!;
-        if (round.Player != key || round.Expires < Now.ToUnixTimeSeconds()) throw new ApiError(400, "Trivia round expired. Start another round.");
-        if (body["answers"] is not JsonArray answers || answers.Count != round.Ids.Length) throw new ApiError(400, "Invalid trivia answers.");
-        var bank = (await QuestionBank(ct)).ToDictionary(q => q.Id);
-        var score = 0;
-        for (var i = 0; i < answers.Count; i++)
-        {
-            if (!bank.TryGetValue(round.Ids[i], out var question)) throw new ApiError(409, "Trivia questions changed. Start another round.");
-            if (answers[i] is not JsonValue choice || !choice.TryGetValue<int>(out var index) || index is < -1 or > 3)
-                throw new ApiError(400, "Invalid trivia answer.");
-            if (index == question.Correct) score++;
-        }
-        return await Award(await Player(key, ct), await Station("trivia", ct), score, 5, false, ct);
-    }
 
     const string JpegPrefix = "data:image/jpeg;base64,";
     static byte[] DecodeJpeg(string data)

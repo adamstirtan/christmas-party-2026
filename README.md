@@ -12,12 +12,11 @@ Create these tables in a dedicated party base. Field names are case-sensitive. *
 | Stations | `Slug`, `Name`, `Type` (text); `Points`, `SortOrder` (number); `Active` (checkbox); `ConfigJson` (long text) |
 | Attempts | `PlayerKey`, `PlayerName`, `StationSlug` (text); `Score`, `PointsAwarded` (number); `CompletedAt` (date); `MetadataJson` (long text) |
 | Photos | `PlayerKey`, `PlayerName`, `StationSlug`, `Status` (text); `ImageUrl` (**long text**, not a URL field); `CreatedAt` (date) |
-| Questions | `Question`, `Category` (text); `ChoicesJson` (long text); `CorrectIndex` (number, zero-based); `Active` (checkbox) |
 | Events | `PlayerKey`, `PlayerName`, `Type`, `Message` (text); `Points` (number); `CreatedAt` (date) |
 | Settings (reserved) | `Key` (text); `Value` (long text) |
 | Guestbook | `Name` (text); `Message`, `ImageUrl` (long text); `CreatedAt` (date) |
 
-Import the sample CSVs in [`data/`](./data/) into **existing** Stations and Questions tables, or add the rows by hand. Mark all desired rows `Active`, preserve the provided slugs/types, and set a unique hidden token in each hidden station's `ConfigJson`: `{"token":"your-random-value-at-least-16-characters"}`. Leave other station config fields blank. Enter nonnegative point values and at least five active trivia questions with four choices each. Do not put hidden tokens in public QR codes or commit them. Avoid editing score tables while the game is running.
+Import the sample CSV in [`data/`](./data/) into an **existing** Stations table, or add the rows by hand. Mark all desired rows `Active`, preserve the provided slugs/types, and set a unique hidden token in each hidden station's `ConfigJson`: `{"token":"your-random-value-at-least-16-characters"}`. Leave other station config fields blank. Enter nonnegative point values. Do not put hidden tokens in public QR codes or commit them. Avoid editing score tables while the game is running.
 
 Scores are calculated from the Airtable Attempts and Events records, not `Players.TotalScore`. The scoreboard ticker combines current station records with host adjustments. Cookie and eggnog keep the best score in normal party operation, with writes serialized per Functions worker and Airtable upserts keyed on player/station. Airtable does not provide a compare-and-swap for simultaneous best-score writes across worker instances, and another worker can serve cached standings for up to 15 seconds. This is designed for a small, trust-based house party, not a high-concurrency competition. A new browser or clearing browser data creates a new player; names are not identities. Monitor the Airtable request quota, especially if using a free plan.
 
@@ -29,8 +28,7 @@ For local use, copy [`local.settings.example.json`](./src/api/Circuit.Api/local.
 | --- | --- |
 | `AIRTABLE_API_KEY`, `AIRTABLE_BASE_ID` | Airtable token and base ID |
 | `ADMIN_PIN` | A long random host passcode (up to 128 characters); not a shared guest PIN |
-| `TRIVIA_SIGNING_KEY` | An independent random secret of at least 32 characters |
-| `AIRTABLE_PLAYERS_TABLE`, `AIRTABLE_STATIONS_TABLE`, `AIRTABLE_ATTEMPTS_TABLE`, `AIRTABLE_PHOTOS_TABLE`, `AIRTABLE_QUESTIONS_TABLE`, `AIRTABLE_EVENTS_TABLE`, `AIRTABLE_GUESTBOOK_TABLE` | Optional table-name/ID overrides; defaults are the names above |
+| `AIRTABLE_PLAYERS_TABLE`, `AIRTABLE_STATIONS_TABLE`, `AIRTABLE_ATTEMPTS_TABLE`, `AIRTABLE_PHOTOS_TABLE`, `AIRTABLE_EVENTS_TABLE`, `AIRTABLE_GUESTBOOK_TABLE` | Optional table-name/ID overrides; defaults are the names above |
 
 The app stores compressed JPEG data URLs directly in Airtable’s `Photos.ImageUrl` and `Guestbook.ImageUrl` long-text fields (up to 100,000 characters). There is no separate photo storage service. The API serves approved images through the app; pending images require the admin passcode. Approval makes the photo and guest name visible to anyone with the site address. Use photos with consent and reset or delete party data afterward.
 

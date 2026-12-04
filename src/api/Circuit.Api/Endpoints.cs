@@ -14,7 +14,7 @@ public sealed class Endpoints(Game game, ILogger<Endpoints> log)
         Run(request, async ct => await game.Join(await Body(request, ct), ct));
 
     [Function("PublicRead")]
-    public Task<IActionResult> PublicRead([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "{resource:regex(^(stations|leaderboard|display|questions|launch-high-scores|cookie-high-scores|ornament-high-scores|rooftop-high-scores|nes-high-scores|guestbook)$)}")] HttpRequest request, string resource) =>
+    public Task<IActionResult> PublicRead([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "{resource:regex(^(stations|leaderboard|display|launch-high-scores|cookie-high-scores|ornament-high-scores|rooftop-high-scores|nes-high-scores|guestbook)$)}")] HttpRequest request, string resource) =>
         Run(request, ct => resource switch
         {
             "stations" => game.Stations(ct),
@@ -26,7 +26,7 @@ public sealed class Endpoints(Game game, ILogger<Endpoints> log)
             "rooftop-high-scores" => game.RooftopHighScores(ct),
             "nes-high-scores" => game.NesHighScores(ct),
             "guestbook" => game.Guestbook(ct),
-            _ => game.Questions(Player(request), ct),
+            _ => game.Stations(ct),
         });
 
     [Function("Submissions")]
@@ -38,10 +38,6 @@ public sealed class Endpoints(Game game, ILogger<Endpoints> log)
             var key = Player(request);
             return resource == "attempts" ? await game.Attempt(key, body, ct) : await game.Photo(key, body, ct);
         });
-
-    [Function("TriviaSubmit")]
-    public Task<IActionResult> Trivia([HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "trivia/submit")] HttpRequest request) =>
-        Run(request, async ct => await game.Trivia(Player(request), await Body(request, ct), ct));
 
     [Function("GuestbookImage")]
     public Task<IActionResult> GuestbookImage([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "guestbook/{id}/image")] HttpRequest request, string id) =>

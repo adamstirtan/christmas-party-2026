@@ -60,7 +60,6 @@ img { display: block; max-width: 100%; }
 .station--launch { --game-accent: #ff8fab; }
 .station--rooftop { --game-accent: #9fd8ff; }
 .station--nes { --game-accent: #ff6b6b; }
-.station--trivia { --game-accent: #a5d8ff; }
 .station--hidden { --game-accent: #d8b4fe; }
 .game-watermark { position: absolute; right: -1.4rem; bottom: -1.8rem; color: var(--game-accent, var(--accent)); opacity: .09; pointer-events: none; }
 .game-topline { position: relative; display: flex; align-items: center; gap: .6rem; }

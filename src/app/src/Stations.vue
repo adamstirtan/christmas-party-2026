@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Camera, ChevronRight, Cookie, Footprints, Gamepad2, Milk, Rocket, Search, Snowflake, Sparkles, TreePine } from '@lucide/vue'
+import { Camera, ChevronRight, Cookie, Footprints, Gamepad2, Milk, Rocket, Search, Sparkles, TreePine } from '@lucide/vue'
 import { api, player, useAction, type Award, type Station } from './api'
 
 const route = useRoute()
@@ -9,8 +9,8 @@ const stations = ref<Station[]>([])
 const result = ref<Award>()
 const { busy, error, run } = useAction()
 const station = computed(() => stations.value.find(item => item.slug === route.params.slug && item.active))
-const games = ['selfie', 'cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'nes', 'trivia']
-const icons = { selfie: Camera, cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2, trivia: Snowflake }
+const games = ['selfie', 'cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'nes']
+const icons = { selfie: Camera, cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2 }
 const descriptions: Record<string, string> = {
   selfie: 'Make a face worth projecting.',
   cookie: 'Catch cookies. Dodge the bombs.',
@@ -20,7 +20,6 @@ const descriptions: Record<string, string> = {
   launch: 'Send a present flying. Physics may help.',
   rooftop: 'Sprint the rooftops. Mind the chimneys.',
   nes: 'One life in 1-1. Chase the high score.',
-  trivia: 'Five questions. Bragging rights included.',
 }
 const kickers: Record<string, string> = {
   selfie: 'Photo op',
@@ -31,7 +30,6 @@ const kickers: Record<string, string> = {
   launch: 'Lucky bounce',
   rooftop: 'Endless dash',
   nes: 'Retro score chase',
-  trivia: 'Brain freeze',
 }
 function load() { return run(async () => { stations.value = await api<Station[]>('stations') }) }
 function claim() {
@@ -56,7 +54,7 @@ void load()
     <div class="cards game-cards">
       <RouterLink v-for="item in stations.filter(s => s.active)" :key="item.slug" :class="['card', 'station', `station--${item.type}`]" :to="games.includes(item.type) ? `/${item.type}` : `/station/${encodeURIComponent(item.slug)}`">
         <component :is="icons[item.type as keyof typeof icons] || Sparkles" class="game-watermark" aria-hidden="true" :size="128" :stroke-width="1.5" />
-        <span class="game-topline"><component :is="icons[item.type as keyof typeof icons] || Sparkles" class="game-icon" aria-hidden="true" :size="34" :stroke-width="2" /><span class="game-kicker">{{ kickers[item.type] || 'Party game' }}</span><span class="game-points">{{ item.type === 'launch' ? '2 pts per launch' : `Up to ${item.points} pts` }}</span></span>
+        <span class="game-topline"><component :is="icons[item.type as keyof typeof icons] || Sparkles" class="game-icon" aria-hidden="true" :size="34" :stroke-width="2" /><span class="game-kicker">{{ kickers[item.type] || 'Party game' }}</span><span class="game-points">{{ item.points }} pts</span></span>
         <strong class="game-title">{{ item.name }}</strong>
         <span class="game-copy">{{ descriptions[item.type] }}</span>
         <span class="game-play">Play <ChevronRight aria-hidden="true" :size="20" :stroke-width="2" /></span>
@@ -65,7 +63,7 @@ void load()
   </template>
   <section v-else class="card stack">
     <template v-if="station">
-      <p class="eyebrow"><component :is="icons[station.type as keyof typeof icons] || Sparkles" class="inline-icon" aria-hidden="true" :size="16" :stroke-width="2" /> {{ station.type === 'hidden' ? 'Bonus' : 'Party game' }} · {{ station.type === 'launch' ? '2 pts per launch' : `Up to ${station.points} pts` }}</p>
+      <p class="eyebrow"><component :is="icons[station.type as keyof typeof icons] || Sparkles" class="inline-icon" aria-hidden="true" :size="16" :stroke-width="2" /> {{ station.type === 'hidden' ? 'Bonus' : 'Party game' }} · {{ station.points }} pts</p>
       <h1>{{ station.name }}</h1>
       <template v-if="station.type === 'hidden'">
         <p v-if="result" role="status">{{ result.unchanged ? 'You already collected these points.' : `Found it! +${result.added} points.` }}</p>

@@ -46,7 +46,6 @@ let particleId = 1
 let audio: AudioContext | undefined
 
 const camera = computed(() => Math.max(0, present.value.x - 240))
-const shotPoints = computed(() => shots.value.length * 2)
 const verdict = computed(() => bestDistance.value >= 600 ? 'North Pole orbit!' : bestDistance.value >= 420 ? 'Epic bounce!' : bestDistance.value >= 260 ? 'Strong delivery.' : bestDistance.value > 0 ? 'The snowbank sends its regards.' : 'Ready for launch.')
 const visibleBoosts = computed(() => boosts.value.filter((boost) => boost.x > camera.value - 120 && boost.x < camera.value + 920))
 const canePath = computed(() => phase.value === 'flying' ? 'M58 -78 L92 -50 C104 -40 116 -50 110 -64' : 'M58 -78 L84 -104 C94 -116 108 -108 102 -94')
@@ -281,7 +280,7 @@ onBeforeUnmount(stop)
   <section class="card stack launch-page">
     <p class="eyebrow">Station · Launch challenge</p>
     <h1>Adam’s Present Launch</h1>
-    <p>Lock the angle, lock the power, then hope the present finds a trampoline, balloon, chimney, or explosive gift. Each launch earns 2 points, and your best distance goes on the launch high-score list.</p>
+    <p>Lock the angle, lock the power, then hope the present finds a trampoline, balloon, chimney, or explosive gift. Playing earns 2 points, and your best distance goes on the launch high-score list.</p>
 
     <div v-if="phase !== 'done'" class="game-stage launch-stage">
       <svg viewBox="0 0 800 450" role="img" aria-label="Present launch game">
@@ -367,7 +366,6 @@ onBeforeUnmount(stop)
       <div class="game-hud">
         <span>Launch <strong>{{ Math.min(3, launches + (phase === 'flying' ? 0 : 1)) }}/3</strong></span>
         <span>Best <strong>{{ bestDistance }}m</strong></span>
-        <span>Shot points <strong>{{ shotPoints }}</strong></span>
       </div>
       <div class="launch-action">
         <button v-if="phase === 'idle'" @click="startGame">Start</button>
@@ -384,11 +382,10 @@ onBeforeUnmount(stop)
     <div v-if="phase === 'done'" class="cookie-result stack" role="status">
       <h2>{{ verdict }}</h2>
       <p><strong>{{ bestDistance }}m</strong> best launch</p>
-      <p>{{ shots.length }} shots × 2 points = {{ shotPoints }} shot points</p>
       <p v-if="busy">Saving your score…</p>
       <p v-else-if="result">+{{ result.added }} points! Personal best: {{ result.score }}m.</p>
       <ol v-if="shots.length" class="launch-shots">
-        <li v-for="(shot, index) in shots" :key="index">Shot {{ index + 1 }}: {{ shot }}m · +2 points</li>
+        <li v-for="(shot, index) in shots" :key="index">Shot {{ index + 1 }}: {{ shot }}m</li>
       </ol>
     </div>
 
