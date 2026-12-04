@@ -82,7 +82,7 @@ onBeforeUnmount(stop)
 <template>
   <section class="card stack">
     <p class="eyebrow">Station · Tap challenge</p>
-    <h1>Virtual Eggnog Chug</h1>
+    <h1>Jack’s Chug Challenge</h1>
     <p>Tap the mug as fast as you can for 15 seconds. Every 12 taps empties a bottle.</p>
 
     <div v-if="mode !== 'done'" class="eggnog-stage" aria-live="polite">

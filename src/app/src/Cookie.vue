@@ -194,7 +194,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="card stack">
-    <p class="eyebrow">Station · Camera challenge</p><h1>Cookie Mouth Game</h1>
+    <p class="eyebrow">Station · Camera challenge</p><h1>Olivia’s Cookie Crunch</h1>
     <p>Line up with the cookie and open your mouth to catch it. Camera video stays on your device.</p>
     <p v-if="notice" role="status">{{ notice }}</p>
     <div v-if="mode === 'loading' || mode === 'camera' || (mode === 'done' && burst)" class="arena cookie-arena" :style="{ '--cookie-size': `${radius * 200}%` }">

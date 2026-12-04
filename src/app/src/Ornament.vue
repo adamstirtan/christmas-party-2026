@@ -123,7 +123,7 @@ onBeforeUnmount(stop)
 <template>
   <section class="card stack">
     <p class="eyebrow">Station · Assembly line</p>
-    <h1>Ornament Hook Line</h1>
+    <h1>Andrea’s Ornament Assembly Line</h1>
     <p>Ornaments slide in from the right. In the gold zone, flip them upright and add hooks when needed. Three mistakes ends the shift.</p>
 
     <div v-if="mode !== 'done'" class="game-stage ornament-stage">
