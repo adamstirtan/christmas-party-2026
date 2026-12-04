@@ -8,7 +8,7 @@ type Mode = 'no-rom' | 'ready' | 'armed' | 'playing' | 'done'
 const canvas = ref<HTMLCanvasElement>()
 const mode = ref<Mode>('no-rom')
 const romName = ref('')
-const status = ref('Select a Super Mario Bros. 3 ROM to set up this station.')
+const status = ref('Loading Super Mario Bros. 3...')
 const currentScore = ref(0)
 const finalScore = ref(0)
 const endReason = ref('')
@@ -77,42 +77,7 @@ let nextAudioTime = 0
 let leftSamples: number[] = []
 let rightSamples: number[] = []
 let gamepadButtons = new Set<number>()
-
-function openDb() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('christmas-nes', 1)
-    request.onupgradeneeded = () => request.result.createObjectStore('rom')
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
-}
-
-async function idbGet() {
-  const db = await openDb()
-  return new Promise<{ name: string; data: ArrayBuffer } | undefined>((resolve, reject) => {
-    const request = db.transaction('rom', 'readonly').objectStore('rom').get('smb3')
-    request.onsuccess = () => resolve(request.result as { name: string; data: ArrayBuffer } | undefined)
-    request.onerror = () => reject(request.error)
-  })
-}
-
-async function idbSet(name: string, data: ArrayBuffer) {
-  const db = await openDb()
-  return new Promise<void>((resolve, reject) => {
-    const request = db.transaction('rom', 'readwrite').objectStore('rom').put({ name, data }, 'smb3')
-    request.onsuccess = () => resolve()
-    request.onerror = () => reject(request.error)
-  })
-}
-
-async function idbDelete() {
-  const db = await openDb()
-  return new Promise<void>((resolve, reject) => {
-    const request = db.transaction('rom', 'readwrite').objectStore('rom').delete('smb3')
-    request.onsuccess = () => resolve()
-    request.onerror = () => reject(request.error)
-  })
-}
+let nesSampleRate = 0
 
 function ensureAudio() {
   if (!audio) {
@@ -127,7 +92,12 @@ function ensureAudio() {
 }
 
 function flushAudio() {
-  if (!audio || !gain || leftSamples.length === 0) return
+  if (!audio || !gain || audio.state !== 'running') {
+    leftSamples = []
+    rightSamples = []
+    return
+  }
+  if (leftSamples.length === 0) return
   const length = leftSamples.length
   const buffer = audio.createBuffer(2, length, audio.sampleRate)
   buffer.copyToChannel(new Float32Array(leftSamples), 0)
@@ -209,14 +179,18 @@ function loop(time: number) {
   }
 }
 
-function ensureNes() {
-  if (nes) return nes
-  const sampleRate = ensureAudio().sampleRate
+function ensureNes(sampleRate = audio?.sampleRate ?? 48000) {
+  if (nes && nesSampleRate === sampleRate) return nes
   nes = new NES({
     sampleRate,
     onFrame: frameBuffer => { latestFrame = frameBuffer },
-    onAudioSample: (left, right) => { leftSamples.push(left); rightSamples.push(right) },
+    onAudioSample: (left, right) => {
+      if (audio?.state !== 'running') return
+      leftSamples.push(left)
+      rightSamples.push(right)
+    },
   })
+  nesSampleRate = sampleRate
   return nes
 }
 
@@ -229,7 +203,7 @@ function isSmb3Rom(bytes: Uint8Array) {
   return isNesRom(bytes) && mapper === 4
 }
 
-async function loadRomBytes(data: ArrayBuffer, name: string, save = true) {
+async function loadRomBytes(data: ArrayBuffer, name: string) {
   const bytes = new Uint8Array(data)
   if (!isSmb3Rom(bytes)) throw new Error('That file does not look like a Super Mario Bros. 3 ROM.')
   romBytes = bytes
@@ -242,33 +216,14 @@ async function loadRomBytes(data: ArrayBuffer, name: string, save = true) {
   peakScore.value = 0
   elapsed.value = 0
   saved = false
-  status.value = 'ROM loaded on this device. Start the final when the player is ready.'
-  if (save) await idbSet(name, data)
-}
-
-async function onFileChange(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  await run(async () => { await loadRomBytes(await file.arrayBuffer(), file.name) })
-  input.value = ''
-}
-
-async function forgetRom() {
-  await run(async () => {
-    await idbDelete()
-    romBytes = undefined
-    nes = undefined
-    romName.value = ''
-    mode.value = 'no-rom'
-    status.value = 'ROM removed from this device.'
-    context?.clearRect(0, 0, 256, 240)
-  })
+  status.value = 'Game ready. Start the final when the player is ready.'
 }
 
 function startChallenge() {
-  if (!nes || !romBytes) return
-  ensureAudio()
+  if (!romBytes) return
+  const context = ensureAudio()
+  ensureNes(context.sampleRate)
+  if (!nes) return
   result.value = undefined
   finalScore.value = 0
   currentScore.value = 0
@@ -388,15 +343,11 @@ onMounted(() => {
   void (async () => {
     try {
       const response = await fetch(`${import.meta.env.BASE_URL}smb3.nes`)
-      if (response.ok) {
-        await loadRomBytes(await response.arrayBuffer(), 'Super Mario Bros. 3', false)
-        return
-      }
-    } catch { /* Fall back to a ROM selected on this device. */ }
-    try {
-      const stored = await idbGet()
-      if (stored) await loadRomBytes(stored.data, stored.name, false)
-    } catch { /* The file picker still works if local storage is unavailable. */ }
+      if (!response.ok) throw new Error(`Could not load the game ROM (HTTP ${response.status}).`)
+      await loadRomBytes(await response.arrayBuffer(), 'Super Mario Bros. 3')
+    } catch (loadError) {
+      status.value = loadError instanceof Error ? loadError.message : 'Could not load the game ROM.'
+    }
   })()
 })
 
@@ -415,17 +366,8 @@ onBeforeUnmount(() => {
     <p>Two minutes, three scripted rivals, and your best score saved to the party leaderboard. Beat the Qualifier, Mora, and Lucas if you can.</p>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
 
-    <label class="nes-file">Select the Super Mario Bros. 3 ROM file on this device
-      <input type="file" accept=".nes,application/octet-stream" @change="onFileChange">
-    </label>
-    <p v-if="romName" class="nes-rom">Loaded: <strong>{{ romName }}</strong> <button class="secondary" type="button" :disabled="busy" @click="forgetRom">Forget ROM</button></p>
-
     <div class="wizard-stage" aria-label="Video Armageddon leaderboard">
       <div class="wizard-banner">
-        <div class="power-glove" aria-label="Power Glove">
-          <svg viewBox="0 0 64 64" role="img" aria-label="Power Glove"><path d="M22 58V28c0-3 5-3 5 0V16c0-3 5-3 5 0v10V12c0-3 5-3 5 0v14V16c0-3 5-3 5 0v18c5-4 9-2 8 3l-3 10c-2 7-8 11-15 11H22z"/><rect x="24" y="34" width="18" height="12" rx="2"/><circle cx="29" cy="40" r="1.8"/><circle cx="34" cy="40" r="1.8"/><circle cx="39" cy="40" r="1.8"/></svg>
-          <span>Power Glove</span>
-        </div>
         <div>
           <p class="wizard-title">VIDEO ARMAGEDDON</p>
           <p class="wizard-announcement">{{ announcement }}</p>
@@ -463,6 +405,7 @@ onBeforeUnmount(() => {
       <div v-if="mode === 'done'" class="rooftop-modal" role="dialog" aria-modal="true" aria-labelledby="nes-result-title">
         <div class="rooftop-modal-panel stack">
           <h2 id="nes-result-title">{{ endReason }}</h2>
+          <img class="nes-lucas" src="/lucas-power-glove.jpg" alt="Lucas wearing the Power Glove" />
           <p class="rooftop-final-score">{{ finalScore.toLocaleString() }}</p>
           <p>{{ verdict }}</p>
           <p>Final place: <strong>{{ playerRank }} of 4</strong></p>
