@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ArrowLeft, Snowflake } from '@lucide/vue'
 import { player } from './api'
 import { partyName } from './party'
 
+const route = useRoute()
+const isScreensaver = computed(() => route.path === '/screensaver')
 const snowCanvas = ref<HTMLCanvasElement>()
 type Flake = { x: number; y: number; radius: number; speed: number; sway: number; phase: number; rotation: number; spin: number; opacity: number; shape: number }
 let flakes: Flake[] = []
@@ -262,8 +265,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <canvas v-if="$route.path !== '/print-qr'" ref="snowCanvas" class="snow" aria-hidden="true"></canvas>
-  <header class="party-header">
+  <canvas v-if="$route.path !== '/print-qr'" ref="snowCanvas" class="snow" :class="{ 'snow--screensaver': isScreensaver }" aria-hidden="true"></canvas>
+  <RouterView v-if="isScreensaver" :key="$route.path" />
+  <header v-if="!isScreensaver" class="party-header">
     <div class="nav">
       <RouterLink to="/" class="brand"><Snowflake aria-hidden="true" :size="20" :stroke-width="2" /> {{ partyName }}</RouterLink>
       <nav aria-label="Party navigation">
@@ -274,7 +278,7 @@ onBeforeUnmount(() => {
     </div>
     <div class="nav-lights" aria-hidden="true"><span v-for="n in 28" :key="n" :style="`--i:${n}`"></span></div>
   </header>
-  <main class="page">
+  <main v-if="!isScreensaver" class="page">
     <RouterLink v-if="$route.meta.player || $route.path.startsWith('/station/')" class="back-link" to="/stations"><ArrowLeft aria-hidden="true" :size="18" :stroke-width="2" /> All games</RouterLink>
     <section v-if="$route.meta.player && !player" class="card stack">
       <h1>Join the party to play</h1>

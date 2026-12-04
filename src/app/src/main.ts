@@ -17,6 +17,7 @@ const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/rooftop', component: () => import('./Rooftop.vue'), meta: { player: true } },
   { path: '/nes', component: () => import('./Nes.vue'), meta: { player: true } },
   { path: '/display', component: () => import('./Display.vue') },
+  { path: '/screensaver', component: () => import('./Screensaver.vue') },
   { path: '/guestbook', component: () => import('./Guestbook.vue') },
   { path: '/admin', component: () => import('./Admin.vue') },
   { path: '/print-qr', component: () => import('./Print.vue') },

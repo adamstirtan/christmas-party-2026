@@ -5,6 +5,25 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 280px; min-height: 100vh; background: var(--surface); text-align: left; }
 .snow { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.snow--screensaver { z-index: 2; }
+.screensaver-sky { position: fixed; inset: 0; z-index: 1; background: linear-gradient(to top, #16382a 0%, #071a12 48%, #000 100%); cursor: none; }
+.screensaver-effects { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; cursor: none; }
+.screensaver-star { position: absolute; border-radius: 50%; background: #fff7df; opacity: .35; animation: screensaver-twinkle 3.2s ease-in-out infinite; }
+.shooting-star { position: absolute; width: 9rem; height: 2px; border-radius: 999px; background: linear-gradient(90deg, transparent, #fff7df); transform: rotate(-24deg); opacity: 0; animation-name: shooting-star; animation-timing-function: ease-out; animation-fill-mode: forwards; }
+.sleigh-pass { position: absolute; left: 0; width: min(34vw, 24rem); opacity: .95; filter: drop-shadow(0 0 14px rgba(255, 214, 129, .55)); animation-name: sleigh-cross; animation-timing-function: linear; animation-fill-mode: forwards; }
+.sleigh-pass.reverse { animation-name: sleigh-cross-reverse; }
+.sleigh-pass svg { width: 100%; height: auto; animation: sleigh-bob 2.6s ease-in-out infinite; }
+.screensaver-lights { position: fixed; top: 0; bottom: auto; z-index: 4; }
+.screensaver-qr { position: fixed; left: 50%; bottom: clamp(5.5rem, 12vh, 8rem); z-index: 4; transform: translateX(-50%); display: grid; justify-items: center; gap: .7rem; padding: 1rem; border: 1px solid rgba(255, 247, 223, .18); border-radius: 1rem; background: rgba(0, 0, 0, .28); color: #fff7df; text-align: center; cursor: none; }
+.screensaver-qr p { color: #ffd681; font-family: Georgia, serif; font-size: clamp(1rem, 2vw, 1.35rem); font-weight: bold; text-align: center; }
+.screensaver-qr strong { font-size: clamp(1rem, 2vw, 1.25rem); }
+.screensaver-qr .qr { width: min(32vmin, 19rem); height: auto; border-radius: .5rem; }
+@keyframes screensaver-twinkle { 0%, 100% { opacity: .22; } 50% { opacity: .85; } }
+@keyframes shooting-star { 0% { opacity: 0; transform: rotate(-24deg) translateX(0); } 12% { opacity: 1; } 100% { opacity: 0; transform: rotate(-24deg) translateX(-34vw); } }
+@keyframes sleigh-cross { from { transform: translateX(-38vw); } to { transform: translateX(112vw); } }
+@keyframes sleigh-cross-reverse { from { transform: translateX(112vw) scaleX(-1); } to { transform: translateX(-38vw) scaleX(-1); } }
+@keyframes sleigh-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.7rem); } }
+@media (prefers-reduced-motion: reduce) { .screensaver-star, .sleigh-pass svg { animation: none; } }
 .party-header, .page { position: relative; z-index: 1; }
 h1, h2, p, figure { margin: 0; }
 h1, h2 { font-family: Georgia, serif; line-height: 1.05; }

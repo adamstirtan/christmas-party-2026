@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Monitor } from '@lucide/vue'
 import { api, message, type Board } from './api'
 import Qr from './Qr.vue'
 
@@ -38,7 +39,7 @@ onBeforeUnmount(() => { clearInterval(pollTimer) })
       </ol>
       <p v-else>{{ board ? 'Be the first to join!' : 'Waiting for the scoreboard…' }}</p>
     </section>
-    <section class="card join-qr"><h2>Join game</h2><Qr :url="joinUrl" label="Join game" /></section>
+    <section class="card join-qr"><h2>Join game</h2><Qr :url="joinUrl" label="Join game" /><RouterLink class="button secondary" to="/screensaver"><Monitor aria-hidden="true" :size="20" :stroke-width="2" /> TV screensaver</RouterLink></section>
   </div>
   <div class="marquee-banner" aria-label="Party highlights">
     <span class="marquee-label">Party highlights</span>
