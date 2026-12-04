@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 var fake = new FakeAirtable();
 fake.Seed("Players", new { });
 fake.Seed("Attempts", new { });
-foreach (var (slug, points) in new[] { ("hidden-1", 25), ("hidden-2", 10), ("cookie", 30), ("eggnog", 30), ("trivia", 25), ("selfie", 20) })
+foreach (var (slug, points) in new[] { ("hidden-1", 25), ("hidden-2", 10), ("cookie", 30), ("eggnog", 30), ("ornament", 30), ("launch", 30), ("trivia", 25), ("selfie", 20) })
     fake.Seed("Stations", new { Slug = slug, Name = slug, Type = slug.StartsWith("hidden") ? "hidden" : slug, Points = points, Active = true, ConfigJson = slug == "hidden-2" ? "{\"token\":\"second-hidden-qr-code\"}" : "{\"token\":\"secret-hidden-qr-code\"}" });
 for (var i = 0; i < 6; i++)
     fake.Seed("Questions", new { Question = $"Question {i}", ChoicesJson = "[\"Yes\",\"No\",\"Maybe\",\"Never\"]", CorrectIndex = 0, Active = true });
@@ -64,6 +64,10 @@ await Attempt(new { slug = "eggnog", score = 50 });
 var eggnogBest = await Attempt(new { slug = "eggnog", score = 100 });
 var eggnogLower = await Attempt(new { slug = "eggnog", score = 25 });
 Check(eggnogBest["added"]!.GetValue<int>() == 15 && eggnogLower["score"]!.GetValue<int>() == 100, "Eggnog replay changed the wrong score.");
+var ornamentAward = await Attempt(new { slug = "ornament", score = 80 });
+Check(ornamentAward["added"]!.GetValue<int>() == 24, "Ornament score was not scaled to station points.");
+var launchAward = await Attempt(new { slug = "launch", score = 100 });
+Check(launchAward["added"]!.GetValue<int>() == 30, "Launch score was not scaled to station points.");
 await Attempt(new { slug = "cookie", score = 13 }, 400);
 await Attempt(new { slug = "cookie", score = 6 });
 var best = await Attempt(new { slug = "cookie", score = 12 });
@@ -93,7 +97,7 @@ Check(before["photos"]!.AsArray().Count == 0, "Pending photo appeared in public 
 await Call(r => endpoints.Moderate(r, id, "approve"), pin: "host-only");
 await Call(r => endpoints.Moderate(r, id, "approve"), pin: "host-only");
 var display = await Call(r => endpoints.PublicRead(r, "display"));
-Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 130, "Approval did not update the scoreboard exactly once.");
+Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 184, "Approval did not update the scoreboard exactly once.");
 Check(await endpoints.PhotoImage(Request(), id) is FileContentResult { ContentType: "image/jpeg" } image &&
     image.FileContents.SequenceEqual(Convert.FromBase64String(jpeg.Split(',')[1])), "Approved JPEG did not round-trip through Airtable.");
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "not confirmed" }, 400, "host-only");

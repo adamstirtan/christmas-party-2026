@@ -1,6 +1,6 @@
 # Stirtan Christmas Party 2026
 
-A mobile-first Christmas party game app with five challenges, a live projector scoreboard, and a host dashboard. Guests join with just a name and can choose games in any order or scan a QR sign. The browser remembers their player key; use the same browser when scanning each code.
+A mobile-first Christmas party game app with seven challenges, a live projector scoreboard, and a host dashboard. Guests join with just a name and can choose games in any order or scan a QR sign. The browser remembers their player key; use the same browser when scanning each code.
 
 ## Set up Airtable
 

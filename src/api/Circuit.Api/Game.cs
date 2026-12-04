@@ -59,7 +59,9 @@ public sealed class Game(Airtable db, IConfiguration settings)
     {
         var player = await Player(key, ct);
         var station = await Station(Text(body, "slug", 80), ct);
-        var max = station.Text("Type") switch { "cookie" => 12, "eggnog" => 100, _ => 0 };
+        var max = station.Text("Type") switch { "cookie" => 12, "eggnog" => 100,
+        "ornament" => 100,
+        "launch" => 100, _ => 0 };
         if (max != 0)
         {
             var score = Number(body, "score", 1, max);

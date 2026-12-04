@@ -8,13 +8,15 @@ const stations = ref<Station[]>([])
 const result = ref<Award>()
 const { busy, error, run } = useAction()
 const station = computed(() => stations.value.find(item => item.slug === route.params.slug && item.active))
-const games = ['selfie', 'cookie', 'eggnog', 'trivia']
-const icons: Record<string, string> = { selfie: '📸', cookie: '🍪', hidden: '🔎', eggnog: '🥛', trivia: '🎄' }
+const games = ['selfie', 'cookie', 'eggnog', 'ornament', 'launch', 'trivia']
+const icons: Record<string, string> = { selfie: '📸', cookie: '🍪', hidden: '🔎', eggnog: '🥛', ornament: '🎄', launch: '🚀', trivia: '❄️' }
 const descriptions: Record<string, string> = {
   selfie: 'Strike a pose for the party scoreboard.',
   cookie: 'Catch flying cookies with your mouth.',
   hidden: 'Find one of the secret QR codes around the house.',
   eggnog: 'Tap fast to empty bottles before time runs out.',
+  ornament: 'Flip and hook ornaments on the assembly line.',
+  launch: 'Launch a present and chase the lucky bounce.',
   trivia: 'Five festive questions against the clock.',
 }
 function load() { return run(async () => { stations.value = await api<Station[]>('stations') }) }
