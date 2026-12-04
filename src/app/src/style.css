@@ -162,3 +162,12 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .launch-distance-label { font-family: 'Arial Black', 'Trebuchet MS', system-ui, sans-serif; font-size: 16px; font-weight: 900; letter-spacing: 5px; fill: #fff7df; stroke: #10291f; stroke-width: 4px; paint-order: stroke; }
 .launch-action { width: 100%; }
 .launch-action button { width: 100%; min-height: 3.6rem; font-size: 1.15rem; }
+
+.launch-page .launch-stage { border: 0; padding: 0; background: transparent; border-radius: 0; }
+.launch-page .launch-stage svg { border-radius: .9rem; }
+@media (max-width: 620px) {
+  .launch-page { border: 0; background: transparent; padding: 0; margin-inline: -.75rem; }
+  .launch-page > .eyebrow, .launch-page > h1, .launch-page > p, .launch-page .launch-high-scores, .launch-page .game-hud, .launch-page .launch-meters, .launch-page .launch-action { padding-inline: .75rem; }
+  .launch-page .launch-stage { gap: .7rem; }
+  .launch-page .launch-stage svg { border-radius: 0; }
+}

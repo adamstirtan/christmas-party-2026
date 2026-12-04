@@ -279,7 +279,7 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <section class="card stack">
+  <section class="card stack launch-page">
     <p class="eyebrow">Station · Launch challenge</p>
     <h1>Adam’s Present Launch</h1>
     <p>Lock the angle, lock the power, then hope the present finds a trampoline, balloon, chimney, or explosive gift. Each shot earns 2 points, and your best distance goes on the launch high-score list.</p>
