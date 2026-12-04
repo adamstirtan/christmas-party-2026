@@ -161,3 +161,8 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .guestbook-meta { color: var(--muted); }
 
 .lives { display: inline-flex; gap: .15rem; vertical-align: -.15em; color: var(--accent); }
+
+.launch-distance { font-family: 'Arial Black', 'Trebuchet MS', system-ui, sans-serif; font-size: 58px; font-weight: 900; letter-spacing: 2px; fill: var(--accent); stroke: #10291f; stroke-width: 7px; paint-order: stroke; }
+.launch-distance-label { font-family: 'Arial Black', 'Trebuchet MS', system-ui, sans-serif; font-size: 16px; font-weight: 900; letter-spacing: 5px; fill: #fff7df; stroke: #10291f; stroke-width: 4px; paint-order: stroke; }
+.launch-action { width: 100%; }
+.launch-action button { width: 100%; min-height: 3.6rem; font-size: 1.15rem; }

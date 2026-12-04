@@ -43,12 +43,14 @@ let last = 0
 let oscillator = 0
 let swingAt = 0
 let particleId = 1
+let audio: AudioContext | undefined
 
 const camera = computed(() => Math.max(0, present.value.x - 240))
 const shotPoints = computed(() => shots.value.length * 2)
 const distanceBonus = computed(() => Math.round(24 * Math.min(bestDistance.value, 600) / 600))
 const verdict = computed(() => bestDistance.value >= 600 ? 'North Pole orbit!' : bestDistance.value >= 420 ? 'Epic bounce!' : bestDistance.value >= 260 ? 'Strong delivery.' : bestDistance.value > 0 ? 'The snowbank sends its regards.' : 'Ready for launch.')
 const visibleBoosts = computed(() => boosts.value.filter((boost) => boost.x > camera.value - 120 && boost.x < camera.value + 920))
+const canePath = computed(() => phase.value === 'flying' ? 'M58 -78 L92 -50 C104 -40 116 -50 110 -64' : 'M58 -78 L84 -104 C94 -116 108 -108 102 -94')
 const markers = computed(() => {
   const start = Math.floor(camera.value / 600) * 600
   return Array.from({ length: 5 }, (_, index) => start + index * 600)
@@ -56,6 +58,46 @@ const markers = computed(() => {
 
 function stop() {
   cancelAnimationFrame(frame)
+}
+
+function sound(kind: 'launch' | 'bounce' | 'trampoline' | 'balloon' | 'explosive' | 'chimney' | 'snowbank' | 'stop') {
+  try {
+    audio ??= new AudioContext()
+    if (audio.state === 'suspended') void audio.resume()
+    const now = audio.currentTime
+    const tone = (from: number, to: number, duration: number, type: OscillatorType, gainValue: number, delay = 0) => {
+      const osc = audio!.createOscillator()
+      const gain = audio!.createGain()
+      osc.type = type
+      osc.frequency.setValueAtTime(from, now + delay)
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, to), now + delay + duration)
+      gain.gain.setValueAtTime(gainValue, now + delay)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + delay + duration)
+      osc.connect(gain).connect(audio!.destination)
+      osc.start(now + delay)
+      osc.stop(now + delay + duration)
+    }
+    const noise = (duration: number, gainValue: number, delay = 0) => {
+      const buffer = audio!.createBuffer(1, Math.max(1, Math.floor(audio!.sampleRate * duration)), audio!.sampleRate)
+      const data = buffer.getChannelData(0)
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length)
+      const source = audio!.createBufferSource()
+      const gain = audio!.createGain()
+      source.buffer = buffer
+      gain.gain.setValueAtTime(gainValue, now + delay)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + delay + duration)
+      source.connect(gain).connect(audio!.destination)
+      source.start(now + delay)
+    }
+    if (kind === 'launch') { noise(.28, .16); tone(240, 880, .32, 'sawtooth', .08); tone(120, 55, .18, 'sine', .18) }
+    else if (kind === 'bounce') tone(150, 65, .12, 'sine', .14)
+    else if (kind === 'trampoline') tone(180, 620, .22, 'sine', .16)
+    else if (kind === 'balloon') { tone(520, 980, .18, 'triangle', .14); noise(.06, .06) }
+    else if (kind === 'explosive') { noise(.35, .28); tone(110, 38, .35, 'sine', .24) }
+    else if (kind === 'chimney') { tone(220, 120, .12, 'square', .1); tone(330, 180, .1, 'square', .06, .05) }
+    else if (kind === 'snowbank') noise(.16, .08)
+    else { tone(180, 70, .18, 'sine', .16); tone(523, 523, .12, 'triangle', .1, .08); tone(784, 784, .16, 'triangle', .1, .2) }
+  } catch { /* Sound is optional. */ }
 }
 
 async function loadHighScores() {
@@ -92,6 +134,7 @@ function burst(x: number, y: number, color: string, count = 18) {
 }
 
 function finishLaunch() {
+  sound('stop')
   const shotDistance = Math.round(distance.value)
   shots.value.push(shotDistance)
   bestDistance.value = Math.max(bestDistance.value, shotDistance)
@@ -106,6 +149,7 @@ function finishLaunch() {
 }
 
 function applyBoost(boost: Boost) {
+  sound(boost.type)
   boost.used = true
   const p = present.value
   if (boost.type === 'trampoline') {
@@ -165,6 +209,7 @@ function tick(now: number) {
         finishLaunch()
         return
       }
+      sound('bounce')
       p.vy = -Math.abs(p.vy) * 0.42
       p.vx *= 0.82
       burst(p.x, groundY - 4, '#ffffff', 5)
@@ -219,6 +264,7 @@ function action() {
     present.value.vx = Math.cos(radians) * speed
     present.value.vy = -Math.sin(radians) * speed
     launches.value++
+    sound('launch')
     swingAt = performance.now()
     phase.value = 'flying'
     message.value = 'Away it goes!'
@@ -296,8 +342,9 @@ onBeforeUnmount(stop)
           <circle cx="0" cy="-114" r="6" fill="#ffd681" />
           <rect x="-18" y="-56" width="36" height="48" rx="10" fill="#2f7d4f" />
           <path d="M14 -48 L58 -78" stroke="#ffd9b8" stroke-width="8" stroke-linecap="round" />
-          <path :d="phase === 'flying' ? 'M58 -78 L96 -42' : 'M58 -78 L88 -104'" stroke="#fff7df" stroke-width="8" stroke-linecap="round" />
-          <path :d="phase === 'flying' ? 'M58 -78 L96 -42' : 'M58 -78 L88 -104'" stroke="#e63946" stroke-width="3" stroke-dasharray="8 7" stroke-linecap="round" />
+          <path :d="canePath" fill="none" stroke="#7a3b2e" stroke-width="14" stroke-linecap="round" opacity=".35" />
+          <path :d="canePath" fill="none" stroke="#fff7df" stroke-width="11" stroke-linecap="round" />
+          <path :d="canePath" fill="none" stroke="#e63946" stroke-width="11" stroke-dasharray="10 14" stroke-linecap="butt" />
         </g>
 
         <g :transform="`translate(${present.x - camera} ${present.y}) rotate(${present.rotation})`">
@@ -308,6 +355,9 @@ onBeforeUnmount(stop)
 
         <circle v-for="particle in particles" :key="particle.id" :cx="particle.x - camera" :cy="particle.y" r="4" :fill="particle.color" :opacity="Math.min(1, particle.life)" />
 
+        <text x="400" y="42" text-anchor="middle" class="launch-distance-label">DISTANCE</text>
+        <text x="400" y="96" text-anchor="middle" class="launch-distance">{{ Math.round(distance) }}m</text>
+
         <g v-if="phase === 'angle' || phase === 'power'" :transform="`translate(${120 - camera} ${groundY - 18})`">
           <line x1="0" y1="0" :x2="Math.cos(angle * Math.PI / 180) * 110" :y2="-Math.sin(angle * Math.PI / 180) * 110" stroke="#ffd681" stroke-width="5" stroke-dasharray="8 7" />
         </g>
@@ -315,20 +365,19 @@ onBeforeUnmount(stop)
 
       <div class="game-hud">
         <span>Launch <strong>{{ Math.min(3, launches + (phase === 'flying' ? 0 : 1)) }}/3</strong></span>
-        <span>Distance <strong>{{ Math.round(distance) }}m</strong></span>
         <span>Best <strong>{{ bestDistance }}m</strong></span>
         <span>Shot points <strong>{{ shotPoints }}</strong></span>
+      </div>
+      <div class="launch-action">
+        <button v-if="phase === 'idle'" @click="startGame">Start</button>
+        <button v-else-if="phase === 'angle' || phase === 'power'" @pointerdown.prevent="action">{{ phase === 'angle' ? 'Lock angle' : 'Launch!' }}</button>
+        <button v-else-if="phase === 'between'" @click="nextLaunch">Next launch</button>
       </div>
       <div class="launch-meters">
         <label>Angle {{ Math.round(angle) }}°<progress :value="angle" max="70"></progress></label>
         <label>Power {{ Math.round(power) }}%<progress :value="power" max="100"></progress></label>
       </div>
       <p role="status">{{ message }}</p>
-      <div class="actions">
-        <button v-if="phase === 'idle'" @click="startGame">Start</button>
-        <button v-else-if="phase === 'angle' || phase === 'power'" @pointerdown.prevent="action">{{ phase === 'angle' ? 'Lock angle' : 'Launch!' }}</button>
-        <button v-else-if="phase === 'between'" @click="nextLaunch">Next launch</button>
-      </div>
     </div>
 
     <div v-if="phase === 'done'" class="cookie-result stack" role="status">
