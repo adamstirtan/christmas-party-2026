@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ChevronRight, Cookie, Footprints, Gamepad2, Milk, PartyPopper, Play, Rocket, RotateCcw, Search, Sparkles, TreePine } from '@lucide/vue'
+import { ChevronRight, Cookie, Footprints, Gamepad2, Milk, PartyPopper, Play, Rocket, RotateCcw, Search, Snowflake, Sparkles, TreePine } from '@lucide/vue'
 import { api, player, useAction, type Award, type Station } from './api'
 
 const route = useRoute()
@@ -19,8 +19,8 @@ const visibleStations = computed(() => {
     return true
   })
 })
-const games = ['cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'nes']
-const icons = { cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2 }
+const games = ['cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'nes', 'snowball']
+const icons = { cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2, snowball: Snowflake }
 const descriptions: Record<string, string> = {
   cookie: 'Catch cookies. Dodge the bombs.',
   hidden: 'Somewhere in this house, a QR code is hiding.',
@@ -29,6 +29,7 @@ const descriptions: Record<string, string> = {
   launch: 'Send a present flying. Physics may help.',
   rooftop: 'Sprint the rooftops. Mind the chimneys.',
   nes: 'Two minutes. Three rivals. Mario 3 points race.',
+  snowball: 'Stack the snowballs. Mind the wobble.',
 }
 const kickers: Record<string, string> = {
   cookie: 'Face game',
@@ -38,6 +39,7 @@ const kickers: Record<string, string> = {
   launch: 'Lucky bounce',
   rooftop: 'Endless dash',
   nes: 'Video Armageddon',
+  snowball: 'Tower builder',
 }
 function load() { return run(async () => { stations.value = (await api<Station[]>('stations')).filter(item => item.type !== 'selfie' && item.slug !== 'selfie') }) }
 function claim() {

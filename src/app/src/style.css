@@ -14,10 +14,10 @@ body { margin: 0; min-width: 280px; min-height: 100vh; background: var(--surface
 .sleigh-pass.reverse { animation-name: sleigh-cross-reverse; }
 .sleigh-pass img { width: 100%; height: auto; animation: sleigh-bob 2.6s ease-in-out infinite; }
 .screensaver-lights { position: fixed; top: 0; bottom: auto; z-index: 4; }
-.screensaver-qr { position: fixed; right: 1rem; bottom: 5.25rem; z-index: 4; display: grid; justify-items: center; gap: .35rem; padding: .55rem; border: 1px solid rgba(255, 247, 223, .12); border-radius: .7rem; background: rgba(0, 0, 0, .16); color: rgba(255, 247, 223, .82); text-align: center; opacity: .78; cursor: none; }
+.screensaver-qr { position: fixed; right: 1rem; bottom: 14rem; z-index: 4; display: grid; justify-items: center; gap: .35rem; padding: .55rem; border: 1px solid rgba(255, 247, 223, .12); border-radius: .7rem; background: rgba(0, 0, 0, .16); color: rgba(255, 247, 223, .82); text-align: center; opacity: .78; cursor: none; }
 .screensaver-qr strong { font-size: .8rem; font-weight: 650; }
 .screensaver-qr .qr { width: min(15vmin, 8.5rem); height: auto; border-radius: .35rem; }
-.screensaver-ticker { position: fixed; left: 1rem; right: 1rem; bottom: 1rem; z-index: 4; margin: 0; cursor: none; }
+.screensaver-ticker { position: fixed; left: 1rem; right: 1rem; bottom: clamp(8rem, 20vh, 11rem); z-index: 4; margin: 0; cursor: none; }
 @keyframes screensaver-twinkle { 0%, 100% { opacity: .22; } 50% { opacity: .85; } }
 @keyframes shooting-star { 0% { opacity: 0; transform: rotate(-24deg) translateX(0); } 12% { opacity: 1; } 100% { opacity: 0; transform: rotate(-24deg) translateX(-34vw); } }
 @keyframes sleigh-cross { from { transform: translateX(-38vw); } to { transform: translateX(112vw); } }
@@ -94,6 +94,7 @@ img { display: block; max-width: 100%; }
 .station--launch { --game-accent: #ff8fab; }
 .station--rooftop { --game-accent: #9fd8ff; }
 .station--nes { --game-accent: #ff6b6b; }
+.station--snowball { --game-accent: #bfe9ff; }
 .station--hidden { --game-accent: #d8b4fe; }
 .game-watermark { position: absolute; right: -1.4rem; bottom: -1.8rem; color: var(--game-accent, var(--accent)); opacity: .09; pointer-events: none; }
 .game-topline { position: relative; display: flex; align-items: center; gap: .6rem; }

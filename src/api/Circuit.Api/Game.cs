@@ -89,6 +89,11 @@ public sealed class Game(Airtable db, IConfiguration settings)
             var nesScore = Number(body, "score", 0, 999_999);
             return await AwardBestScore(player, station, nesScore, ct);
         }
+        if (station.Text("Type") == "snowball")
+        {
+            var stacked = Number(body, "score", 0, 10_000);
+            return await AwardBestScore(player, station, stacked, ct);
+        }
         if (station.Text("Type") == "eggnog")
         {
             var score = Number(body, "score", 1, 100);
@@ -161,6 +166,14 @@ public sealed class Game(Airtable db, IConfiguration settings)
 
     public async Task<object> CookieHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
         .Where(a => a.Text("StationSlug") == "cookie")
+        .GroupBy(a => NameKey(a.Text("PlayerName")))
+        .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
+        .OrderByDescending(a => a.score)
+        .Take(10)
+        .ToArray();
+
+    public async Task<object> SnowballHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
+        .Where(a => a.Text("StationSlug") == "snowball")
         .GroupBy(a => NameKey(a.Text("PlayerName")))
         .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
         .OrderByDescending(a => a.score)
@@ -307,7 +320,8 @@ public sealed class Game(Airtable db, IConfiguration settings)
         var ornamentHighScores = await OrnamentHighScores(ct);
         var rooftopHighScores = await RooftopHighScores(ct);
         var nesHighScores = await NesHighScores(ct);
-        return new { leaderboard, events, photos, progress, launchHighScores, cookieHighScores, ornamentHighScores, rooftopHighScores, nesHighScores };
+        var snowballHighScores = await SnowballHighScores(ct);
+        return new { leaderboard, events, photos, progress, launchHighScores, cookieHighScores, ornamentHighScores, rooftopHighScores, nesHighScores, snowballHighScores };
     }
 
     public async Task<object> Reset(JsonObject body, CancellationToken ct)
