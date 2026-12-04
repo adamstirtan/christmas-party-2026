@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { Heart } from '@lucide/vue'
 import { api, useAction, type Award } from './api'
 
 interface Ornament {
@@ -176,7 +177,7 @@ onBeforeUnmount(stop)
       <div class="game-hud">
         <span>Score <strong>{{ score }}</strong></span>
         <span>Streak <strong>{{ streak }}</strong></span>
-        <span>Lives <strong>{{ '♥'.repeat(lives) }}</strong></span>
+        <span>Lives <span class="lives"><Heart v-for="n in lives" :key="n" aria-hidden="true" :size="16" :stroke-width="2" /></span></span>
       </div>
       <p role="status">{{ flash }}</p>
       <div class="ornament-controls">

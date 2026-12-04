@@ -33,7 +33,7 @@ onBeforeUnmount(() => { clearInterval(pollTimer); clearInterval(rotation) })
 <template>
   <header class="display-head">
     <div><p class="eyebrow">Live party scoreboard</p><h1>{{ partyName }}</h1></div>
-    <div class="actions display-controls"><RouterLink class="back-link" to="/stations"><span aria-hidden="true">←</span> Games</RouterLink></div>
+    <div class="actions display-controls"><RouterLink class="back-link" to="/stations"><ArrowLeft aria-hidden="true" :size="18" :stroke-width="2" /> Games</RouterLink></div>
   </header>
   <p v-if="error" class="error" role="alert">{{ board ? 'Showing the last update. ' : '' }}{{ error }}</p>
   <div class="board">

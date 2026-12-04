@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { Camera, ChevronRight, Cookie, Milk, Rocket, Search, Snowflake, Sparkles, TreePine } from '@lucide/vue'
 import { api, player, useAction, type Award, type Station } from './api'
 
 const route = useRoute()
@@ -9,7 +10,7 @@ const result = ref<Award>()
 const { busy, error, run } = useAction()
 const station = computed(() => stations.value.find(item => item.slug === route.params.slug && item.active))
 const games = ['selfie', 'cookie', 'eggnog', 'ornament', 'launch', 'trivia']
-const icons: Record<string, string> = { selfie: '📸', cookie: '🍪', hidden: '🔎', eggnog: '🥛', ornament: '🎄', launch: '🚀', trivia: '❄️' }
+const icons = { selfie: Camera, cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, trivia: Snowflake }
 const descriptions: Record<string, string> = {
   selfie: 'Strike a pose for the party scoreboard.',
   cookie: 'Catch flying cookies with your mouth.',
@@ -41,14 +42,14 @@ void load()
     <p v-else-if="!error && !stations.some(item => item.active)">No games are open yet.</p>
     <div class="cards game-cards">
       <RouterLink v-for="item in stations.filter(s => s.active)" :key="item.slug" class="card station" :to="games.includes(item.type) ? `/${item.type}` : `/station/${encodeURIComponent(item.slug)}`">
-        <span class="game-head"><span class="game-icon" aria-hidden="true">{{ icons[item.type] || '✦' }}</span><strong>{{ item.name }}</strong><span class="game-arrow" aria-hidden="true">›</span></span>
+        <span class="game-head"><component :is="icons[item.type as keyof typeof icons] || Sparkles" class="game-icon" aria-hidden="true" :size="22" :stroke-width="2" /><strong>{{ item.name }}</strong><ChevronRight class="game-arrow" aria-hidden="true" :size="20" :stroke-width="2" /></span>
         <span class="game-copy"><span>{{ descriptions[item.type] }}</span><small>Up to {{ item.points }} pts</small></span>
       </RouterLink>
     </div>
   </template>
   <section v-else class="card stack">
     <template v-if="station">
-      <p class="eyebrow">{{ icons[station.type] }} {{ station.type === 'hidden' ? 'Bonus' : 'Party game' }} · Up to {{ station.points }} pts</p>
+      <p class="eyebrow"><component :is="icons[station.type as keyof typeof icons] || Sparkles" class="inline-icon" aria-hidden="true" :size="16" :stroke-width="2" /> {{ station.type === 'hidden' ? 'Bonus' : 'Party game' }} · Up to {{ station.points }} pts</p>
       <h1>{{ station.name }}</h1>
       <template v-if="station.type === 'hidden'">
         <p v-if="result" role="status">{{ result.unchanged ? 'You already collected these points.' : `Found it! +${result.added} points.` }}</p>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowLeft, Snowflake } from '@lucide/vue'
 import { player } from './api'
 import { partyName } from './party'
 
@@ -16,7 +17,7 @@ const snow = Array.from({ length: 18 }, (_, index) => ({
   </div>
   <header v-if="$route.path !== '/display'" class="party-header">
     <div class="nav">
-      <RouterLink to="/" class="brand"><span aria-hidden="true">❄</span> {{ partyName }}</RouterLink>
+      <RouterLink to="/" class="brand"><Snowflake aria-hidden="true" :size="20" :stroke-width="2" /> {{ partyName }}</RouterLink>
       <nav aria-label="Party navigation">
         <RouterLink to="/stations" :class="{ 'nav-current': $route.meta.player || $route.path.startsWith('/station/') }">Games</RouterLink>
         <RouterLink to="/display">Scoreboard</RouterLink>
@@ -25,7 +26,7 @@ const snow = Array.from({ length: 18 }, (_, index) => ({
     </div>
   </header>
   <main :class="$route.path === '/display' ? 'projector' : 'page'">
-    <RouterLink v-if="$route.meta.player || $route.path.startsWith('/station/')" class="back-link" to="/stations"><span aria-hidden="true">←</span> All games</RouterLink>
+    <RouterLink v-if="$route.meta.player || $route.path.startsWith('/station/')" class="back-link" to="/stations"><ArrowLeft aria-hidden="true" :size="18" :stroke-width="2" /> All games</RouterLink>
     <section v-if="$route.meta.player && !player" class="card stack">
       <h1>Join the party to play</h1>
       <p>Enter your name and we'll bring you right back to this game.</p>
