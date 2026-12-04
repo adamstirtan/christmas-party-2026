@@ -110,7 +110,7 @@ function save() {
 
 function makeBoosts() {
   const types: BoostType[] = ['trampoline', 'balloon', 'explosive', 'chimney', 'snowbank', 'trampoline', 'explosive', 'balloon']
-  boosts.value = Array.from({ length: 34 }, (_, index) => ({
+  boosts.value = Array.from({ length: 90 }, (_, index) => ({
     id: index,
     x: 620 + index * 260 + Math.random() * 130,
     type: types[Math.floor(Math.random() * types.length)],
@@ -203,20 +203,22 @@ function tick(now: number) {
       if (Math.abs(p.x - boost.x) < 38 && Math.abs(p.y - boostY) < 42 && p.vy > -80) { applyBoost(boost); boosted = true }
     }
 
-    if (!boosted && p.y >= groundY - 18) {
+    if (!boosted && p.y >= groundY - 18 && p.vy >= 0) {
       p.y = groundY - 18
-      if (Math.abs(p.vy) < 95 && p.vx < 45) {
-        finishLaunch()
-        return
+      if (p.vy > 150) {
+        sound('bounce')
+        p.vy = -p.vy * 0.42
+        p.vx *= 0.82
+        burst(p.x, groundY - 4, '#ffffff', 5)
+      } else {
+        p.vy = 0
+        p.vx = Math.max(0, p.vx - 130 * dt)
+        distance.value = Math.max(0, (p.x - 120) / 12)
+        if (p.vx <= 6) {
+          finishLaunch()
+          return
+        }
       }
-      sound('bounce')
-      p.vy = -Math.abs(p.vy) * 0.42
-      p.vx *= 0.82
-      burst(p.x, groundY - 4, '#ffffff', 5)
-    }
-    if (p.x > 9800) {
-      finishLaunch()
-      return
     }
   }
 
