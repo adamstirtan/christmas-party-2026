@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Camera, ChevronRight, Cookie, Milk, Rocket, Search, Snowflake, Sparkles, TreePine } from '@lucide/vue'
+import { Camera, ChevronRight, Cookie, Footprints, Milk, Rocket, Search, Snowflake, Sparkles, TreePine } from '@lucide/vue'
 import { api, player, useAction, type Award, type Station } from './api'
 
 const route = useRoute()
@@ -9,8 +9,8 @@ const stations = ref<Station[]>([])
 const result = ref<Award>()
 const { busy, error, run } = useAction()
 const station = computed(() => stations.value.find(item => item.slug === route.params.slug && item.active))
-const games = ['selfie', 'cookie', 'eggnog', 'ornament', 'launch', 'trivia']
-const icons = { selfie: Camera, cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, trivia: Snowflake }
+const games = ['selfie', 'cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'trivia']
+const icons = { selfie: Camera, cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, trivia: Snowflake }
 const descriptions: Record<string, string> = {
   selfie: 'Make a face worth projecting.',
   cookie: 'Catch cookies. Dodge the bombs.',
@@ -18,6 +18,7 @@ const descriptions: Record<string, string> = {
   eggnog: 'Tap like the eggnog owes you money.',
   ornament: 'Flip it, hook it, do not drop the streak.',
   launch: 'Send a present flying. Physics may help.',
+  rooftop: 'Sprint the rooftops. Mind the chimneys.',
   trivia: 'Five questions. Bragging rights included.',
 }
 const kickers: Record<string, string> = {
@@ -27,6 +28,7 @@ const kickers: Record<string, string> = {
   eggnog: 'Tap sprint',
   ornament: 'Assembly line',
   launch: 'Lucky bounce',
+  rooftop: 'Endless dash',
   trivia: 'Brain freeze',
 }
 function load() { return run(async () => { stations.value = await api<Station[]>('stations') }) }

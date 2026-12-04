@@ -14,6 +14,7 @@ const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/eggnog', component: () => import('./Eggnog.vue'), meta: { player: true } },
   { path: '/ornament', component: () => import('./Ornament.vue'), meta: { player: true } },
   { path: '/launch', component: () => import('./Launch.vue'), meta: { player: true } },
+  { path: '/rooftop', component: () => import('./Rooftop.vue'), meta: { player: true } },
   { path: '/trivia', component: () => import('./Trivia.vue'), meta: { player: true } },
   { path: '/display', component: () => import('./Display.vue') },
   { path: '/guestbook', component: () => import('./Guestbook.vue') },

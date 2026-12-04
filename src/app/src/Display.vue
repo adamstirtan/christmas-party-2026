@@ -74,6 +74,16 @@ onBeforeUnmount(() => { clearInterval(pollTimer); clearInterval(rotation) })
     <p v-else>No ornament high scores yet.</p>
   </section>
   <section class="card standings launch-board">
+    <h2>Santa’s Rooftop Dash high scores</h2>
+    <div v-if="board?.rooftopHighScores?.length" class="launch-score-cards launch-score-cards--display">
+      <article v-for="score in board.rooftopHighScores.slice(0, 5)" :key="`${score.name}-${score.score}`" class="launch-score-card">
+        <h3>{{ score.name }}</h3>
+        <strong>{{ score.score }}</strong>
+      </article>
+    </div>
+    <p v-else>No rooftop high scores yet.</p>
+  </section>
+  <section class="card standings launch-board">
     <h2>Adam’s Present Launch high scores</h2>
     <div v-if="board?.launchHighScores?.length" class="launch-score-cards launch-score-cards--display">
       <article v-for="score in board.launchHighScores.slice(0, 5)" :key="`${score.name}-${score.distance}`" class="launch-score-card">

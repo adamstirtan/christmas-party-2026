@@ -12,7 +12,7 @@ var fake = new FakeAirtable();
 fake.Seed("Players", new { });
 fake.Seed("Attempts", new { });
 fake.Seed("Guestbook", new { });
-foreach (var (slug, points) in new[] { ("hidden-1", 25), ("hidden-2", 10), ("cookie", 30), ("eggnog", 30), ("ornament", 30), ("launch", 30), ("trivia", 25), ("selfie", 20) })
+foreach (var (slug, points) in new[] { ("hidden-1", 25), ("hidden-2", 10), ("cookie", 30), ("eggnog", 30), ("ornament", 30), ("launch", 30), ("rooftop", 30), ("trivia", 25), ("selfie", 20) })
     fake.Seed("Stations", new { Slug = slug, Name = slug, Type = slug.StartsWith("hidden") ? "hidden" : slug, Points = points, Active = true, ConfigJson = slug == "hidden-2" ? "{\"token\":\"second-hidden-qr-code\"}" : "{\"token\":\"secret-hidden-qr-code\"}" });
 for (var i = 0; i < 6; i++)
     fake.Seed("Questions", new { Question = $"Question {i}", ChoicesJson = "[\"Yes\",\"No\",\"Maybe\",\"Never\"]", CorrectIndex = 0, Active = true });
@@ -74,6 +74,9 @@ Check(eggnogBest["added"]!.GetValue<int>() == 15 && eggnogLower["score"]!.GetVal
 var ornamentAward = await Attempt(new { slug = "ornament", score = 80 });
 var ornamentHighScores = await Call(r => endpoints.PublicRead(r, "ornament-high-scores"));
 Check(ornamentAward["added"]!.GetValue<int>() == 30 && ornamentAward["score"]!.GetValue<int>() == 80 && ornamentHighScores[0]!["score"]!.GetValue<int>() == 80, "Ornament high score was not recorded.");
+var rooftopAward = await Attempt(new { slug = "rooftop", score = 1200 });
+var rooftopHighScores = await Call(r => endpoints.PublicRead(r, "rooftop-high-scores"));
+Check(rooftopAward["added"]!.GetValue<int>() == 24 && rooftopAward["score"]!.GetValue<int>() == 1200 && rooftopHighScores[0]!["score"]!.GetValue<int>() == 1200, "Rooftop high score was not recorded.");
 var launchAward = await Attempt(new { slug = "launch", score = 1500 });
 Check(launchAward["added"]!.GetValue<int>() == 6 && launchAward["points"]!.GetValue<int>() == 6 && launchAward["score"]!.GetValue<int>() == 1500, "Launch did not award 2 points per launch without a distance bonus.");
 var launchLower = await Attempt(new { slug = "launch", score = 300 });
@@ -114,7 +117,7 @@ var guestbook = await Call(r => endpoints.PublicRead(r, "guestbook"));
 Check(guestbook.AsArray().Count == 1 && guestbook[0]!["message"]!.GetValue<string>() == "Merry Christmas!", "Guestbook list did not return the signing in received order.");
 Check(await endpoints.GuestbookImage(Request(), guestbookEntry["id"]!.GetValue<string>()) is FileContentResult { ContentType: "image/jpeg" }, "Guestbook JPEG did not round-trip through Airtable.");
 var display = await Call(r => endpoints.PublicRead(r, "display"));
-Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]!.AsArray().Count == 2 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 155 && display["leaderboard"]![1]!["name"]!.GetValue<string>() == "Twin" && display["leaderboard"]![1]!["score"]!.GetValue<int>() == 20 && display["launchHighScores"]![0]!["distance"]!.GetValue<int>() == 1500 && display["cookieHighScores"]![0]!["score"]!.GetValue<int>() == 13 && display["ornamentHighScores"]![0]!["score"]!.GetValue<int>() == 80, "Approval did not update the scoreboard exactly once.");
+Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]!.AsArray().Count == 2 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 179 && display["leaderboard"]![1]!["name"]!.GetValue<string>() == "Twin" && display["leaderboard"]![1]!["score"]!.GetValue<int>() == 20 && display["launchHighScores"]![0]!["distance"]!.GetValue<int>() == 1500 && display["cookieHighScores"]![0]!["score"]!.GetValue<int>() == 13 && display["ornamentHighScores"]![0]!["score"]!.GetValue<int>() == 80 && display["rooftopHighScores"]![0]!["score"]!.GetValue<int>() == 1200, "Approval did not update the scoreboard exactly once.");
 Check(await endpoints.PhotoImage(Request(), id) is FileContentResult { ContentType: "image/jpeg" } image &&
     image.FileContents.SequenceEqual(Convert.FromBase64String(jpeg.Split(',')[1])), "Approved JPEG did not round-trip through Airtable.");
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "not confirmed" }, 400, "host-only");
