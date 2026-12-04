@@ -43,7 +43,7 @@ function groundAt(x: number) {
 
 function addSnow(x: number, radius: number) {
   const center = Math.floor(x / binSize)
-  const amount = Math.max(0.35, radius * 0.16)
+  const amount = Math.max(0.8, radius * 0.34)
   for (let offset = -3; offset <= 3; offset++) {
     const index = center + offset
     if (index < 0 || index >= ground.length) continue

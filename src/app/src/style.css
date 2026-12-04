@@ -38,7 +38,7 @@ img { display: block; max-width: 100%; }
 .brand svg { color: var(--accent); }
 .back-link { display: inline-flex; min-height: 44px; align-items: center; gap: .4rem; justify-self: start; padding: .35rem 0; border: 0; background: transparent; color: var(--accent); font-weight: 800; }
 .back-link:hover { color: #fff7df; text-decoration: underline; text-underline-offset: .25rem; }
-.page { position: relative; max-width: 56rem; margin: 0 auto; padding: clamp(1.25rem, 5vw, 3rem); display: grid; gap: 1.75rem; }
+.page { position: relative; max-width: 56rem; margin: 0 auto; padding: clamp(1.25rem, 5vw, 3rem) clamp(1.25rem, 5vw, 3rem) clamp(12rem, 34vh, 18rem); display: grid; gap: 1.75rem; }
 .card { min-width: 0; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 1.1rem; padding: clamp(1.25rem, 4vw, 2.5rem); box-shadow: var(--glass-shadow); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); }
 .hero { display: grid; gap: 1.75rem; justify-items: start; text-align: left; padding: clamp(1.75rem, 7vw, 4.5rem); border-top: 3px solid var(--accent); background: var(--glass-bg-strong); }
 .hero h1 { max-width: 14ch; }
@@ -167,6 +167,7 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 @media (max-width: 700px) { .board { grid-template-columns: 1fr; } }
 @media print {
   :root, body, .card { color: #000; background: #fff; border-color: #000; }
+  .page { padding-bottom: 0; }
   .party-header, .snow, .no-print { display: none; }
   .sign { break-inside: avoid; }
   .sign p { color: #000; }

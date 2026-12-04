@@ -1,1 +1,1 @@
-export const partyName = 'Stirtan Christmas Party 2026'
+export const partyName = 'Stirtan Christmas 2026'

@@ -40,6 +40,15 @@ onBeforeUnmount(() => { clearInterval(pollTimer) })
     </section>
     <section class="card join-qr"><h2>Join game</h2><Qr :url="joinUrl" label="Join game" /></section>
   </div>
+  <div class="marquee-banner" aria-label="Party highlights">
+    <span class="marquee-label">Party highlights</span>
+    <div class="marquee-window">
+      <div v-if="highlights.length" class="marquee-track">
+        <span v-for="(item, index) in [...highlights, ...highlights]" :key="index" class="marquee-item"><strong>{{ item.name }}</strong> {{ item.message }} <em>{{ item.points }} pts</em></span>
+      </div>
+      <p v-else class="marquee-empty">Waiting for the first score…</p>
+    </div>
+  </div>
   <section class="arcade-board">
     <header><h2>Olivia’s Cookie Crunch</h2><span>Top 10</span></header>
     <ol v-if="board?.cookieHighScores?.length" class="arcade-scores">
@@ -75,13 +84,4 @@ onBeforeUnmount(() => { clearInterval(pollTimer) })
     </ol>
     <p v-else class="arcade-empty">No scores yet. Be the first name on the board.</p>
   </section>
-  <div class="marquee-banner" aria-label="Party highlights">
-    <span class="marquee-label">Party highlights</span>
-    <div class="marquee-window">
-      <div v-if="highlights.length" class="marquee-track">
-        <span v-for="(item, index) in [...highlights, ...highlights]" :key="index" class="marquee-item"><strong>{{ item.name }}</strong> {{ item.message }} <em>{{ item.points }} pts</em></span>
-      </div>
-      <p v-else class="marquee-empty">Waiting for the first score…</p>
-    </div>
-  </div>
 </template>
