@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Qr from './Qr.vue'
-import { partyName } from './party'
+import { api, type Board } from './api'
 
 const router = useRouter()
 const joinUrl = `${location.origin}/`
@@ -10,6 +10,8 @@ const joinUrl = `${location.origin}/`
 type ShootingStar = { id: number; top: number; left: number; duration: number }
 type SleighPass = { id: number; top: number; duration: number; reverse: boolean }
 
+const board = ref<Board>()
+const highlights = computed(() => board.value?.events ?? [])
 const shootingStars = ref<ShootingStar[]>([])
 const sleighs = ref<SleighPass[]>([])
 const stars = Array.from({ length: 80 }, (_, index) => ({
@@ -23,8 +25,13 @@ const stars = Array.from({ length: 80 }, (_, index) => ({
 let nextId = 1
 let starTimer = 0
 let sleighTimer = 0
+let highlightTimer = 0
 let hadFullscreen = false
 let exiting = false
+
+async function loadHighlights() {
+  try { board.value = await api<Board>('display') } catch { /* Keep the last highlights on screen. */ }
+}
 
 function exitScreensaver() {
   if (exiting) return
@@ -74,6 +81,8 @@ onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   document.addEventListener('fullscreenchange', onFullscreenChange)
   void document.documentElement.requestFullscreen?.().catch(() => undefined)
+  void loadHighlights()
+  highlightTimer = window.setInterval(loadHighlights, 300000)
   scheduleStar(true)
   scheduleSleigh(true)
 })
@@ -83,6 +92,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', onFullscreenChange)
   window.clearTimeout(starTimer)
   window.clearTimeout(sleighTimer)
+  window.clearInterval(highlightTimer)
 })
 </script>
 
@@ -92,24 +102,20 @@ onBeforeUnmount(() => {
     <span v-for="star in stars" :key="star.id" class="screensaver-star" :style="`left:${star.left}%;top:${star.top}%;width:${star.size}px;height:${star.size}px;animation-delay:${star.delay}s`"></span>
     <span v-for="star in shootingStars" :key="star.id" class="shooting-star" :style="`top:${star.top}%;left:${star.left}%;animation-duration:${star.duration}s`"></span>
     <div v-for="sleigh in sleighs" :key="sleigh.id" class="sleigh-pass" :class="{ reverse: sleigh.reverse }" :style="`top:${sleigh.top}%;animation-duration:${sleigh.duration}s`">
-      <svg viewBox="0 0 300 96" role="img" aria-label="Santa's sleigh">
-        <g fill="none" stroke="#ffd681" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M238 58c14 4 24-2 30-14M244 66c12 6 24 4 34-6" />
-          <path d="M214 62l18-18 12 10-8 14z" fill="#ffd681" stroke="none" />
-          <path d="M150 70c26 10 58 10 84-2M158 82c24 6 52 6 74-2" />
-          <path d="M168 70l-8-22h34l10 18" fill="#ffd681" stroke="none" />
-          <circle cx="188" cy="38" r="10" fill="#ffd681" stroke="none" />
-          <path d="M178 34c4-10 16-12 22-4l-14 2z" fill="#ffd681" stroke="none" />
-          <path d="M96 66l22-8 8 10-18 8zM52 62l24-6 8 10-22 8z" fill="#ffd681" stroke="none" />
-          <path d="M104 74l-8 14M118 72l6 14M64 72l-8 14M78 70l6 14M226 66l10 12" />
-          <path d="M118 56l10-14M128 42l-4-10M128 42l10-6M74 52l10-14M84 38l-4-10M84 38l10-6" />
-        </g>
-      </svg>
+      <img src="/santa-sleigh.png" alt="">
     </div>
   </div>
   <div class="nav-lights screensaver-lights" aria-hidden="true"><span v-for="n in 36" :key="n" :style="`--i:${n}`"></span></div>
+  <div class="marquee-banner screensaver-ticker" aria-label="Party highlights">
+    <span class="marquee-label">Party highlights</span>
+    <div class="marquee-window">
+      <div v-if="highlights.length" class="marquee-track">
+        <span v-for="(item, index) in [...highlights, ...highlights]" :key="index" class="marquee-item"><strong>{{ item.name }}</strong> {{ item.message }} <em>{{ item.points }} pts</em></span>
+      </div>
+      <p v-else class="marquee-empty">Waiting for the first score…</p>
+    </div>
+  </div>
   <section class="screensaver-qr" aria-label="Join the party">
-    <p>{{ partyName }}</p>
     <Qr :url="joinUrl" label="Scan to join the party" />
     <strong>Scan to join</strong>
   </section>
