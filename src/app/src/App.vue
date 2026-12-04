@@ -5,18 +5,12 @@ import { player } from './api'
 import { partyName } from './party'
 
 const snowCanvas = ref<HTMLCanvasElement>()
-type Flake = { x: number; y: number; vx: number; vy: number; radius: number; speed: number; sway: number; phase: number; rotation: number; spin: number; opacity: number; shape: number }
+type Flake = { x: number; y: number; radius: number; speed: number; sway: number; phase: number; rotation: number; spin: number; opacity: number; shape: number }
 let flakes: Flake[] = []
 let ground: number[] = []
 let frame = 0
 let width = 0
 let height = 0
-let lastSnowTime = 0
-let tilt = 0
-let wind = 0
-let gust = 0
-let shakeCharge = 0
-let lastMotionMagnitude = 0
 const binSize = 8
 const maxPile = 92
 
@@ -25,8 +19,6 @@ function makeFlake(top = false): Flake {
   return {
     x: Math.random() * width,
     y: top ? -radius - Math.random() * height * 0.35 : Math.random() * height,
-    vx: 0,
-    vy: 22 + radius * 7,
     radius,
     speed: 22 + radius * 7 + Math.random() * 24,
     sway: 8 + Math.random() * 22,
@@ -52,83 +44,6 @@ function addSnow(x: number, radius: number) {
     const falloff = 1 - Math.abs(offset) / 4
     ground[index] = Math.min(maxPile, ground[index] + amount * falloff)
   }
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, value))
-}
-
-function flowGround(dt: number) {
-  if (ground.length < 2) return
-  const next = [...ground]
-  const direction = Math.sign(tilt)
-  const strength = Math.min(1, Math.abs(tilt))
-  for (let index = 0; index < ground.length; index++) {
-    if (direction !== 0 && strength > 0.08) {
-      const neighbor = index + direction
-      if (neighbor >= 0 && neighbor < ground.length) {
-        const transfer = Math.min(ground[index] * 0.08, (0.22 + Math.max(0, ground[index] - ground[neighbor]) * 0.05) * strength * dt * 8)
-        next[index] -= transfer
-        next[neighbor] += transfer
-      }
-    }
-    if (index < ground.length - 1) {
-      const difference = ground[index] - ground[index + 1]
-      if (Math.abs(difference) > 7) {
-        const settle = difference * 0.018 * dt * 60
-        next[index] -= settle
-        next[index + 1] += settle
-      }
-    }
-  }
-  ground = next.map(value => clamp(value, 0, maxPile))
-}
-
-function applyShake() {
-  if (shakeCharge <= 0) return
-  const melt = shakeCharge * 0.12
-  ground = ground.map(value => Math.max(0, value - melt * (0.75 + Math.random() * 0.5)))
-  shakeCharge *= 0.94
-  if (shakeCharge < 0.01) shakeCharge = 0
-}
-
-function kickSnow() {
-  for (let count = 0; count < 10 && flakes.length; count++) {
-    const flake = flakes[Math.floor(Math.random() * flakes.length)]
-    flake.vy = -40 - Math.random() * 80
-    flake.vx += (Math.random() - 0.5) * 170
-  }
-}
-
-function onOrientation(event: DeviceOrientationEvent) {
-  if (event.gamma === null) return
-  tilt = clamp(event.gamma / 50, -1, 1)
-}
-
-function onMotion(event: DeviceMotionEvent) {
-  const acceleration = event.acceleration
-  const withGravity = event.accelerationIncludingGravity
-  if (withGravity?.x !== null && withGravity?.x !== undefined) {
-    gust = clamp(withGravity.x * 5, -110, 110)
-    if (!event.acceleration) tilt = clamp(-withGravity.x / 9.8, -1, 1)
-  }
-  const x = acceleration?.x ?? 0
-  const y = acceleration?.y ?? 0
-  const z = acceleration?.z ?? 0
-  const magnitude = Math.hypot(x, y, z)
-  const jerk = Math.abs(magnitude - lastMotionMagnitude)
-  lastMotionMagnitude = magnitude
-  if (magnitude > 16 || jerk > 12) {
-    shakeCharge = Math.min(1, shakeCharge + 0.22)
-    kickSnow()
-  }
-}
-
-async function enableSnowMotion() {
-  const motion = DeviceMotionEvent as typeof DeviceMotionEvent & { requestPermission?: () => Promise<string> }
-  const orientation = DeviceOrientationEvent as typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> }
-  try { await motion.requestPermission?.() } catch { /* Motion permission is optional. */ }
-  try { await orientation.requestPermission?.() } catch { /* Orientation permission is optional. */ }
 }
 
 function drawFlake(context: CanvasRenderingContext2D, flake: Flake) {
@@ -220,20 +135,12 @@ function tickSnow(now: number) {
   const context = canvas?.getContext('2d')
   if (!canvas || !context) return
   context.clearRect(0, 0, width, height)
-  const dt = lastSnowTime ? Math.min(0.033, (now - lastSnowTime) / 1000) : 1 / 60
-  lastSnowTime = now
-  wind += ((tilt * 115 + gust) - wind) * Math.min(1, dt * 3.2)
-  gust *= Math.pow(0.92, dt * 60)
-  flowGround(dt)
-  applyShake()
   drawGround(context)
   const seconds = now / 1000
   for (const flake of flakes) {
-    flake.vy += (flake.speed - flake.vy) * Math.min(1, dt * 1.8)
-    flake.vx += ((wind + Math.sin(seconds * 1.4 + flake.phase) * flake.sway) - flake.vx) * Math.min(1, dt * 2.2)
-    flake.y += flake.vy * dt
-    flake.x += flake.vx * dt
-    flake.rotation += flake.spin * dt
+    flake.y += flake.speed / 60
+    flake.x += Math.sin(seconds * 1.4 + flake.phase) * flake.sway / 60
+    flake.rotation += flake.spin / 60
     if (flake.x < -12) flake.x = width + 12
     if (flake.x > width + 12) flake.x = -12
     const floor = height - groundAt(flake.x) - flake.radius * 0.35
@@ -259,18 +166,12 @@ onMounted(() => {
     }
     return
   }
-  window.addEventListener('devicemotion', onMotion)
-  window.addEventListener('deviceorientation', onOrientation)
-  window.addEventListener('pointerdown', enableSnowMotion, { once: true })
   frame = requestAnimationFrame(tickSnow)
 })
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   window.removeEventListener('resize', resizeSnow)
-  window.removeEventListener('devicemotion', onMotion)
-  window.removeEventListener('deviceorientation', onOrientation)
-  window.removeEventListener('pointerdown', enableSnowMotion)
 })
 </script>
 
