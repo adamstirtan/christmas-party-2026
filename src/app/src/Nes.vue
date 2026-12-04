@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Browser, Controller } from 'jsnes'
+import { Controller, NES } from 'jsnes'
 import { api, useAction, type Award, type NesHighScore } from './api'
 
 type Mode = 'no-rom' | 'ready' | 'armed' | 'playing' | 'done'
 
-const screen = ref<HTMLDivElement>()
+const canvas = ref<HTMLCanvasElement>()
 const mode = ref<Mode>('no-rom')
 const romName = ref('')
 const status = ref('Select a Super Mario Bros. ROM to set up this station.')
@@ -23,12 +23,26 @@ const { busy, error, run } = useAction()
 const canStart = computed(() => romName.value.length > 0 && mode.value !== 'armed' && mode.value !== 'playing')
 const verdict = computed(() => finalScore.value >= 10000 ? 'Coin-op royalty.' : finalScore.value >= 5000 ? 'That is a serious 1-1.' : finalScore.value > 0 ? 'Score banked. Run it back?' : 'No score banked yet.')
 
-let browser: Browser | undefined
-let pollTimer = 0
-let pulseTimer = 0
-let releaseTimer = 0
+const frameStep = 1000 / 60.098
+let nes: NES | undefined
+let romBytes: Uint8Array | undefined
+let context: CanvasRenderingContext2D | undefined
+let imageData: ImageData | undefined
+let latestFrame: Uint32Array | undefined
+let raf = 0
+let lastTime = 0
+let accumulator = 0
+let frameCount = 0
+let startPulseFrame = -1
+let startReleaseFrame = -1
 let maxLives = 0
 let saved = false
+let audio: AudioContext | undefined
+let gain: GainNode | undefined
+let nextAudioTime = 0
+let leftSamples: number[] = []
+let rightSamples: number[] = []
+let gamepadButtons = new Set<number>()
 
 function openDb() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -66,10 +80,110 @@ async function idbDelete() {
   })
 }
 
-function ensureBrowser() {
-  if (browser || !screen.value) return browser
-  browser = new Browser({ container: screen.value, onError: cause => { status.value = cause.message } })
-  return browser
+function ensureAudio() {
+  if (!audio) {
+    audio = new AudioContext()
+    gain = audio.createGain()
+    gain.gain.value = 0.45
+    gain.connect(audio.destination)
+    nextAudioTime = 0
+  }
+  if (audio.state === 'suspended') void audio.resume()
+  return audio
+}
+
+function flushAudio() {
+  if (!audio || !gain || leftSamples.length === 0) return
+  const length = leftSamples.length
+  const buffer = audio.createBuffer(2, length, audio.sampleRate)
+  buffer.copyToChannel(new Float32Array(leftSamples), 0)
+  buffer.copyToChannel(new Float32Array(rightSamples), 1)
+  leftSamples = []
+  rightSamples = []
+  const source = audio.createBufferSource()
+  source.buffer = buffer
+  source.connect(gain)
+  const earliest = audio.currentTime + 0.03
+  if (nextAudioTime < earliest || nextAudioTime > audio.currentTime + 0.3) nextAudioTime = earliest
+  source.start(nextAudioTime)
+  nextAudioTime += buffer.duration
+}
+
+function drawFrame() {
+  if (!context || !imageData || !latestFrame) return
+  const data = imageData.data
+  for (let i = 0; i < latestFrame.length; i++) {
+    const pixel = latestFrame[i]
+    const offset = i * 4
+    data[offset] = (pixel >> 16) & 0xff
+    data[offset + 1] = (pixel >> 8) & 0xff
+    data[offset + 2] = pixel & 0xff
+    data[offset + 3] = 0xff
+  }
+  context.putImageData(imageData, 0, 0)
+}
+
+function press(button: number) {
+  nes?.buttonDown(1, button as never)
+}
+
+function release(button: number) {
+  nes?.buttonUp(1, button as never)
+}
+
+function pollGamepad() {
+  if (!nes) return
+  const pad = navigator.getGamepads?.().find(Boolean)
+  const next = new Set<number>()
+  if (pad) {
+    const map: [number, number][] = [
+      [0, Controller.BUTTON_A], [1, Controller.BUTTON_B], [8, Controller.BUTTON_SELECT], [9, Controller.BUTTON_START],
+      [12, Controller.BUTTON_UP], [13, Controller.BUTTON_DOWN], [14, Controller.BUTTON_LEFT], [15, Controller.BUTTON_RIGHT],
+    ]
+    for (const [index, button] of map) if (pad.buttons[index]?.pressed) next.add(button)
+    if ((pad.axes[0] ?? 0) < -0.45) next.add(Controller.BUTTON_LEFT)
+    if ((pad.axes[0] ?? 0) > 0.45) next.add(Controller.BUTTON_RIGHT)
+    if ((pad.axes[1] ?? 0) < -0.45) next.add(Controller.BUTTON_UP)
+    if ((pad.axes[1] ?? 0) > 0.45) next.add(Controller.BUTTON_DOWN)
+  }
+  for (const button of next) if (!gamepadButtons.has(button)) press(button)
+  for (const button of gamepadButtons) if (!next.has(button)) release(button)
+  gamepadButtons = next
+}
+
+function loop(time: number) {
+  raf = requestAnimationFrame(loop)
+  if (!nes) return
+  if (!lastTime) lastTime = time
+  accumulator += Math.min(100, time - lastTime)
+  lastTime = time
+  let frames = 0
+  while (accumulator >= frameStep && frames < 3) {
+    pollGamepad()
+    if (frameCount === startPulseFrame) press(Controller.BUTTON_START)
+    if (frameCount === startReleaseFrame) release(Controller.BUTTON_START)
+    nes.frame()
+    flushAudio()
+    frameCount++
+    accumulator -= frameStep
+    frames++
+  }
+  if (accumulator >= frameStep) accumulator = 0
+  if (frames > 0) {
+    drawFrame()
+    readState()
+  }
+}
+
+function ensureNes() {
+  if (nes) return nes
+  const sampleRate = ensureAudio().sampleRate
+  nes = new NES({
+    sampleRate,
+    onFrame: frameBuffer => { latestFrame = frameBuffer },
+    onAudioSample: (left, right) => { leftSamples.push(left); rightSamples.push(right) },
+  })
+  return nes
 }
 
 function isNesRom(bytes: Uint8Array) {
@@ -79,9 +193,8 @@ function isNesRom(bytes: Uint8Array) {
 async function loadRomBytes(data: ArrayBuffer, name: string, save = true) {
   const bytes = new Uint8Array(data)
   if (!isNesRom(bytes)) throw new Error('That file does not look like a .nes ROM.')
-  const active = ensureBrowser()
-  if (!active) throw new Error('The emulator screen is not ready yet.')
-  ;(active as unknown as { loadROM(data: Uint8Array): void }).loadROM(bytes)
+  romBytes = bytes
+  ensureNes().loadROM(bytes)
   romName.value = name
   mode.value = 'ready'
   result.value = undefined
@@ -103,25 +216,18 @@ async function onFileChange(event: Event) {
 async function forgetRom() {
   await run(async () => {
     await idbDelete()
-    browser?.destroy()
-    browser = undefined
-    if (screen.value) screen.value.innerHTML = ''
+    romBytes = undefined
+    nes = undefined
     romName.value = ''
     mode.value = 'no-rom'
     status.value = 'ROM removed from this device.'
+    context?.clearRect(0, 0, 256, 240)
   })
 }
 
-function press(button: number) {
-  browser?.nes.buttonDown(1, button as never)
-}
-
-function release(button: number) {
-  browser?.nes.buttonUp(1, button as never)
-}
-
 function startChallenge() {
-  if (!browser || !romName.value) return
+  if (!nes || !romBytes) return
+  ensureAudio()
   result.value = undefined
   finalScore.value = 0
   currentScore.value = 0
@@ -130,14 +236,9 @@ function startChallenge() {
   saved = false
   mode.value = 'armed'
   status.value = 'Starting World 1-1...'
-  browser.nes.reset()
-  browser.start()
-  window.clearTimeout(pulseTimer)
-  window.clearTimeout(releaseTimer)
-  pulseTimer = window.setTimeout(() => {
-    press(Controller.BUTTON_START)
-    releaseTimer = window.setTimeout(() => release(Controller.BUTTON_START), 160)
-  }, 700)
+  nes.loadROM(romBytes)
+  startPulseFrame = frameCount + 55
+  startReleaseFrame = frameCount + 65
 }
 
 function saveScore(score: number) {
@@ -153,7 +254,6 @@ function endRun(reason: string) {
   finalScore.value = currentScore.value
   endReason.value = reason
   mode.value = 'done'
-  browser?.stop()
   if (!scoreValid.value) {
     status.value = 'The score could not be read from this ROM, so nothing was saved.'
     return
@@ -163,8 +263,8 @@ function endRun(reason: string) {
 }
 
 function readState() {
-  if (!browser) return
-  const mem = (browser.nes as unknown as { cpu?: { mem?: Uint8Array } }).cpu?.mem
+  if (!nes) return
+  const mem = (nes as unknown as { cpu?: { mem?: Uint8Array } }).cpu?.mem
   if (!mem) return
   const digits = [0x07dd, 0x07de, 0x07df, 0x07e0, 0x07e1, 0x07e2].map(address => mem[address])
   scoreValid.value = digits.every(digit => digit <= 9)
@@ -176,7 +276,7 @@ function readState() {
   const timerDigits = [0x07f8, 0x07f9, 0x07fa].map(address => mem[address])
   timer.value = timerDigits.every(digit => digit <= 9) ? timerDigits.reduce((total, digit) => total * 10 + digit, 0) : 0
 
-  if (mode.value === 'armed' && world === 1 && level === 1 && timer.value > 0) {
+  if (mode.value === 'armed' && mem[0x0770] === 1 && world === 1 && level === 1 && timer.value > 0) {
     maxLives = lives.value
     mode.value = 'playing'
     status.value = 'Run live. Finish 1-1 or lose a life to bank the score.'
@@ -189,13 +289,45 @@ function readState() {
   else if (mem[0x0759] !== 0) endRun('Time up')
 }
 
+function keyButton(event: KeyboardEvent) {
+  return {
+    ArrowUp: Controller.BUTTON_UP,
+    ArrowDown: Controller.BUTTON_DOWN,
+    ArrowLeft: Controller.BUTTON_LEFT,
+    ArrowRight: Controller.BUTTON_RIGHT,
+    KeyX: Controller.BUTTON_A,
+    KeyZ: Controller.BUTTON_B,
+    Enter: Controller.BUTTON_START,
+    ShiftRight: Controller.BUTTON_SELECT,
+    ControlRight: Controller.BUTTON_SELECT,
+  }[event.code]
+}
+
+function onKeyDown(event: KeyboardEvent) {
+  const button = keyButton(event)
+  if (button === undefined) return
+  event.preventDefault()
+  ensureAudio()
+  press(button)
+}
+
+function onKeyUp(event: KeyboardEvent) {
+  const button = keyButton(event)
+  if (button === undefined) return
+  event.preventDefault()
+  release(button)
+}
+
 async function loadHighScores() {
   try { highScores.value = await api<NesHighScore[]>('nes-high-scores') } catch { highScores.value = [] }
 }
 
 onMounted(() => {
-  ensureBrowser()
-  pollTimer = window.setInterval(readState, 100)
+  context = canvas.value?.getContext('2d') ?? undefined
+  if (context) imageData = context.createImageData(256, 240)
+  raf = requestAnimationFrame(loop)
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('keyup', onKeyUp)
   void loadHighScores()
   void (async () => {
     try {
@@ -206,10 +338,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  window.clearInterval(pollTimer)
-  window.clearTimeout(pulseTimer)
-  window.clearTimeout(releaseTimer)
-  browser?.destroy()
+  cancelAnimationFrame(raf)
+  window.removeEventListener('keydown', onKeyDown)
+  window.removeEventListener('keyup', onKeyUp)
+  void audio?.close()
 })
 </script>
 
@@ -226,7 +358,7 @@ onBeforeUnmount(() => {
     <p v-if="romName" class="nes-rom">Loaded: <strong>{{ romName }}</strong> <button class="secondary" type="button" :disabled="busy" @click="forgetRom">Forget ROM</button></p>
 
     <div class="nes-wrap">
-      <div ref="screen" class="nes-screen" role="img" aria-label="NES emulator screen"></div>
+      <canvas ref="canvas" class="nes-screen" width="256" height="240" role="img" aria-label="NES emulator screen"></canvas>
       <div v-if="mode === 'done'" class="rooftop-modal" role="dialog" aria-modal="true" aria-labelledby="nes-result-title">
         <div class="rooftop-modal-panel stack">
           <h2 id="nes-result-title">{{ endReason }}</h2>
