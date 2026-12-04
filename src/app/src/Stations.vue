@@ -9,6 +9,16 @@ const stations = ref<Station[]>([])
 const result = ref<Award>()
 const { busy, error, run } = useAction()
 const station = computed(() => stations.value.find(item => item.slug === route.params.slug && item.active))
+const visibleStations = computed(() => {
+  let hiddenShown = false
+  return stations.value.filter(item => {
+    if (!item.active) return false
+    if (item.type !== 'hidden') return true
+    if (hiddenShown) return false
+    hiddenShown = true
+    return true
+  })
+})
 const games = ['cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'nes']
 const icons = { cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2 }
 const descriptions: Record<string, string> = {
@@ -48,9 +58,9 @@ void load()
       <h1>Party games</h1>
     </div>
     <p v-if="busy">Loading games…</p>
-    <p v-else-if="!error && !stations.some(item => item.active)">No games are open yet.</p>
+    <p v-else-if="!error && !visibleStations.length">No games are open yet.</p>
     <div class="cards game-cards">
-      <RouterLink v-for="item in stations.filter(s => s.active)" :key="item.slug" :class="['card', 'station', `station--${item.type}`]" :to="games.includes(item.type) ? `/${item.type}` : `/station/${encodeURIComponent(item.slug)}`">
+      <RouterLink v-for="item in visibleStations" :key="item.slug" :class="['card', 'station', `station--${item.type}`]" :to="games.includes(item.type) ? `/${item.type}` : `/station/${encodeURIComponent(item.slug)}`">
         <component :is="icons[item.type as keyof typeof icons] || Sparkles" class="game-watermark" aria-hidden="true" :size="128" :stroke-width="1.5" />
         <span class="game-topline"><component :is="icons[item.type as keyof typeof icons] || Sparkles" class="game-icon" aria-hidden="true" :size="34" :stroke-width="2" /><span class="game-kicker">{{ kickers[item.type] || 'Party game' }}</span><span class="game-points">{{ item.points }} pts</span></span>
         <strong class="game-title">{{ item.name }}</strong>
