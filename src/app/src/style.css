@@ -36,6 +36,19 @@ img { display: block; max-width: 100%; }
 .nav nav .router-link-active, .nav nav .nav-current { background: var(--accent); color: #10291f; box-shadow: 0 4px 14px rgb(0 0 0 / .18); }
 .brand { display: inline-flex; min-height: 44px; align-items: center; gap: .5rem; font-family: Georgia, serif; font-size: 1.18rem; font-weight: bold; color: var(--gold); }
 .brand svg { color: var(--accent); }
+.nav-lights { position: absolute; left: 0; right: 0; bottom: -15px; height: 18px; display: flex; justify-content: space-between; padding: 0 .4rem; pointer-events: none; z-index: 6; }
+.nav-lights::before { content: ""; position: absolute; left: 0; right: 0; top: 1px; height: 2px; background: rgba(255, 247, 223, .38); box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.nav-lights span { position: relative; width: 8px; height: 12px; margin-top: 2px; border-radius: 50% 50% 60% 60%; background: #ffd681; box-shadow: 0 0 10px 2px rgba(255, 214, 129, .75); animation: nav-twinkle 1.6s ease-in-out infinite; animation-delay: calc(var(--i) * .13s); }
+.nav-lights span::before { content: ""; position: absolute; left: 50%; top: -3px; width: 3px; height: 4px; transform: translateX(-50%); border-radius: 1px; background: rgba(255, 247, 223, .65); }
+.nav-lights span:nth-child(5n+1) { background: #ff6b6b; box-shadow: 0 0 10px 2px rgba(255, 107, 107, .75); }
+.nav-lights span:nth-child(5n+2) { background: #ffd681; box-shadow: 0 0 10px 2px rgba(255, 214, 129, .75); }
+.nav-lights span:nth-child(5n+3) { background: #8ef0c1; box-shadow: 0 0 10px 2px rgba(142, 240, 193, .75); }
+.nav-lights span:nth-child(5n+4) { background: #7cc7ff; box-shadow: 0 0 10px 2px rgba(124, 199, 255, .75); }
+.nav-lights span:nth-child(5n) { background: #ff8fab; box-shadow: 0 0 10px 2px rgba(255, 143, 171, .75); }
+.nav-lights span:nth-child(3n) { margin-top: 5px; }
+.nav-lights span:nth-child(4n) { margin-top: 1px; }
+@keyframes nav-twinkle { 0%, 100% { opacity: .45; transform: scale(.88); } 50% { opacity: 1; transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .nav-lights span { animation: none; opacity: .9; } }
 .back-link { display: inline-flex; min-height: 44px; align-items: center; gap: .4rem; justify-self: start; padding: .35rem 0; border: 0; background: transparent; color: var(--accent); font-weight: 800; }
 .back-link:hover { color: #fff7df; text-decoration: underline; text-underline-offset: .25rem; }
 .page { position: relative; max-width: 56rem; margin: 0 auto; padding: clamp(1.25rem, 5vw, 3rem) clamp(1.25rem, 5vw, 3rem) clamp(12rem, 34vh, 18rem); display: grid; gap: 1.75rem; }

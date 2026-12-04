@@ -272,6 +272,7 @@ onBeforeUnmount(() => {
         <RouterLink to="/guestbook">Guestbook</RouterLink>
       </nav>
     </div>
+    <div class="nav-lights" aria-hidden="true"><span v-for="n in 28" :key="n" :style="`--i:${n}`"></span></div>
   </header>
   <main class="page">
     <RouterLink v-if="$route.meta.player || $route.path.startsWith('/station/')" class="back-link" to="/stations"><ArrowLeft aria-hidden="true" :size="18" :stroke-width="2" /> All games</RouterLink>
