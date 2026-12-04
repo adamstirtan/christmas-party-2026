@@ -392,13 +392,15 @@ onBeforeUnmount(stop)
       <ol v-if="shots.length" class="launch-shots">
         <li v-for="(shot, index) in shots" :key="index">Shot {{ index + 1 }}: {{ shot }}m · +2 points</li>
       </ol>
-      <div v-if="highScores.length" class="launch-high-scores">
-        <h3>Launch high scores</h3>
-        <ol>
-          <li v-for="score in highScores" :key="`${score.name}-${score.distance}`">{{ score.name }} · {{ score.distance }}m · {{ score.points }} points</li>
-        </ol>
-      </div>
     </div>
+
+    <section class="launch-high-scores" aria-label="Launch high scores">
+      <h2>Launch high scores</h2>
+      <p v-if="!highScores.length">No launch high scores yet.</p>
+      <ol v-else>
+        <li v-for="score in highScores" :key="`${score.name}-${score.distance}`">{{ score.name }} · {{ score.distance }}m · {{ score.points }} points</li>
+      </ol>
+    </section>
 
     <p v-if="error" role="alert" class="error">{{ error }}</p>
     <div class="actions">

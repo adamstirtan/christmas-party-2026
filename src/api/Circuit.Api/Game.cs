@@ -344,7 +344,8 @@ public sealed class Game(Airtable db, IConfiguration settings)
             .OrderBy(p => p.sort)
             .Select(p => new { p.name, p.completed, p.total })
             .ToArray();
-        return new { leaderboard, events, photos, progress };
+        var launchHighScores = await LaunchHighScores(ct);
+        return new { leaderboard, events, photos, progress, launchHighScores };
     }
 
     public async Task<object> Reset(JsonObject body, CancellationToken ct)

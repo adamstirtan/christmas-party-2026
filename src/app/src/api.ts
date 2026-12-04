@@ -5,10 +5,12 @@ export interface Station { slug: string; name: string; type: string; points: num
 export interface Award { score: number; points: number; added: number; unchanged: boolean }
 export interface Photo { id: string; name: string; image: string }
 export interface GuestbookEntry { id: string; name: string; message: string; image: string; createdAt: string }
+export interface LaunchHighScore { name: string; distance: number; points: number }
 export interface Board {
   leaderboard: { name: string; score: number; completed: number }[]
   events: { name: string; message: string; points: number; at: string }[]
   photos: Photo[]
+  launchHighScores: LaunchHighScore[]
 }
 
 const stored = localStorage.getItem('circuit-player')

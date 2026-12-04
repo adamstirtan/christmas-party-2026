@@ -53,5 +53,14 @@ onBeforeUnmount(() => { clearInterval(pollTimer); clearInterval(rotation) })
     </section>
     <section class="card join-qr"><h2>Scan to join</h2><Qr :url="joinUrl" :label="`Scan to join ${partyName}`" /></section>
   </div>
+  <section class="card standings launch-board">
+    <h2>Adam’s Present Launch high scores</h2>
+    <ol v-if="board?.launchHighScores?.length">
+      <li v-for="(score, index) in board.launchHighScores.slice(0, 5)" :key="`${score.name}-${score.distance}`">
+        <span>{{ index + 1 }}.</span><strong>{{ score.name }}</strong><span>{{ score.distance }}m</span>
+      </li>
+    </ol>
+    <p v-else>No launch high scores yet.</p>
+  </section>
   <p class="ticker"><strong>Party highlights</strong> <span v-if="activity">{{ activity.name }} {{ activity.message }} · {{ activity.points }} pts</span><span v-else>Waiting for the first score…</span></p>
 </template>
