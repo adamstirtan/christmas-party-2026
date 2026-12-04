@@ -4,6 +4,7 @@ export interface Player { name: string; playerKey: string }
 export interface Station { slug: string; name: string; type: string; points: number; active: boolean }
 export interface Award { score: number; points: number; added: number; unchanged: boolean }
 export interface Photo { id: string; name: string; image: string }
+export interface GuestbookEntry { id: string; name: string; message: string; image: string; createdAt: string }
 export interface Board {
   leaderboard: { name: string; score: number; completed: number }[]
   events: { name: string; message: string; points: number; at: string }[]

@@ -151,3 +151,8 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 
 .launch-shots, .launch-high-scores ol { margin: .4rem 0 0; padding-left: 1.4rem; }
 .launch-high-scores h3 { margin: .8rem 0 .3rem; }
+
+.guestbook-list { margin-top: 1rem; }
+.guestbook-entry { display: grid; gap: .55rem; }
+.guestbook-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.guestbook-meta { color: var(--muted); }

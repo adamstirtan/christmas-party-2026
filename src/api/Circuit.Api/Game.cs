@@ -222,6 +222,45 @@ public sealed class Game(Airtable db, IConfiguration settings)
         }
     }
 
+    static object GuestbookInfo(Row entry) => new
+    {
+        id = entry.Id,
+        name = entry.Text("Name"),
+        message = entry.Text("Message"),
+        image = string.IsNullOrWhiteSpace(entry.Text("ImageUrl")) ? "" : $"/api/guestbook/{entry.Id}/image",
+        createdAt = entry.Text("CreatedAt"),
+    };
+
+    public async Task<object> Guestbook(CancellationToken ct) => (await db.List("Guestbook", ct))
+        .Where(entry => !string.IsNullOrWhiteSpace(entry.Text("Name")) && !string.IsNullOrWhiteSpace(entry.Text("Message")))
+        .OrderBy(entry => entry.Text("CreatedAt"), StringComparer.Ordinal)
+        .Select(GuestbookInfo)
+        .ToArray();
+
+    public async Task<object> SignGuestbook(JsonObject body, CancellationToken ct)
+    {
+        var name = Text(body, "name", 40).Trim();
+        var message = Text(body, "message", 500).Trim();
+        if (name.Length == 0 || name.Any(char.IsControl)) throw new ApiError(400, "Enter a name of 1–40 characters.");
+        if (message.Length == 0 || message.Any(c => char.IsControl(c) && c is not ('\n' or '\r' or '\t'))) throw new ApiError(400, "Enter a message of 1–500 characters.");
+        var image = body["image"] is JsonValue value && value.TryGetValue<string>(out var data) ? data : "";
+        if (image.Length > 100_000) throw new ApiError(400, "Invalid image.");
+        if (image.Length > 0) DecodeJpeg(image);
+        var created = await db.Create("Guestbook", new { Name = name, Message = message, ImageUrl = image, CreatedAt = Timestamp }, ct);
+        return GuestbookInfo(created);
+    }
+
+    public async Task<byte[]> GuestbookImage(string id, CancellationToken ct)
+    {
+        var entry = (await db.List("Guestbook", ct)).FirstOrDefault(row => row.Id == id)
+            ?? throw new ApiError(404, "Guestbook photo not found.");
+        try { return DecodeJpeg(entry.Text("ImageUrl")); }
+        catch (ApiError ex) when (ex.Status == 400)
+        {
+            throw new ApiError(502, "This guestbook entry does not contain a valid JPEG in Airtable.");
+        }
+    }
+
     public async Task<object> Moderate(string id, bool approve, CancellationToken ct)
     {
         var photo = await FindPhoto(id, ct);
@@ -311,8 +350,8 @@ public sealed class Game(Airtable db, IConfiguration settings)
     public async Task<object> Reset(JsonObject body, CancellationToken ct)
     {
         if (Text(body, "confirm", 20) != "RESET") throw new ApiError(400, "Type RESET to clear party data.");
-        db.Invalidate("Photos", "Attempts", "Events", "Players");
-        foreach (var table in new[] { "Photos", "Attempts", "Events", "Players" }) await db.Clear(table, ct);
+        db.Invalidate("Photos", "Attempts", "Events", "Players", "Guestbook");
+        foreach (var table in new[] { "Photos", "Attempts", "Events", "Players", "Guestbook" }) await db.Clear(table, ct);
         return new { reset = true };
     }
 }

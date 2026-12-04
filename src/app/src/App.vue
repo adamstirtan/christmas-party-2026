@@ -20,6 +20,7 @@ const snow = Array.from({ length: 18 }, (_, index) => ({
       <nav aria-label="Party navigation">
         <RouterLink to="/stations" :class="{ 'nav-current': $route.meta.player || $route.path.startsWith('/station/') }">Games</RouterLink>
         <RouterLink to="/display">Scoreboard</RouterLink>
+        <RouterLink to="/guestbook">Guestbook</RouterLink>
       </nav>
     </div>
   </header>

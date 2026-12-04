@@ -1,6 +1,6 @@
 # Stirtan Christmas Party 2026
 
-A mobile-first Christmas party game app with seven challenges, a live projector scoreboard, and a host dashboard. Guests join with just a name and can choose games in any order or scan a QR sign. The browser remembers their player key; use the same browser when scanning each code.
+A mobile-first Christmas party game app with seven challenges, a live projector scoreboard, a guestbook, and a host dashboard. Guests join with just a name and can choose games in any order or scan a QR sign. The browser remembers their player key; use the same browser when scanning each code.
 
 ## Set up Airtable
 
@@ -15,6 +15,7 @@ Create these tables in a dedicated party base. Field names are case-sensitive. *
 | Questions | `Question`, `Category` (text); `ChoicesJson` (long text); `CorrectIndex` (number, zero-based); `Active` (checkbox) |
 | Events | `PlayerKey`, `PlayerName`, `Type`, `Message` (text); `Points` (number); `CreatedAt` (date) |
 | Settings (reserved) | `Key` (text); `Value` (long text) |
+| Guestbook | `Name` (text); `Message`, `ImageUrl` (long text); `CreatedAt` (date) |
 
 Import the sample CSVs in [`data/`](./data/) into **existing** Stations and Questions tables, or add the rows by hand. Mark all desired rows `Active`, preserve the provided slugs/types, and set a unique hidden token in each hidden station's `ConfigJson`: `{"token":"your-random-value-at-least-16-characters"}`. Leave other station config fields blank. Enter nonnegative point values and at least five active trivia questions with four choices each. Do not put hidden tokens in public QR codes or commit them. Avoid editing score tables while the game is running.
 
@@ -29,9 +30,9 @@ For local use, copy [`local.settings.example.json`](./src/api/Circuit.Api/local.
 | `AIRTABLE_API_KEY`, `AIRTABLE_BASE_ID` | Airtable token and base ID |
 | `ADMIN_PIN` | A long random host passcode (up to 128 characters); not a shared guest PIN |
 | `TRIVIA_SIGNING_KEY` | An independent random secret of at least 32 characters |
-| `AIRTABLE_PLAYERS_TABLE`, `AIRTABLE_STATIONS_TABLE`, `AIRTABLE_ATTEMPTS_TABLE`, `AIRTABLE_PHOTOS_TABLE`, `AIRTABLE_QUESTIONS_TABLE`, `AIRTABLE_EVENTS_TABLE` | Optional table-name/ID overrides; defaults are the names above |
+| `AIRTABLE_PLAYERS_TABLE`, `AIRTABLE_STATIONS_TABLE`, `AIRTABLE_ATTEMPTS_TABLE`, `AIRTABLE_PHOTOS_TABLE`, `AIRTABLE_QUESTIONS_TABLE`, `AIRTABLE_EVENTS_TABLE`, `AIRTABLE_GUESTBOOK_TABLE` | Optional table-name/ID overrides; defaults are the names above |
 
-The app stores compressed JPEG data URLs directly in Airtable’s `Photos.ImageUrl` long-text field (up to 100,000 characters). There is no separate photo storage service. The API serves approved images through the app; pending images require the admin passcode. Approval makes the photo and guest name visible to anyone with the site address. Use photos with consent and reset or delete party data afterward.
+The app stores compressed JPEG data URLs directly in Airtable’s `Photos.ImageUrl` and `Guestbook.ImageUrl` long-text fields (up to 100,000 characters). There is no separate photo storage service. The API serves approved images through the app; pending images require the admin passcode. Approval makes the photo and guest name visible to anyone with the site address. Use photos with consent and reset or delete party data afterward.
 
 If an earlier deployment stored photos in Azure Blob Storage, those files are not migrated or deleted automatically. Save any files you want to keep before removing the old storage resources. Old Airtable rows containing blob URLs will no longer display.
 
@@ -56,6 +57,6 @@ Create an Azure Static Web App with a managed API and configure the settings abo
 
 1. Open `/print-qr`, unlock the hidden codes with the passcode, print the signs, and conceal the hidden signs.
 2. Open `/display` on the projector.
-3. Open `/admin` to approve photos, open or close stations, adjust scores, or clear party records. Reset preserves the station and question setup but removes guest sessions, attempts, adjustments, and photos. Confirm the base belongs to this party first.
+3. Open `/admin` to approve photos, open or close stations, adjust scores, or clear party records. Reset preserves the station and question setup but removes guest sessions, attempts, adjustments, photos, and guestbook signings. Confirm the base belongs to this party first.
 
 Run `npm --prefix src/app run build`, `dotnet build src/api/Circuit.Api`, and `dotnet run --project tests/Circuit.Checks` from the repository root to validate changes. The checks use an in-memory Airtable test double, not a live base.

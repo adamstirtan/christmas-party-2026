@@ -14,21 +14,23 @@ public sealed class Endpoints(Game game, ILogger<Endpoints> log)
         Run(request, async ct => await game.Join(await Body(request, ct), ct));
 
     [Function("PublicRead")]
-    public Task<IActionResult> PublicRead([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "{resource:regex(^(stations|leaderboard|display|questions|launch-high-scores)$)}")] HttpRequest request, string resource) =>
+    public Task<IActionResult> PublicRead([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "{resource:regex(^(stations|leaderboard|display|questions|launch-high-scores|guestbook)$)}")] HttpRequest request, string resource) =>
         Run(request, ct => resource switch
         {
             "stations" => game.Stations(ct),
             "leaderboard" => game.Leaderboard(ct),
             "display" => game.Display(ct),
             "launch-high-scores" => game.LaunchHighScores(ct),
+            "guestbook" => game.Guestbook(ct),
             _ => game.Questions(Player(request), ct),
         });
 
     [Function("Submissions")]
-    public Task<IActionResult> Submissions([HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "{resource:regex(^(attempts|photos)$)}")] HttpRequest request, string resource) =>
+    public Task<IActionResult> Submissions([HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "{resource:regex(^(attempts|photos|guestbook)$)}")] HttpRequest request, string resource) =>
         Run(request, async ct =>
         {
             var body = await Body(request, ct);
+            if (resource == "guestbook") return await game.SignGuestbook(body, ct);
             var key = Player(request);
             return resource == "attempts" ? await game.Attempt(key, body, ct) : await game.Photo(key, body, ct);
         });
@@ -36,6 +38,10 @@ public sealed class Endpoints(Game game, ILogger<Endpoints> log)
     [Function("TriviaSubmit")]
     public Task<IActionResult> Trivia([HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "trivia/submit")] HttpRequest request) =>
         Run(request, async ct => await game.Trivia(Player(request), await Body(request, ct), ct));
+
+    [Function("GuestbookImage")]
+    public Task<IActionResult> GuestbookImage([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "guestbook/{id}/image")] HttpRequest request, string id) =>
+        Run(request, async ct => new FileContentResult(await game.GuestbookImage(id, ct), "image/jpeg"));
 
     [Function("PhotoImage")]
     public Task<IActionResult> PhotoImage([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "photos/{id}/image")] HttpRequest request, string id) =>

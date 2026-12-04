@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 var fake = new FakeAirtable();
 fake.Seed("Players", new { });
 fake.Seed("Attempts", new { });
+fake.Seed("Guestbook", new { });
 foreach (var (slug, points) in new[] { ("hidden-1", 25), ("hidden-2", 10), ("cookie", 30), ("eggnog", 30), ("ornament", 30), ("launch", 30), ("trivia", 25), ("selfie", 20) })
     fake.Seed("Stations", new { Slug = slug, Name = slug, Type = slug.StartsWith("hidden") ? "hidden" : slug, Points = points, Active = true, ConfigJson = slug == "hidden-2" ? "{\"token\":\"second-hidden-qr-code\"}" : "{\"token\":\"secret-hidden-qr-code\"}" });
 for (var i = 0; i < 6; i++)
@@ -100,6 +101,11 @@ var before = await Call(r => endpoints.PublicRead(r, "display"));
 Check(before["photos"]!.AsArray().Count == 0, "Pending photo appeared in public display.");
 await Call(r => endpoints.Moderate(r, id, "approve"), pin: "host-only");
 await Call(r => endpoints.Moderate(r, id, "approve"), pin: "host-only");
+var guestbookEntry = await Call(r => endpoints.Submissions(r, "guestbook"), new { name = " Guest ", message = "Merry Christmas!", image = jpeg });
+Check(guestbookEntry["name"]!.GetValue<string>() == "Guest" && guestbookEntry["image"]!.GetValue<string>().Contains("/image"), "Guestbook signing did not save the optional photo.");
+var guestbook = await Call(r => endpoints.PublicRead(r, "guestbook"));
+Check(guestbook.AsArray().Count == 1 && guestbook[0]!["message"]!.GetValue<string>() == "Merry Christmas!", "Guestbook list did not return the signing in received order.");
+Check(await endpoints.GuestbookImage(Request(), guestbookEntry["id"]!.GetValue<string>()) is FileContentResult { ContentType: "image/jpeg" }, "Guestbook JPEG did not round-trip through Airtable.");
 var display = await Call(r => endpoints.PublicRead(r, "display"));
 Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 184, "Approval did not update the scoreboard exactly once.");
 Check(await endpoints.PhotoImage(Request(), id) is FileContentResult { ContentType: "image/jpeg" } image &&
@@ -107,6 +113,7 @@ Check(await endpoints.PhotoImage(Request(), id) is FileContentResult { ContentTy
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "not confirmed" }, 400, "host-only");
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "RESET" }, pin: "host-only");
 Check((await Call(r => endpoints.PublicRead(r, "leaderboard"))).AsArray().Count == 0, "Reset did not clear rankings.");
+Check((await Call(r => endpoints.PublicRead(r, "guestbook"))).AsArray().Count == 0, "Reset did not clear guestbook signings.");
 Console.WriteLine("Circuit API checks passed.");
 
 sealed class FakeAirtable : HttpMessageHandler, IHttpClientFactory
