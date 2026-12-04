@@ -224,7 +224,6 @@ onBeforeUnmount(() => {
           <path d="M0 52 C150 92 260 18 410 58 S650 92 800 42" fill="none" stroke="#ffd681" stroke-width="3" opacity=".55" />
         </g>
         <rect x="310" y="92" width="180" height="190" rx="18" fill="#ffd681" opacity=".12" stroke="#ffd681" stroke-width="4" stroke-dasharray="10 8" />
-        <text x="400" y="82" text-anchor="middle" fill="#ffd681" font-size="22" font-weight="800">CENTRE STOP</text>
         <rect x="0" y="252" width="800" height="58" fill="#263238" />
         <line x1="0" y1="281" x2="800" y2="281" stroke="#90a4ae" stroke-width="8" stroke-dasharray="34 24" class="belt-line" :class="{ moving: sliding }" />
         <rect x="0" y="310" width="800" height="50" fill="#10291f" />
