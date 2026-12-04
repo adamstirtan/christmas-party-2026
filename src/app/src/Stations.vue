@@ -36,15 +36,13 @@ void load()
     <div class="games-intro">
       <p class="eyebrow">{{ player ? `Playing as ${player.name}` : 'Pick a game to get started' }}</p>
       <h1>Party games</h1>
-      <p>Play in any order. Each game adds points to the party scoreboard.</p>
     </div>
     <p v-if="busy">Loading games…</p>
     <p v-else-if="!error && !stations.some(item => item.active)">No games are open yet.</p>
     <div class="cards game-cards">
       <RouterLink v-for="item in stations.filter(s => s.active)" :key="item.slug" class="card station" :to="games.includes(item.type) ? `/${item.type}` : `/station/${encodeURIComponent(item.slug)}`">
-        <span class="game-icon" aria-hidden="true">{{ icons[item.type] || '✦' }}</span>
-        <span class="game-copy"><strong>{{ item.name }}</strong><span>{{ descriptions[item.type] }}</span><small>Up to {{ item.points }} pts</small></span>
-        <span class="game-arrow" aria-hidden="true">›</span>
+        <span class="game-head"><span class="game-icon" aria-hidden="true">{{ icons[item.type] || '✦' }}</span><strong>{{ item.name }}</strong><span class="game-arrow" aria-hidden="true">›</span></span>
+        <span class="game-copy"><span>{{ descriptions[item.type] }}</span><small>Up to {{ item.points }} pts</small></span>
       </RouterLink>
     </div>
   </template>
