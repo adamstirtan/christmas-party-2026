@@ -141,6 +141,7 @@ function makePlayer() {
 
 function makeObstacle(type: ObstacleType, laneIndex: number, z: number): Obstacle {
   const group = new THREE.Group()
+  group.userData.runObject = true
   group.position.set(lanes[laneIndex], 0, z)
   if (type === 'chimney') {
     group.add(box(1.25, 1.9, 1.25, 0x9c3d2e, 0, 0.95, 0))
@@ -166,6 +167,7 @@ function makeObstacle(type: ObstacleType, laneIndex: number, z: number): Obstacl
 
 function makePickup(type: Pickup['type'], laneIndex: number, z: number): Pickup {
   const group = new THREE.Group()
+  group.userData.runObject = true
   group.position.set(lanes[laneIndex], type === 'present' ? 0.55 : 0.75, z)
   if (type === 'present') {
     group.add(box(0.62, 0.5, 0.62, 0xd62828))
@@ -206,6 +208,11 @@ function spawnPattern() {
 function clearRunObjects() {
   for (const obstacle of obstacles) scene?.remove(obstacle.group)
   for (const pickup of pickups) scene?.remove(pickup.group)
+  if (scene) {
+    for (const child of [...scene.children]) {
+      if (child.userData.runObject) scene.remove(child)
+    }
+  }
   obstacles = []
   pickups = []
 }
@@ -308,6 +315,7 @@ function update(dt: number, now: number) {
             scene?.remove(obstacle.group)
             return false
           }
+          scene?.remove(obstacle.group)
           crash()
           return false
         }
@@ -411,7 +419,23 @@ onBeforeUnmount(() => {
     <h1>Santa’s Rooftop Dash</h1>
     <p>Sprint across the rooftops. Switch lanes to dodge chimneys, jump snowbanks, duck under lights, and grab candy canes. Presents give you a one-crash shield.</p>
 
-    <div ref="stage" class="rooftop-stage" role="img" aria-label="3D rooftop endless runner game" @pointerdown="onPointerDown" @pointerup="onPointerUp"></div>
+    <div class="rooftop-wrap">
+      <div ref="stage" class="rooftop-stage" role="img" aria-label="3D rooftop endless runner game" @pointerdown="onPointerDown" @pointerup="onPointerUp"></div>
+      <div v-if="mode === 'done'" class="rooftop-modal" role="dialog" aria-modal="true" aria-labelledby="rooftop-result-title">
+        <div class="rooftop-modal-panel stack">
+          <h2 id="rooftop-result-title">{{ verdict }}</h2>
+          <p class="rooftop-final-score">{{ score }}</p>
+          <p>{{ Math.floor(distance) }}m · {{ candy }} candy canes</p>
+          <p v-if="busy">Saving your score…</p>
+          <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score}.` : `New personal best: ${result.score} · +${result.added} points!` }}</p>
+          <p v-if="error" role="alert" class="error">{{ error }}</p>
+          <div class="actions rooftop-modal-actions">
+            <button :disabled="busy" @click="start">Dash again</button>
+            <button v-if="error" class="secondary" :disabled="busy" @click="save">Retry saving score</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div class="game-hud">
       <span>Score <strong>{{ score }}</strong></span>
@@ -428,13 +452,6 @@ onBeforeUnmount(() => {
       <button type="button" @pointerdown.prevent="move(1)">Right</button>
     </div>
 
-    <div v-if="mode === 'done'" class="cookie-result stack" role="status">
-      <h2>{{ verdict }}</h2>
-      <p><strong>{{ score }}</strong> points · {{ Math.floor(distance) }}m · {{ candy }} candy canes</p>
-      <p v-if="busy">Saving your score…</p>
-      <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score}.` : `New personal best: ${result.score} · +${result.added} points!` }}</p>
-    </div>
-
     <section class="cookie-high-scores" aria-label="Rooftop Dash high scores">
       <h2>High scores</h2>
       <div v-if="highScores.length" class="launch-score-cards">
@@ -446,10 +463,8 @@ onBeforeUnmount(() => {
       <p v-else>No high scores yet.</p>
     </section>
 
-    <p v-if="error" role="alert" class="error">{{ error }}</p>
-    <div class="actions">
-      <button v-if="mode === 'idle' || mode === 'done'" :disabled="busy" @click="start">{{ mode === 'done' ? 'Dash again' : 'Start dash' }}</button>
-      <button v-if="mode === 'done' && error" class="secondary" :disabled="busy" @click="save">Retry saving score</button>
+    <div v-if="mode === 'idle'" class="actions">
+      <button :disabled="busy" @click="start">Start dash</button>
     </div>
   </section>
 </template>
