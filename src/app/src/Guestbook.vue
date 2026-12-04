@@ -206,6 +206,7 @@ void load()
     </ol>
   </section>
 
+  <Teleport to="body">
   <div v-if="signingOpen" class="guestbook-sheet-backdrop" @click.self="closeSigning">
     <article class="guestbook-open-book" role="dialog" aria-modal="true" aria-label="Sign the guest book">
       <button type="button" class="guestbook-close" aria-label="Close guest book" @click="closeSigning"><X aria-hidden="true" :size="22" :stroke-width="2" /></button>
@@ -234,4 +235,5 @@ void load()
       </form>
     </article>
   </div>
+  </Teleport>
 </template>
