@@ -427,6 +427,9 @@ onBeforeUnmount(() => {
 
     <div class="nes-wrap" @touchstart.prevent @touchmove.prevent>
       <canvas ref="canvas" class="nes-screen" width="256" height="240" role="img" aria-label="NES emulator screen"></canvas>
+      <div v-if="canStart && mode !== 'done'" class="nes-start-overlay">
+        <button type="button" :disabled="busy" @click="startChallenge">Start final</button>
+      </div>
       <div v-if="romName && mode !== 'done'" class="nes-overlay" aria-label="NES touch controls">
         <div class="nes-overlay-top">
           <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_SELECT)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>Select</button>
@@ -468,9 +471,8 @@ onBeforeUnmount(() => {
     </div>
     <p role="status">{{ status }}</p>
 
-    <div class="actions">
-      <button type="button" :disabled="!canStart || busy" @click="startChallenge">Start final</button>
-      <button v-if="mode === 'playing' || mode === 'armed'" class="secondary" type="button" @click="endRun('Run ended')">End run</button>
+    <div v-if="mode === 'playing' || mode === 'armed'" class="actions">
+      <button class="secondary" type="button" @click="endRun('Run ended')">End run</button>
     </div>
 
     <p>Keyboard and gamepad work too: arrows move, X is A, Z is B, Enter is Start.</p>
