@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { api, useAction, type Award } from './api'
+import { api, useAction, type Award, type LaunchHighScore } from './api'
 
 type Phase = 'idle' | 'angle' | 'power' | 'flying' | 'between' | 'done'
 type BoostType = 'trampoline' | 'balloon' | 'explosive' | 'chimney' | 'snowbank'
@@ -31,7 +31,7 @@ const distance = ref(0)
 const message = ref('Tap to lock the angle, tap again to lock power.')
 const result = ref<Award>()
 const shots = ref<number[]>([])
-const highScores = ref<{ name: string; distance: number; points: number }[]>([])
+const highScores = ref<LaunchHighScore[]>([])
 const { busy, error, run } = useAction()
 
 const groundY = 360
@@ -47,7 +47,6 @@ let audio: AudioContext | undefined
 
 const camera = computed(() => Math.max(0, present.value.x - 240))
 const shotPoints = computed(() => shots.value.length * 2)
-const distanceBonus = computed(() => Math.round(24 * Math.min(bestDistance.value, 600) / 600))
 const verdict = computed(() => bestDistance.value >= 600 ? 'North Pole orbit!' : bestDistance.value >= 420 ? 'Epic bounce!' : bestDistance.value >= 260 ? 'Strong delivery.' : bestDistance.value > 0 ? 'The snowbank sends its regards.' : 'Ready for launch.')
 const visibleBoosts = computed(() => boosts.value.filter((boost) => boost.x > camera.value - 120 && boost.x < camera.value + 920))
 const canePath = computed(() => phase.value === 'flying' ? 'M58 -78 L92 -50 C104 -40 116 -50 110 -64' : 'M58 -78 L84 -104 C94 -116 108 -108 102 -94')
@@ -101,7 +100,7 @@ function sound(kind: 'launch' | 'bounce' | 'trampoline' | 'balloon' | 'explosive
 }
 
 async function loadHighScores() {
-  try { highScores.value = await api<{ name: string; distance: number; points: number }[]>('launch-high-scores') } catch { highScores.value = [] }
+  try { highScores.value = await api<LaunchHighScore[]>('launch-high-scores') } catch { highScores.value = [] }
 }
 
 function save() {
@@ -282,7 +281,7 @@ onBeforeUnmount(stop)
   <section class="card stack launch-page">
     <p class="eyebrow">Station · Launch challenge</p>
     <h1>Adam’s Present Launch</h1>
-    <p>Lock the angle, lock the power, then hope the present finds a trampoline, balloon, chimney, or explosive gift. Each shot earns 2 points, and your best distance goes on the launch high-score list.</p>
+    <p>Lock the angle, lock the power, then hope the present finds a trampoline, balloon, chimney, or explosive gift. Each launch earns 2 points, and your best distance goes on the launch high-score list.</p>
 
     <div v-if="phase !== 'done'" class="game-stage launch-stage">
       <svg viewBox="0 0 800 450" role="img" aria-label="Present launch game">
@@ -386,9 +385,8 @@ onBeforeUnmount(stop)
       <h2>{{ verdict }}</h2>
       <p><strong>{{ bestDistance }}m</strong> best launch</p>
       <p>{{ shots.length }} shots × 2 points = {{ shotPoints }} shot points</p>
-      <p>Distance bonus: {{ distanceBonus }} points</p>
       <p v-if="busy">Saving your score…</p>
-      <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score}m.` : `+${result.added} points!` }}</p>
+      <p v-else-if="result">+{{ result.added }} points! Personal best: {{ result.score }}m.</p>
       <ol v-if="shots.length" class="launch-shots">
         <li v-for="(shot, index) in shots" :key="index">Shot {{ index + 1 }}: {{ shot }}m · +2 points</li>
       </ol>
@@ -397,9 +395,12 @@ onBeforeUnmount(stop)
     <section class="launch-high-scores" aria-label="Launch high scores">
       <h2>Launch high scores</h2>
       <p v-if="!highScores.length">No launch high scores yet.</p>
-      <ol v-else>
-        <li v-for="score in highScores" :key="`${score.name}-${score.distance}`">{{ score.name }} · {{ score.distance }}m · {{ score.points }} points</li>
-      </ol>
+      <div v-else class="launch-score-cards">
+        <article v-for="score in highScores" :key="`${score.name}-${score.distance}`" class="launch-score-card">
+          <h3>{{ score.name }}</h3>
+          <strong>{{ score.distance }}m</strong>
+        </article>
+      </div>
     </section>
 
     <p v-if="error" role="alert" class="error">{{ error }}</p>

@@ -104,22 +104,19 @@ public sealed class Game(Airtable db, IConfiguration settings)
         var key = player.Text("PlayerKey");
         var slug = station.Text("Slug");
         var old = (await db.List("Attempts", ct)).FirstOrDefault(a => a.Text("PlayerKey") == key && a.Text("StationSlug") == slug);
-        var previous = old?.Number("PointsAwarded") ?? 0;
-        if (old is not null && old.Number("Score") >= distance)
-            return new { score = old.Number("Score"), points = previous, added = 0, unchanged = true };
-        const int shotPoints = 6; // 3 shots at 2 points each.
-        var bonusMax = Math.Max(0, station.Number("Points") - shotPoints);
-        var bonus = (int)((long)bonusMax * Math.Min(distance, 600) / 600);
-        var points = Math.Max(previous, shotPoints + bonus);
-        await db.UpsertAttempt(new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = slug, Score = distance, PointsAwarded = points, CompletedAt = Timestamp }, ct);
-        return new { score = distance, points, added = points - previous, unchanged = false };
+        var previousPoints = old?.Number("PointsAwarded") ?? 0;
+        var bestDistance = Math.Max(old?.Number("Score") ?? 0, distance);
+        const int launchPoints = 6; // A completed game has 3 launches at 2 points each.
+        var points = previousPoints + launchPoints;
+        await db.UpsertAttempt(new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = slug, Score = bestDistance, PointsAwarded = points, CompletedAt = Timestamp }, ct);
+        return new { score = bestDistance, points, added = launchPoints, unchanged = false };
     }
 
     public async Task<object> LaunchHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
         .Where(a => a.Text("StationSlug") == "launch")
         .OrderByDescending(a => a.Number("Score"))
         .Take(10)
-        .Select(a => new { name = a.Text("PlayerName"), distance = a.Number("Score"), points = a.Number("PointsAwarded") })
+        .Select(a => new { name = a.Text("PlayerName"), distance = a.Number("Score") })
         .ToArray();
 
     sealed record Question(string Id, string Prompt, string[] Choices, int Correct);

@@ -43,13 +43,13 @@ void load()
     <div class="cards game-cards">
       <RouterLink v-for="item in stations.filter(s => s.active)" :key="item.slug" class="card station" :to="games.includes(item.type) ? `/${item.type}` : `/station/${encodeURIComponent(item.slug)}`">
         <span class="game-head"><component :is="icons[item.type as keyof typeof icons] || Sparkles" class="game-icon" aria-hidden="true" :size="22" :stroke-width="2" /><strong>{{ item.name }}</strong><ChevronRight class="game-arrow" aria-hidden="true" :size="20" :stroke-width="2" /></span>
-        <span class="game-copy"><span>{{ descriptions[item.type] }}</span><small>Up to {{ item.points }} pts</small></span>
+        <span class="game-copy"><span>{{ descriptions[item.type] }}</span><small>{{ item.type === 'launch' ? '2 pts per launch' : `Up to ${item.points} pts` }}</small></span>
       </RouterLink>
     </div>
   </template>
   <section v-else class="card stack">
     <template v-if="station">
-      <p class="eyebrow"><component :is="icons[station.type as keyof typeof icons] || Sparkles" class="inline-icon" aria-hidden="true" :size="16" :stroke-width="2" /> {{ station.type === 'hidden' ? 'Bonus' : 'Party game' }} · Up to {{ station.points }} pts</p>
+      <p class="eyebrow"><component :is="icons[station.type as keyof typeof icons] || Sparkles" class="inline-icon" aria-hidden="true" :size="16" :stroke-width="2" /> {{ station.type === 'hidden' ? 'Bonus' : 'Party game' }} · {{ station.type === 'launch' ? '2 pts per launch' : `Up to ${station.points} pts` }}</p>
       <h1>{{ station.name }}</h1>
       <template v-if="station.type === 'hidden'">
         <p v-if="result" role="status">{{ result.unchanged ? 'You already collected these points.' : `Found it! +${result.added} points.` }}</p>
