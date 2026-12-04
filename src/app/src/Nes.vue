@@ -22,6 +22,10 @@ const scoreValid = ref(true)
 const result = ref<Award>()
 const highScores = ref<NesHighScore[]>([])
 const audioState = ref('off')
+const stickActive = ref(false)
+const stickOrigin = ref({ x: 0, y: 0 })
+const stickKnob = ref({ x: 0, y: 0 })
+const stickDirs = ref<number[]>([])
 const { busy, error, run } = useAction()
 
 const canStart = computed(() => romName.value.length > 0 && mode.value !== 'armed' && mode.value !== 'playing')
@@ -149,10 +153,74 @@ function press(button: number) {
   nes?.buttonDown(1, button as never)
 }
 
+let stickPointerId: number | undefined
+let stickStartX = 0
+let stickStartY = 0
+let stickButtons = new Set<number>()
+
+function setStickDirections(next: Set<number>) {
+  for (const button of next) if (!stickButtons.has(button)) press(button)
+  for (const button of stickButtons) if (!next.has(button)) release(button)
+  stickButtons = next
+  stickDirs.value = [...next]
+}
+
+function stickVector(event: PointerEvent) {
+  const dx = event.clientX - stickStartX
+  const dy = event.clientY - stickStartY
+  const radius = 56
+  const distance = Math.hypot(dx, dy)
+  const scale = distance > radius ? radius / distance : 1
+  stickKnob.value = { x: dx * scale, y: dy * scale }
+  const next = new Set<number>()
+  if (distance >= 14) {
+    const nx = dx / radius
+    const ny = dy / radius
+    if (nx < -0.32) next.add(Controller.BUTTON_LEFT)
+    if (nx > 0.32) next.add(Controller.BUTTON_RIGHT)
+    if (ny < -0.32) next.add(Controller.BUTTON_UP)
+    if (ny > 0.32) next.add(Controller.BUTTON_DOWN)
+  }
+  setStickDirections(next)
+}
+
+function stickDown(event: PointerEvent) {
+  ensureAudio()
+  if (stickPointerId !== undefined) return
+  const target = event.currentTarget as HTMLElement
+  try { target.setPointerCapture(event.pointerId) } catch { /* Pointer capture is best-effort on iOS. */ }
+  const rect = target.getBoundingClientRect()
+  stickPointerId = event.pointerId
+  stickStartX = event.clientX
+  stickStartY = event.clientY
+  stickOrigin.value = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+  stickKnob.value = { x: 0, y: 0 }
+  stickActive.value = true
+  setStickDirections(new Set())
+}
+
+function stickMove(event: PointerEvent) {
+  if (event.pointerId !== stickPointerId) return
+  stickVector(event)
+}
+
+function stickUp(event: PointerEvent) {
+  if (event.pointerId !== stickPointerId) return
+  stickPointerId = undefined
+  stickActive.value = false
+  stickKnob.value = { x: 0, y: 0 }
+  setStickDirections(new Set())
+}
+
 function releaseAllButtons() {
   for (const button of [Controller.BUTTON_A, Controller.BUTTON_B, Controller.BUTTON_SELECT, Controller.BUTTON_START, Controller.BUTTON_UP, Controller.BUTTON_DOWN, Controller.BUTTON_LEFT, Controller.BUTTON_RIGHT]) release(button)
   activePointers.clear()
   gamepadButtons.clear()
+  stickPointerId = undefined
+  stickActive.value = false
+  stickKnob.value = { x: 0, y: 0 }
+  stickButtons.clear()
+  stickDirs.value = []
 }
 
 function touchPress(event: PointerEvent, button: number) {
@@ -167,6 +235,7 @@ function touchRelease(event: PointerEvent) {
   const button = activePointers.get(event.pointerId)
   if (button !== undefined) release(button)
   activePointers.delete(event.pointerId)
+  stickUp(event)
 }
 
 function release(button: number) {
@@ -446,11 +515,15 @@ onBeforeUnmount(() => {
           <button v-if="fullscreen && canStart" type="button" :disabled="busy" @pointerdown.prevent="startChallenge">Start game</button>
           <button type="button" :aria-label="fullscreen ? 'Exit full screen' : 'Full screen'" @pointerdown.prevent="toggleFullscreen"><Minimize v-if="fullscreen" aria-hidden="true" :size="18" :stroke-width="2" /><Maximize v-else aria-hidden="true" :size="18" :stroke-width="2" /></button>
         </div>
-        <div class="nes-dpad">
-          <button type="button" aria-label="Up" @pointerdown.prevent="touchPress($event, Controller.BUTTON_UP)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>↑</button>
-          <button type="button" aria-label="Left" @pointerdown.prevent="touchPress($event, Controller.BUTTON_LEFT)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>←</button>
-          <button type="button" aria-label="Right" @pointerdown.prevent="touchPress($event, Controller.BUTTON_RIGHT)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>→</button>
-          <button type="button" aria-label="Down" @pointerdown.prevent="touchPress($event, Controller.BUTTON_DOWN)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>↓</button>
+        <div class="nes-stick" :class="{ 'nes-stick--active': stickActive }" aria-label="Virtual joystick" @pointerdown.prevent="stickDown" @pointermove.prevent="stickMove" @pointerup.prevent="stickUp" @pointercancel.prevent="stickUp" @lostpointercapture="stickUp" @contextmenu.prevent>
+          <div class="nes-stick-base" :style="stickActive ? { left: `${stickOrigin.x}px`, top: `${stickOrigin.y}px` } : undefined">
+            <span class="nes-stick-arrow nes-stick-arrow--up" :class="{ active: stickDirs.includes(Controller.BUTTON_UP) }">↑</span>
+            <span class="nes-stick-arrow nes-stick-arrow--left" :class="{ active: stickDirs.includes(Controller.BUTTON_LEFT) }">←</span>
+            <span class="nes-stick-arrow nes-stick-arrow--right" :class="{ active: stickDirs.includes(Controller.BUTTON_RIGHT) }">→</span>
+            <span class="nes-stick-arrow nes-stick-arrow--down" :class="{ active: stickDirs.includes(Controller.BUTTON_DOWN) }">↓</span>
+            <div class="nes-stick-knob" :style="{ transform: `translate(calc(-50% + ${stickKnob.x}px), calc(-50% + ${stickKnob.y}px))` }"></div>
+          </div>
+          <span v-if="!stickActive" class="nes-stick-hint">Swipe</span>
         </div>
         <div class="nes-actions">
           <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_B)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>B</button>

@@ -276,12 +276,17 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .nes-overlay button:active { background: rgb(255 214 129 / .28); }
 .nes-overlay-top { position: absolute; top: .5rem; left: 50%; transform: translateX(-50%); display: flex; gap: .5rem; }
 .nes-overlay-top button { min-height: 2.2rem; padding: .25rem .65rem; border-radius: 999px; font-size: .8rem; }
-.nes-dpad { position: absolute; left: .5rem; bottom: .5rem; display: grid; grid-template-columns: repeat(3, clamp(2.6rem, 13vw, 3.4rem)); grid-template-rows: repeat(3, clamp(2.6rem, 13vw, 3.4rem)); gap: .25rem; }
-.nes-dpad button { min-height: 0; padding: 0; border-radius: .65rem; font-size: 1.25rem; }
-.nes-dpad button:nth-child(1) { grid-column: 2; }
-.nes-dpad button:nth-child(2) { grid-column: 1; grid-row: 2; }
-.nes-dpad button:nth-child(3) { grid-column: 3; grid-row: 2; }
-.nes-dpad button:nth-child(4) { grid-column: 2; grid-row: 3; }
+.nes-stick { position: absolute; left: 0; bottom: 0; width: 52%; height: 58%; pointer-events: auto; touch-action: none; }
+.nes-stick-base { position: absolute; left: 4.6rem; top: calc(100% - 4.6rem); width: 7.2rem; height: 7.2rem; transform: translate(-50%, -50%); border: 1px solid rgb(255 247 223 / .25); border-radius: 50%; background: radial-gradient(circle, rgb(255 247 223 / .08), rgb(16 41 31 / .08) 62%, transparent 63%); opacity: .55; }
+.nes-stick--active .nes-stick-base { opacity: .95; border-color: rgb(255 214 129 / .65); box-shadow: 0 0 18px rgb(255 214 129 / .18); }
+.nes-stick-knob { position: absolute; left: 50%; top: 50%; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: rgb(255 247 223 / .22); border: 1px solid rgb(255 247 223 / .45); box-shadow: 0 4px 14px rgb(0 0 0 / .35); }
+.nes-stick-arrow { position: absolute; color: rgb(255 247 223 / .55); font-size: 1rem; font-weight: 900; text-shadow: 0 1px 4px #000; transform: translate(-50%, -50%); }
+.nes-stick-arrow.active { color: var(--accent); }
+.nes-stick-arrow--up { left: 50%; top: 12%; }
+.nes-stick-arrow--left { left: 12%; top: 50%; }
+.nes-stick-arrow--right { left: 88%; top: 50%; }
+.nes-stick-arrow--down { left: 50%; top: 88%; }
+.nes-stick-hint { position: absolute; left: .7rem; bottom: .6rem; color: rgb(255 247 223 / .55); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; text-shadow: 0 1px 4px #000; }
 .nes-actions { position: absolute; right: .5rem; bottom: .7rem; display: flex; align-items: end; gap: .55rem; }
 .nes-actions button { width: clamp(3.4rem, 16vw, 4.4rem); height: clamp(3.4rem, 16vw, 4.4rem); min-height: 0; padding: 0; border-radius: 50%; font-size: 1.25rem; }
 .nes-actions button:first-child { transform: translateY(.45rem); }
@@ -290,7 +295,8 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .nes-wrap--fullscreen .nes-score-overlay { top: max(.5rem, env(safe-area-inset-top)); }
 .nes-wrap--fullscreen .nes-overlay { position: relative; inset: auto; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: "dpad top actions"; align-items: end; gap: .5rem; min-height: 0; padding-top: .6rem; background: linear-gradient(180deg, rgb(255 247 223 / .04), rgb(0 0 0 / .2)); }
 .nes-wrap--fullscreen .nes-overlay-top { position: relative; top: auto; left: auto; transform: none; grid-area: top; align-self: start; justify-self: center; flex-wrap: wrap; justify-content: center; max-width: 9rem; }
-.nes-wrap--fullscreen .nes-dpad { position: relative; left: auto; bottom: auto; grid-area: dpad; justify-self: start; grid-template-columns: repeat(3, clamp(3rem, 15vw, 4rem)); grid-template-rows: repeat(3, clamp(3rem, 15vw, 4rem)); }
+.nes-wrap--fullscreen .nes-stick { position: relative; left: auto; bottom: auto; grid-area: dpad; width: 100%; height: 100%; min-height: 12rem; }
+.nes-wrap--fullscreen .nes-stick-base { left: 5rem; top: calc(100% - 5rem); width: 8rem; height: 8rem; }
 .nes-wrap--fullscreen .nes-actions { position: relative; right: auto; bottom: auto; grid-area: actions; justify-self: end; }
 .nes-wrap--fullscreen .nes-actions button { width: clamp(3.8rem, 18vw, 5rem); height: clamp(3.8rem, 18vw, 5rem); }
 .nes-wrap--fullscreen .rooftop-modal { position: absolute; inset: 0; z-index: 5; }
