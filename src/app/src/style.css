@@ -209,3 +209,19 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
   .launch-page .launch-stage { gap: .7rem; }
   .launch-page .launch-stage svg { border-radius: 0; }
 }
+
+.photobooth { justify-items: stretch; }
+.border-picker { display: flex; flex-wrap: wrap; gap: .5rem; }
+.border-picker button.selected { background: var(--accent); color: #2a2010; border-color: var(--accent); }
+.booth-frame { position: relative; width: min(100%, 32rem); aspect-ratio: 1; justify-self: center; overflow: hidden; border-radius: 1rem; background: rgb(16 41 31 / .55); box-shadow: var(--glass-shadow); }
+.booth-frame video, .booth-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.booth-frame video { transform: scaleX(-1); }
+.booth-placeholder { height: 100%; display: grid; place-items: center; align-content: center; gap: .8rem; padding: 2rem; color: var(--muted); text-align: left; }
+.booth-placeholder svg { color: var(--accent); }
+.booth-overlay { position: absolute; inset: 0; pointer-events: none; border-radius: 1rem; }
+.booth-overlay svg { position: absolute; top: 1rem; right: 1rem; color: #fff7df; filter: drop-shadow(0 2px 5px #0009); }
+.frame--candy .booth-overlay { border: 1rem solid #b7373f; box-shadow: inset 0 0 0 .3rem #fff7df; }
+.frame--snow .booth-overlay { border: 1rem solid #efffff; box-shadow: inset 0 0 2rem #ffffff88; }
+.frame--holly .booth-overlay { border: 1rem solid #2f7d4f; box-shadow: inset 0 0 0 .3rem #b7373f; }
+.frame--gold .booth-overlay { border: 1rem solid #ffd681; box-shadow: inset 0 0 0 .3rem #10291f, inset 0 0 0 .55rem #ffd681; }
+.booth-upload input::file-selector-button { margin-right: .7rem; padding: .45rem .8rem; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: #2a2010; font-weight: 800; cursor: pointer; }
