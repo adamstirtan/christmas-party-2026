@@ -51,7 +51,7 @@ npm run dev
 
 Open `http://localhost:5173`. Use the deployed HTTPS address for phone QR codes and camera/motion permissions; desktop `localhost` is also a secure context. The cookie game requires a camera; its model and WASM load from Google and jsDelivr, and video is processed locally and never uploaded. Eggnog is a tap game and does not require motion sensors.
 
-Create an Azure Static Web App with a managed API and configure the settings above. Set the repository secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. [`cicd.yml`](./.github/workflows/cicd.yml) builds the Vue app and publishes the Windows .NET 10 isolated Functions API; pushes to `main` deploy both. GitHub Pages cannot run this API. No live Azure resources are created by the repository itself.
+Create an Azure Static Web App with a managed API and configure the settings above. Set the repository secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. [`cicd.yml`](./.github/workflows/cicd.yml) builds the Vue app and publishes the Windows .NET 10 isolated Functions API; pushes to `main` deploy both. Manual workflow runs build and test only; they do not deploy. GitHub Pages cannot run this API. No live Azure resources are created by the repository itself.
 
 1. Open `/print-qr`, unlock the hidden codes with the passcode, print the signs, and conceal the hidden signs.
 2. Open `/display` on the projector.
