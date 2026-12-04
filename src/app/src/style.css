@@ -12,7 +12,7 @@ h1 { font-size: clamp(2.35rem, 8vw, 4.7rem); overflow-wrap: anywhere; }
 h2 { font-size: clamp(1.45rem, 3vw, 2.2rem); }
 p { color: var(--muted); text-align: left; }
 a { color: var(--mint); }
-button, input, select { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button, .button {
   display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .5rem; padding: .55rem 1rem; border-radius: .65rem;
   border: 1px solid transparent; background: var(--gold); color: #2a2010; font-weight: 750; text-decoration: none; cursor: pointer;
@@ -179,7 +179,8 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .guestbook-page-form label { color: #3d2c12; font-family: Georgia, 'Times New Roman', serif; }
 .guestbook-page-form input, .guestbook-page-form textarea, .guestbook-page-form select { background: rgb(255 255 255 / .72); border-color: #b9a06a; color: #2a2010; }
 .guestbook-take-photo { justify-self: center; min-width: min(100%, 16rem); }
-.guestbook-page-form textarea { line-height: 1.7; }
+.guestbook-page-form textarea { font-size: 1rem; line-height: 1.5; }
+.guestbook-frame-label { color: #3d2c12; font-family: Georgia, 'Times New Roman', serif; font-weight: 700; }
 .guestbook-page-form .frame-tile { background: #fffdf4; color: #2a2010; border-color: #b9a06a; }
 .guestbook-page-form .frame-tile.selected { background: #f3dfae; border-color: #8a6d2f; box-shadow: inset 0 0 0 2px #8a6d2f; }
 .guestbook-status { color: var(--accent); font-weight: 900; }

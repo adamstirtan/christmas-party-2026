@@ -102,14 +102,15 @@ async function compose() {
   throw new Error('This photo could not be compressed. Try again.')
 }
 
-function takePhoto() {
+function selectFrame(next: Border) {
+  border.value = next
   if (!name.value.trim()) {
-    error.value = 'Add your signature first, then take your photo.'
+    error.value = 'Add your name first, then select a frame.'
     signatureInput.value?.focus()
     return
   }
   if (!text.value.trim()) {
-    error.value = 'Add a note first, then take your photo.'
+    error.value = 'Add a note first, then select a frame.'
     noteInput.value?.focus()
     return
   }
@@ -225,16 +226,20 @@ void load()
     <article class="guestbook-open-book" role="dialog" aria-modal="true" aria-label="Sign the guest book">
       <button type="button" class="guestbook-close" aria-label="Close guest book" @click="closeSigning"><X aria-hidden="true" :size="22" :stroke-width="2" /></button>
       <form class="guestbook-page-form stack" @submit.prevent>
-        <label>Signature <input ref="signatureInput" v-model="name" maxlength="40" required autocomplete="name" placeholder="Your name"></label>
-        <label>Note <textarea ref="noteInput" v-model="text" maxlength="500" rows="4" required placeholder="Merry Christmas!"></textarea></label>
-        <label>Frame <select v-model="border" :disabled="busy"><option v-for="item in borders" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
+        <input ref="signatureInput" v-model="name" maxlength="40" required autocomplete="name" aria-label="Your name" placeholder="Your name">
+        <textarea ref="noteInput" v-model="text" maxlength="500" rows="4" required aria-label="Your note" placeholder="Write a note for the hosts, like a favourite memory from tonight or a Merry Christmas wish."></textarea>
+        <div class="guestbook-frame-picker stack">
+          <p class="guestbook-frame-label">Select a frame and take photo</p>
+          <div class="border-picker" aria-label="Select a frame and take photo">
+            <button v-for="item in borders" :key="item.id" type="button" class="frame-tile" :class="{ selected: border === item.id && cameraOn }" :disabled="busy" :aria-label="item.name" @click="selectFrame(item.id)"><img :src="item.src" alt="" class="border-thumb"><span>{{ item.name }}</span></button>
+          </div>
+        </div>
         <div v-if="cameraOn" class="booth-frame" :style="{ '--frame-ratio': String(currentBorder().width / currentBorder().height) }">
           <video ref="video" muted autoplay playsinline></video>
           <img :src="currentBorder().src" alt="" class="booth-frame-overlay" aria-hidden="true">
         </div>
         <p v-if="error" role="alert" class="error">{{ error }}</p>
-        <button v-if="!cameraOn" type="button" class="guestbook-take-photo" :disabled="busy" @click="takePhoto"><Camera aria-hidden="true" :size="20" :stroke-width="2" /> Take photo</button>
-        <button v-else type="button" class="guestbook-take-photo" :disabled="busy" @click="capture"><Camera aria-hidden="true" :size="20" :stroke-width="2" /> Capture photo</button>
+        <button v-if="cameraOn" type="button" class="guestbook-take-photo" :disabled="busy" @click="capture"><Camera aria-hidden="true" :size="20" :stroke-width="2" /> Capture photo</button>
       </form>
     </article>
   </div>
