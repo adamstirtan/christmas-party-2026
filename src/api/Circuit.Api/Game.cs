@@ -73,8 +73,12 @@ public sealed class Game(Airtable db, IConfiguration settings)
             var cookies = Number(body, "score", 1, 10_000);
             return await AwardCookie(player, station, cookies, ct);
         }
-        var max = station.Text("Type") switch { "eggnog" => 100,
-        "ornament" => 100, _ => 0 };
+        if (station.Text("Type") == "ornament")
+        {
+            var ornaments = Number(body, "score", 1, 10_000);
+            return await AwardOrnament(player, station, ornaments, ct);
+        }
+        var max = station.Text("Type") switch { "eggnog" => 100, _ => 0 };
         if (max != 0)
         {
             var score = Number(body, "score", 1, max);
@@ -134,6 +138,28 @@ public sealed class Game(Airtable db, IConfiguration settings)
         await db.UpsertAttempt(new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = slug, Score = bestScore, PointsAwarded = points, CompletedAt = Timestamp }, ct);
         return new { score = bestScore, points, added = points - previousPoints, unchanged };
     }
+
+    async Task<object> AwardOrnament(Row player, Row station, int ornaments, CancellationToken ct)
+    {
+        db.Invalidate("Attempts");
+        var key = player.Text("PlayerKey");
+        var slug = station.Text("Slug");
+        var old = (await db.List("Attempts", ct)).FirstOrDefault(a => a.Text("PlayerKey") == key && a.Text("StationSlug") == slug);
+        var previousPoints = old?.Number("PointsAwarded") ?? 0;
+        var bestScore = Math.Max(old?.Number("Score") ?? 0, ornaments);
+        var points = Math.Max(previousPoints, Math.Min(station.Number("Points"), bestScore));
+        var unchanged = old is not null && ornaments <= old.Number("Score");
+        await db.UpsertAttempt(new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = slug, Score = bestScore, PointsAwarded = points, CompletedAt = Timestamp }, ct);
+        return new { score = bestScore, points, added = points - previousPoints, unchanged };
+    }
+
+    public async Task<object> OrnamentHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
+        .Where(a => a.Text("StationSlug") == "ornament")
+        .GroupBy(a => NameKey(a.Text("PlayerName")))
+        .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
+        .OrderByDescending(a => a.score)
+        .Take(10)
+        .ToArray();
 
     public async Task<object> CookieHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
         .Where(a => a.Text("StationSlug") == "cookie")
@@ -377,7 +403,8 @@ public sealed class Game(Airtable db, IConfiguration settings)
             .ToArray();
         var launchHighScores = await LaunchHighScores(ct);
         var cookieHighScores = await CookieHighScores(ct);
-        return new { leaderboard, events, photos, progress, launchHighScores, cookieHighScores };
+        var ornamentHighScores = await OrnamentHighScores(ct);
+        return new { leaderboard, events, photos, progress, launchHighScores, cookieHighScores, ornamentHighScores };
     }
 
     public async Task<object> Reset(JsonObject body, CancellationToken ct)

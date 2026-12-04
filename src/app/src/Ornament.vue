@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { Heart } from '@lucide/vue'
-import { api, useAction, type Award } from './api'
+import { api, useAction, type Award, type OrnamentHighScore } from './api'
 
 interface Ornament {
   id: number
@@ -22,28 +22,30 @@ const score = ref(0)
 const streak = ref(0)
 const bestStreak = ref(0)
 const lives = ref(3)
-const seconds = ref(30)
 const sliding = ref(false)
 const flash = ref('')
 const result = ref<Award>()
+const highScores = ref<OrnamentHighScore[]>([])
 const { busy, error, run } = useAction()
 let frame = 0
 let last = 0
-let started = 0
 let nextId = 1
 let audio: AudioContext | undefined
 
 const ready = computed(() => mode.value === 'playing' && !sliding.value && current.value?.x === 50)
-const rawScore = computed(() => Math.min(100, score.value * 4 + Math.min(20, bestStreak.value)))
-const verdict = computed(() => score.value >= 20 ? 'Assembly line legend!' : score.value >= 12 ? 'Elf supervisor material.' : score.value >= 6 ? 'Solid workshop shift.' : 'The ornaments are unionizing.')
+const verdict = computed(() => score.value >= 40 ? 'Assembly line legend!' : score.value >= 25 ? 'Elf supervisor material.' : score.value >= 10 ? 'Solid workshop shift.' : score.value > 0 ? 'The ornaments are unionizing.' : 'Shift ended before the first ornament.')
 const visible = computed(() => [exiting.value, current.value, next.value].filter((item): item is Ornament => Boolean(item)))
 
 function stop() {
   cancelAnimationFrame(frame)
 }
 
+async function loadHighScores() {
+  try { highScores.value = await api<OrnamentHighScore[]>('ornament-high-scores') } catch { highScores.value = [] }
+}
+
 function save() {
-  return run(async () => { result.value = await api<Award>('attempts', { slug: 'ornament', score: rawScore.value }) })
+  return run(async () => { result.value = await api<Award>('attempts', { slug: 'ornament', score: score.value }); await loadHighScores() })
 }
 
 function finish() {
@@ -51,7 +53,7 @@ function finish() {
   sliding.value = false
   mode.value = 'done'
   sound('finish')
-  if (rawScore.value > 0) void save()
+  if (score.value > 0) void save()
 }
 
 function makeOrnament(x: number): Ornament {
@@ -147,8 +149,6 @@ function slide() {
 function tick(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0)
   last = now
-  seconds.value = Math.max(0, Math.ceil(30 - (now - started) / 1000))
-  if (!seconds.value) { finish(); return }
   if (sliding.value) {
     const speed = 95 * dt
     if (exiting.value) exiting.value.x -= speed
@@ -167,7 +167,6 @@ function start() {
   streak.value = 0
   bestStreak.value = 0
   lives.value = 3
-  seconds.value = 30
   flash.value = 'Fix the centre ornament, then slide it.'
   result.value = undefined
   error.value = ''
@@ -176,7 +175,7 @@ function start() {
   next.value = makeOrnament(124)
   exiting.value = undefined
   sliding.value = true
-  started = last = performance.now()
+  last = performance.now()
   mode.value = 'playing'
   frame = requestAnimationFrame(tick)
 }
@@ -193,6 +192,8 @@ function hook() {
   sound('hook')
 }
 
+void loadHighScores()
+
 onBeforeUnmount(() => {
   stop()
   if (audio) void audio.close().catch(() => undefined)
@@ -203,7 +204,7 @@ onBeforeUnmount(() => {
   <section class="card stack">
     <p class="eyebrow">Station · Assembly line</p>
     <h1>Andrea’s Ornament Assembly Line</h1>
-    <p>One ornament stops in the centre. Flip it upright, add a hook if needed, then slide it. Slide too early and you lose a life. You have 30 seconds.</p>
+    <p>One ornament stops in the centre. Flip it upright, add a hook if needed, then slide it. Slide too early and you lose a life. Keep going until you end your shift or run out of lives.</p>
 
     <div v-if="mode !== 'done'" class="game-stage ornament-stage">
       <svg viewBox="0 0 800 360" role="img" aria-label="Ornament assembly line">
@@ -249,7 +250,6 @@ onBeforeUnmount(() => {
         </g>
       </svg>
       <div class="game-hud">
-        <span>Time <strong>{{ seconds }}s</strong></span>
         <span>Score <strong>{{ score }}</strong></span>
         <span>Streak <strong>{{ streak }}</strong></span>
         <span>Lives <span class="lives"><Heart v-for="n in lives" :key="n" aria-hidden="true" :size="16" :stroke-width="2" /></span></span>
@@ -260,15 +260,27 @@ onBeforeUnmount(() => {
         <button type="button" :disabled="!ready" @pointerdown.prevent="hook">Hook</button>
       </div>
       <button type="button" class="ornament-slide" :disabled="!ready" @pointerdown.prevent="slide">Slide</button>
+      <button type="button" class="secondary" @click="finish">End shift</button>
     </div>
 
     <div v-if="mode === 'done'" class="cookie-result stack" role="status">
       <h2>{{ verdict }}</h2>
       <p><strong>{{ score }}</strong> ornaments finished</p>
-      <p>Best streak {{ bestStreak }} · Score {{ rawScore }}/100</p>
+      <p>Best streak {{ bestStreak }}</p>
       <p v-if="busy">Saving your score…</p>
-      <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score}/100.` : `+${result.added} points!` }}</p>
+      <p v-else-if="result">{{ result.unchanged ? `Personal best: ${result.score} ornaments.` : `New personal best: ${result.score} ornaments · +${result.added} points!` }}</p>
     </div>
+
+    <section class="cookie-high-scores" aria-label="Ornament Assembly Line high scores">
+      <h2>High scores</h2>
+      <div v-if="highScores.length" class="launch-score-cards">
+        <article v-for="entry in highScores" :key="`${entry.name}-${entry.score}`" class="launch-score-card">
+          <h3>{{ entry.name }}</h3>
+          <strong>{{ entry.score }}</strong>
+        </article>
+      </div>
+      <p v-else>No high scores yet.</p>
+    </section>
 
     <p v-if="error" role="alert" class="error">{{ error }}</p>
     <div class="actions">

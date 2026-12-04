@@ -72,7 +72,8 @@ var eggnogBest = await Attempt(new { slug = "eggnog", score = 100 });
 var eggnogLower = await Attempt(new { slug = "eggnog", score = 25 });
 Check(eggnogBest["added"]!.GetValue<int>() == 15 && eggnogLower["score"]!.GetValue<int>() == 100, "Eggnog replay changed the wrong score.");
 var ornamentAward = await Attempt(new { slug = "ornament", score = 80 });
-Check(ornamentAward["added"]!.GetValue<int>() == 24, "Ornament score was not scaled to station points.");
+var ornamentHighScores = await Call(r => endpoints.PublicRead(r, "ornament-high-scores"));
+Check(ornamentAward["added"]!.GetValue<int>() == 30 && ornamentAward["score"]!.GetValue<int>() == 80 && ornamentHighScores[0]!["score"]!.GetValue<int>() == 80, "Ornament high score was not recorded.");
 var launchAward = await Attempt(new { slug = "launch", score = 1500 });
 Check(launchAward["added"]!.GetValue<int>() == 6 && launchAward["points"]!.GetValue<int>() == 6 && launchAward["score"]!.GetValue<int>() == 1500, "Launch did not award 2 points per launch without a distance bonus.");
 var launchLower = await Attempt(new { slug = "launch", score = 300 });
@@ -113,7 +114,7 @@ var guestbook = await Call(r => endpoints.PublicRead(r, "guestbook"));
 Check(guestbook.AsArray().Count == 1 && guestbook[0]!["message"]!.GetValue<string>() == "Merry Christmas!", "Guestbook list did not return the signing in received order.");
 Check(await endpoints.GuestbookImage(Request(), guestbookEntry["id"]!.GetValue<string>()) is FileContentResult { ContentType: "image/jpeg" }, "Guestbook JPEG did not round-trip through Airtable.");
 var display = await Call(r => endpoints.PublicRead(r, "display"));
-Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]!.AsArray().Count == 2 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 149 && display["leaderboard"]![1]!["name"]!.GetValue<string>() == "Twin" && display["leaderboard"]![1]!["score"]!.GetValue<int>() == 20 && display["launchHighScores"]![0]!["distance"]!.GetValue<int>() == 1500 && display["cookieHighScores"]![0]!["score"]!.GetValue<int>() == 13, "Approval did not update the scoreboard exactly once.");
+Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]!.AsArray().Count == 2 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 155 && display["leaderboard"]![1]!["name"]!.GetValue<string>() == "Twin" && display["leaderboard"]![1]!["score"]!.GetValue<int>() == 20 && display["launchHighScores"]![0]!["distance"]!.GetValue<int>() == 1500 && display["cookieHighScores"]![0]!["score"]!.GetValue<int>() == 13 && display["ornamentHighScores"]![0]!["score"]!.GetValue<int>() == 80, "Approval did not update the scoreboard exactly once.");
 Check(await endpoints.PhotoImage(Request(), id) is FileContentResult { ContentType: "image/jpeg" } image &&
     image.FileContents.SequenceEqual(Convert.FromBase64String(jpeg.Split(',')[1])), "Approved JPEG did not round-trip through Airtable.");
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "not confirmed" }, 400, "host-only");

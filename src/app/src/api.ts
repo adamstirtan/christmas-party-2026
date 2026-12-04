@@ -7,12 +7,14 @@ export interface Photo { id: string; name: string; image: string }
 export interface GuestbookEntry { id: string; name: string; message: string; image: string; createdAt: string }
 export interface LaunchHighScore { name: string; distance: number }
 export interface CookieHighScore { name: string; score: number }
+export interface OrnamentHighScore { name: string; score: number }
 export interface Board {
   leaderboard: { name: string; score: number; completed: number }[]
   events: { name: string; message: string; points: number; at: string }[]
   photos: Photo[]
   launchHighScores: LaunchHighScore[]
   cookieHighScores: CookieHighScore[]
+  ornamentHighScores: OrnamentHighScore[]
 }
 
 const stored = localStorage.getItem('circuit-player')
