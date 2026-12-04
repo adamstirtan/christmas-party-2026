@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref } from 'vue'
-import { Camera, PenLine } from '@lucide/vue'
+import { Camera, PenLine, X } from '@lucide/vue'
 import { api, message, player, useAction, type GuestbookEntry } from './api'
 
 type Border = 'gold' | 'merry' | 'wreath' | 'snow'
@@ -18,6 +18,8 @@ const status = ref('')
 const cameraOn = ref(false)
 const border = ref<Border>('gold')
 const video = ref<HTMLVideoElement>()
+const signingOpen = ref(false)
+const signatureInput = ref<HTMLInputElement>()
 const { busy, error, run } = useAction()
 let stream: MediaStream | undefined
 let source: HTMLCanvasElement | undefined
@@ -147,6 +149,16 @@ function removePhoto() {
   stopCamera()
 }
 
+function openSigning() {
+  signingOpen.value = true
+  void nextTick(() => signatureInput.value?.focus())
+}
+
+function closeSigning() {
+  stopCamera()
+  signingOpen.value = false
+}
+
 function submit() {
   return run(async () => {
     await api('guestbook', { name: name.value, message: text.value, image: image.value })
@@ -154,6 +166,7 @@ function submit() {
     removePhoto()
     status.value = 'Signed. Thanks for leaving a note.'
     entries.value = await api<GuestbookEntry[]>('guestbook')
+    signingOpen.value = false
   })
 }
 
@@ -167,41 +180,20 @@ void load()
 </script>
 
 <template>
-  <section class="guestbook-book">
-    <div class="guestbook-cover-head">
-      <h1>Guest Book</h1>
-      <p>Share a memory, sign the guest book.</p>
+  <section class="guestbook-sign-callout">
+    <div>
+      <h1>Signatures</h1>
+      <p>Read what everyone has left, then add yours.</p>
     </div>
-    <form class="guestbook-page-form stack" @submit.prevent="submit">
-      <label>Signature <input v-model="name" maxlength="40" required autocomplete="name" placeholder="Your name"></label>
-      <label>Note <textarea v-model="text" maxlength="500" rows="4" required placeholder="Merry Christmas!"></textarea></label>
-      <div class="guestbook-photo-controls stack">
-        <div class="border-picker" aria-label="Photo frame">
-          <button v-for="item in borders" :key="item.id" type="button" class="frame-tile" :class="{ selected: border === item.id }" :aria-pressed="border === item.id" :aria-label="item.name" @click="pickBorder(item.id)"><img :src="item.src" alt="" class="border-thumb"><span>{{ item.name }}</span></button>
-        </div>
-        <div class="booth-frame" :style="{ '--frame-ratio': String(currentBorder().width / currentBorder().height) }">
-          <video v-if="cameraOn" ref="video" muted autoplay playsinline></video>
-          <img v-else-if="image" :src="image" alt="Your framed guestbook photo preview">
-          <div v-else class="booth-placeholder"><Camera aria-hidden="true" :size="54" :stroke-width="2" /><span>Your framed photo will appear here.</span></div>
-          <img v-if="cameraOn" :src="currentBorder().src" alt="" class="booth-frame-overlay" aria-hidden="true">
-        </div>
-        <div class="actions">
-          <button v-if="!cameraOn && !image" type="button" :disabled="busy" @click="startCamera"><Camera aria-hidden="true" :size="20" :stroke-width="2" /> Start camera</button>
-          <button v-if="cameraOn" type="button" :disabled="busy" @click="capture">Capture photo</button>
-          <button v-if="image" type="button" class="secondary" :disabled="busy" @click="startCamera">Retake</button>
-          <button v-if="image" type="button" class="secondary" :disabled="busy" @click="removePhoto">Remove photo</button>
-        </div>
-      </div>
-      <button :disabled="busy || !name.trim() || !text.trim()"><PenLine aria-hidden="true" :size="20" :stroke-width="2" /> Sign the guest book</button>
-    </form>
-    <p v-if="status" role="status" class="guestbook-status">{{ status }}</p>
-    <p v-if="error" role="alert" class="error">{{ error }}</p>
+    <button type="button" @click="openSigning"><PenLine aria-hidden="true" :size="20" :stroke-width="2" /> Sign the guest book</button>
   </section>
 
+  <p v-if="status" role="status" class="guestbook-status">{{ status }}</p>
+  <p v-if="error && !signingOpen" role="alert" class="error">{{ error }}</p>
+
   <section class="stack guestbook-pages" aria-label="Guestbook signings">
-    <h2>Signatures</h2>
     <p v-if="busy && !entries.length">Loading signings…</p>
-    <p v-else-if="!entries.length">No signings yet. Be the first to sign the book.</p>
+    <p v-else-if="!entries.length" class="guestbook-empty-page">No signings yet. Be the first to sign the book.</p>
     <ol v-else class="guestbook-entries">
       <li v-for="entry in entries" :key="entry.id" class="guestbook-entry-page">
         <div class="guestbook-entry-copy">
@@ -213,4 +205,33 @@ void load()
       </li>
     </ol>
   </section>
+
+  <div v-if="signingOpen" class="guestbook-sheet-backdrop" @click.self="closeSigning">
+    <article class="guestbook-open-book" role="dialog" aria-modal="true" aria-label="Sign the guest book">
+      <button type="button" class="guestbook-close" aria-label="Close guest book" @click="closeSigning"><X aria-hidden="true" :size="22" :stroke-width="2" /></button>
+      <form class="guestbook-page-form stack" @submit.prevent="submit">
+        <label>Signature <input ref="signatureInput" v-model="name" maxlength="40" required autocomplete="name" placeholder="Your name"></label>
+        <label>Note <textarea v-model="text" maxlength="500" rows="4" required placeholder="Merry Christmas!"></textarea></label>
+        <div class="guestbook-photo-controls stack">
+          <div class="border-picker" aria-label="Photo frame">
+            <button v-for="item in borders" :key="item.id" type="button" class="frame-tile" :class="{ selected: border === item.id }" :aria-pressed="border === item.id" :aria-label="item.name" @click="pickBorder(item.id)"><img :src="item.src" alt="" class="border-thumb"><span>{{ item.name }}</span></button>
+          </div>
+          <div class="booth-frame" :style="{ '--frame-ratio': String(currentBorder().width / currentBorder().height) }">
+            <video v-if="cameraOn" ref="video" muted autoplay playsinline></video>
+            <img v-else-if="image" :src="image" alt="Your framed guestbook photo preview">
+            <div v-else class="booth-placeholder"><Camera aria-hidden="true" :size="54" :stroke-width="2" /><span>Your framed photo will appear here.</span></div>
+            <img v-if="cameraOn" :src="currentBorder().src" alt="" class="booth-frame-overlay" aria-hidden="true">
+          </div>
+          <div class="actions">
+            <button v-if="!cameraOn && !image" type="button" :disabled="busy" @click="startCamera"><Camera aria-hidden="true" :size="20" :stroke-width="2" /> Start camera</button>
+            <button v-if="cameraOn" type="button" :disabled="busy" @click="capture">Capture photo</button>
+            <button v-if="image" type="button" class="secondary" :disabled="busy" @click="startCamera">Retake</button>
+            <button v-if="image" type="button" class="secondary" :disabled="busy" @click="removePhoto">Remove photo</button>
+          </div>
+        </div>
+        <p v-if="error" role="alert" class="error">{{ error }}</p>
+        <button :disabled="busy || !name.trim() || !text.trim()"><PenLine aria-hidden="true" :size="20" :stroke-width="2" /> Sign the guest book</button>
+      </form>
+    </article>
+  </div>
 </template>
