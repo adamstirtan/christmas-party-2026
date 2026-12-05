@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Monitor } from '@lucide/vue'
+import { Monitor, Trophy } from '@lucide/vue'
 import { api, message, type Board } from './api'
 import Qr from './Qr.vue'
 
@@ -8,6 +8,7 @@ const board = ref<Board>()
 const error = ref('')
 const joinUrl = `${location.origin}/`
 const highlights = computed(() => board.value?.events ?? [])
+const mainEventScores = computed(() => board.value?.nesHighScores?.slice(0, 10) ?? [])
 let polling = false
 let pollTimer = 0
 
@@ -29,6 +30,20 @@ onBeforeUnmount(() => { clearInterval(pollTimer) })
 <template>
   <p class="eyebrow">Live party scoreboard</p>
   <p v-if="error" class="error" role="alert">{{ board ? 'Showing the last update. ' : '' }}{{ error }}</p>
+  <section class="main-event main-event--scores" aria-labelledby="main-event-title">
+    <div class="main-event-copy">
+      <p class="eyebrow">Main event · Top 10</p>
+      <h2 id="main-event-title">Video Armageddon</h2>
+    </div>
+    <Trophy class="main-event-art" aria-hidden="true" :size="140" :stroke-width="1.15" />
+    <ol v-if="mainEventScores.length" class="arcade-scores" role="list">
+      <li v-for="(score, index) in mainEventScores" :key="`${score.name}-${score.score}`">
+        <span class="arcade-rank" :aria-label="`Rank ${index + 1}`">{{ String(index + 1).padStart(2, '0') }}</span>
+        <strong>{{ score.name }}</strong><span class="arcade-score">{{ score.score.toLocaleString() }}</span>
+      </li>
+    </ol>
+    <p v-else>{{ board ? 'No scores yet. Who will be The Wizard?' : 'Waiting for main event scores…' }}</p>
+  </section>
   <div class="board">
     <section class="card standings">
       <h2>Leaderboard</h2>
@@ -75,13 +90,6 @@ onBeforeUnmount(() => { clearInterval(pollTimer) })
     <header><h2>Santa’s Rooftop Dash</h2><span>Top 10</span></header>
     <ol v-if="board?.rooftopHighScores?.length" class="arcade-scores">
       <li v-for="(score, index) in board.rooftopHighScores.slice(0, 10)" :key="`${score.name}-${score.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ score.name }}</strong><span class="arcade-score">{{ score.score.toLocaleString() }}</span></li>
-    </ol>
-    <p v-else class="arcade-empty">No scores yet. Be the first name on the board.</p>
-  </section>
-  <section class="arcade-board">
-    <header><h2>Video Armageddon</h2><span>Top 10</span></header>
-    <ol v-if="board?.nesHighScores?.length" class="arcade-scores">
-      <li v-for="(score, index) in board.nesHighScores.slice(0, 10)" :key="`${score.name}-${score.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ score.name }}</strong><span class="arcade-score">{{ score.score.toLocaleString() }}</span></li>
     </ol>
     <p v-else class="arcade-empty">No scores yet. Be the first name on the board.</p>
   </section>

@@ -1,12 +1,26 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
-import { ArrowLeft, Snowflake } from '@lucide/vue'
-import { player } from './api'
-import { partyName } from './party'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ArrowLeft, UserRound } from '@lucide/vue'
+import { player, setPlayer } from './api'
 
 const route = useRoute()
+const router = useRouter()
 const isScreensaver = computed(() => route.path === '/screensaver')
+const playerDialog = ref<HTMLDialogElement>()
+const changeNameLocation = computed(() => ({
+  path: '/',
+  query: { editName: '1', next: route.meta.player || route.meta.requiresPlayer ? route.fullPath : route.path === '/' ? route.query.next : undefined },
+}))
+
+watch(() => route.fullPath, () => playerDialog.value?.close())
+
+async function logOut() {
+  playerDialog.value?.close()
+  await router.replace('/')
+  setPlayer(null)
+}
+
 const snowCanvas = ref<HTMLCanvasElement>()
 type Flake = { x: number; y: number; radius: number; speed: number; sway: number; phase: number; rotation: number; spin: number; opacity: number; shape: number }
 let flakes: Flake[] = []
@@ -251,25 +265,34 @@ onBeforeUnmount(() => {
 
 <template>
   <canvas v-if="$route.path !== '/print-qr'" ref="snowCanvas" class="snow" :class="{ 'snow--screensaver': isScreensaver }" aria-hidden="true"></canvas>
-  <RouterView v-if="isScreensaver" :key="$route.path" />
-  <header v-if="!isScreensaver" class="party-header">
+  <RouterView v-if="isScreensaver && player" :key="$route.path" />
+  <header v-if="!isScreensaver && player" class="party-header">
     <div class="nav">
-      <RouterLink to="/" class="brand"><Snowflake aria-hidden="true" :size="20" :stroke-width="2" /> {{ partyName }}</RouterLink>
       <nav aria-label="Party navigation">
         <RouterLink to="/stations" :class="{ 'nav-current': $route.meta.player || $route.path.startsWith('/station/') }">Games</RouterLink>
         <RouterLink to="/display">Scoreboard</RouterLink>
         <RouterLink to="/guestbook">Guestbook</RouterLink>
+        <button class="nav-player" type="button" aria-label="Player options" aria-haspopup="dialog" @click="playerDialog?.showModal()">
+          <UserRound aria-hidden="true" :size="20" />
+        </button>
       </nav>
     </div>
+    <dialog ref="playerDialog" class="card player-dialog" aria-labelledby="player-dialog-title">
+      <div class="stack">
+        <h2 id="player-dialog-title">Player options</h2>
+        <p>Playing as <strong>{{ player.name }}</strong></p>
+        <RouterLink class="button" :to="changeNameLocation" @click="playerDialog?.close()">Use a different name</RouterLink>
+        <p>Logging out ends this session. To play again, join with a different name.</p>
+        <div class="actions">
+          <button class="secondary" type="button" autofocus @click="playerDialog?.close()">Cancel</button>
+          <button class="danger" type="button" @click="logOut">Log out</button>
+        </div>
+      </div>
+    </dialog>
     <div class="nav-lights" aria-hidden="true"><span v-for="n in 28" :key="n" :style="`--i:${n}`"></span></div>
   </header>
   <main v-if="!isScreensaver" class="page">
-    <RouterLink v-if="$route.meta.player || $route.path.startsWith('/station/')" class="back-link" to="/stations"><ArrowLeft aria-hidden="true" :size="18" :stroke-width="2" /> All games</RouterLink>
-    <section v-if="$route.meta.player && !player" class="card stack">
-      <h1>Join the party to play</h1>
-      <p>Enter your name and we'll bring you right back to this game.</p>
-      <RouterLink class="button" :to="{ path: '/', query: { next: $route.fullPath } }">Join the party</RouterLink>
-    </section>
-    <RouterView v-else :key="$route.path" />
+    <RouterLink v-if="player && ($route.meta.player || $route.path.startsWith('/station/'))" class="back-link" to="/stations"><ArrowLeft aria-hidden="true" :size="18" :stroke-width="2" /> All games</RouterLink>
+    <RouterView v-if="player || !($route.meta.player || $route.meta.requiresPlayer)" :key="$route.path" />
   </main>
 </template>

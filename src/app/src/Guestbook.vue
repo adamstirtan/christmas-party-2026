@@ -195,10 +195,10 @@ void load()
 </script>
 
 <template>
+  <p class="eyebrow">Guestbook</p>
   <section class="guestbook-sign-callout">
     <div>
       <h1>Signatures</h1>
-      <p>Read what everyone has left, then add yours.</p>
     </div>
     <button type="button" @click="openSigning"><PenLine aria-hidden="true" :size="20" :stroke-width="2" /> Sign the guest book</button>
   </section>

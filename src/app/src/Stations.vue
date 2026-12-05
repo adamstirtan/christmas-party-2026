@@ -17,30 +17,15 @@ const visibleStations = computed(() => {
     if (hiddenShown) return false
     hiddenShown = true
     return true
-  })
+  }).sort((a, b) => b.points - a.points)
 })
+const mainEvent = computed(() => visibleStations.value.find(item => item.type === 'nes'))
+const otherStations = computed(() => visibleStations.value.filter(item => item !== mainEvent.value))
 const games = ['cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'nes', 'snowball']
 const icons = { cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2, snowball: Snowflake }
-const descriptions: Record<string, string> = {
-  cookie: 'Catch cookies. Dodge the bombs.',
-  hidden: 'Somewhere in this house, a QR code is hiding.',
-  eggnog: 'Tap like the eggnog owes you money.',
-  ornament: 'Flip it, hook it, do not drop the streak.',
-  launch: 'Send a present flying. Physics may help.',
-  rooftop: 'Sprint the rooftops. Mind the chimneys.',
-  nes: 'Are you The Wizard?',
-  snowball: 'Stack the snowballs. Mind the wobble.',
-}
-const kickers: Record<string, string> = {
-  cookie: 'Face game',
-  hidden: 'Secret hunt',
-  eggnog: 'Tap sprint',
-  ornament: 'Assembly line',
-  launch: 'Lucky bounce',
-  rooftop: 'Endless dash',
-  nes: 'SMB3',
-  snowball: 'Tower builder',
-}
+const meterBars = 5
+const pointsScale = computed(() => Math.max(10, ...visibleStations.value.map(item => item.points)))
+function filledBars(points: number) { return Math.ceil(points / pointsScale.value * meterBars) }
 function load() { return run(async () => { stations.value = (await api<Station[]>('stations')).filter(item => item.type !== 'selfie' && item.slug !== 'selfie') }) }
 function claim() {
   if (!station.value || typeof route.query.token !== 'string') return
@@ -52,24 +37,42 @@ void load()
 </script>
 
 <template>
+  <p v-if="!$route.params.slug" class="eyebrow">{{ player ? `Playing as ${player.name}` : 'Pick a game to get started' }}</p>
   <p v-if="error" role="alert" class="error">{{ error }}</p>
   <button v-if="error && !stations.length" @click="load"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry</button>
   <template v-if="!$route.params.slug">
-    <div class="games-intro">
-      <p class="eyebrow">{{ player ? `Playing as ${player.name}` : 'Pick a game to get started' }}</p>
-      <h1>Party games</h1>
-    </div>
     <p v-if="busy">Loading games…</p>
     <p v-else-if="!error && !visibleStations.length">No games are open yet.</p>
-    <div class="cards game-cards">
-      <RouterLink v-for="item in visibleStations" :key="item.slug" :class="['card', 'station', `station--${item.type}`]" :to="games.includes(item.type) ? `/${item.type}` : `/station/${encodeURIComponent(item.slug)}`">
-        <component :is="icons[item.type as keyof typeof icons] || Sparkles" class="game-watermark" aria-hidden="true" :size="128" :stroke-width="1.5" />
-        <span class="game-topline"><component :is="icons[item.type as keyof typeof icons] || Sparkles" class="game-icon" aria-hidden="true" :size="34" :stroke-width="2" /><span class="game-kicker">{{ kickers[item.type] || 'Party game' }}</span><span class="game-points">{{ item.points }} pts</span></span>
-        <strong class="game-title">{{ item.name }}</strong>
-        <span class="game-copy">{{ descriptions[item.type] }}</span>
-        <span class="game-play">Play <ChevronRight aria-hidden="true" :size="20" :stroke-width="2" /></span>
-      </RouterLink>
-    </div>
+    <section v-if="mainEvent" class="main-event" aria-labelledby="main-event-title">
+      <div class="main-event-copy">
+        <p class="eyebrow">The main event</p>
+        <h2 id="main-event-title">{{ mainEvent.name }}</h2>
+        <p>One controller. One high score to beat. Are you The Wizard?</p>
+        <div class="main-event-actions">
+          <RouterLink class="button" to="/nes">Play Video Armageddon <ChevronRight aria-hidden="true" :size="18" /></RouterLink>
+          <span>{{ mainEvent.points }} {{ mainEvent.points === 1 ? 'point' : 'points' }}</span>
+        </div>
+      </div>
+      <Gamepad2 class="main-event-art" aria-hidden="true" :size="140" :stroke-width="1.15" />
+    </section>
+    <section v-if="otherStations.length" class="other-games" aria-label="Other party games">
+      <h2 v-if="mainEvent">More party games</h2>
+      <div class="cards game-cards">
+        <RouterLink v-for="item in otherStations" :key="item.slug" :class="['card', 'station', `station--${item.type}`]" :to="games.includes(item.type) ? `/${item.type}` : `/station/${encodeURIComponent(item.slug)}`">
+          <span class="game-icon"><component :is="icons[item.type as keyof typeof icons] || Sparkles" aria-hidden="true" :size="24" :stroke-width="1.75" /></span>
+          <span class="game-details">
+            <strong class="game-title">{{ item.name }}</strong>
+            <span class="game-points">
+              <span class="game-meter" aria-hidden="true">
+                <span v-for="bar in meterBars" :key="bar" :class="{ 'game-meter-filled': bar <= filledBars(item.points) }" :style="{ '--bar': bar }"></span>
+              </span>
+              {{ item.points }} {{ item.points === 1 ? 'point' : 'points' }}
+            </span>
+          </span>
+          <ChevronRight class="game-chevron" aria-hidden="true" :size="18" />
+        </RouterLink>
+      </div>
+    </section>
   </template>
   <section v-else class="card stack">
     <template v-if="station">

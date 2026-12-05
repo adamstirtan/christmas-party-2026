@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Pencil, ScanLine, Snowflake, UserRound } from '@lucide/vue'
+import { ArrowRight, Pencil, UserRound } from '@lucide/vue'
 import { api, player, setPlayer, useAction, type Player } from './api'
 import { partyName } from './party'
 
@@ -12,9 +12,16 @@ const switchButton = ref<HTMLButtonElement>()
 const route = useRoute()
 const router = useRouter()
 const { busy, error, run } = useAction()
-const destination = computed(() => {
+const returnRoute = computed(() => {
   const target = route.query.next
-  return typeof target === 'string' && /^\/(?:station\/[^/\\?#]+|cookie|eggnog|ornament|launch|rooftop|nes|snowball)(?:\?|$)/.test(target) ? target : '/stations'
+  if (typeof target !== 'string' || !/^\/(?![/\\])/.test(target)) return
+  const resolved = router.resolve(target)
+  if (resolved.meta.player || resolved.meta.requiresPlayer) return resolved
+})
+const destination = computed(() => returnRoute.value?.fullPath ?? '/stations')
+const playLabel = computed(() => {
+  if (!returnRoute.value || returnRoute.value.path === '/stations') return 'Explore games'
+  return returnRoute.value.meta.player || returnRoute.value.path.startsWith('/station/') ? 'Continue to game' : 'Continue'
 })
 const heading = computed(() => player.value && switchingName.value ? 'Use a different name' : player.value ? 'Ready to play?' : 'Join the party')
 
@@ -26,6 +33,10 @@ async function startSwitch() {
 }
 
 async function cancelSwitch() {
+  if (route.query.editName === '1') {
+    const { editName, ...query } = route.query
+    await router.replace({ path: '/', query })
+  }
   name.value = ''
   error.value = ''
   switchingName.value = false
@@ -33,9 +44,18 @@ async function cancelSwitch() {
   switchButton.value?.focus()
 }
 
+watch(() => route.query.editName, (editName, previous) => {
+  if (editName === '1' && player.value) void startSwitch()
+  else if (previous === '1') switchingName.value = false
+}, { immediate: true })
+
 function join() {
   return run(async () => {
-    setPlayer(await api<Player>('players', { name: name.value.trim() }))
+    const previousPlayer = player.value
+    const joinedPlayer = await api<Player>('players', { name: name.value.trim() })
+    // Do not restore a session if the guest logged out while joining.
+    if (player.value !== previousPlayer) return
+    setPlayer(joinedPlayer)
     switchingName.value = false
     await router.replace(destination.value)
   })
@@ -44,14 +64,26 @@ function join() {
 
 <template>
   <section class="card welcome" aria-labelledby="party-title">
-    <div class="welcome-intro">
-      <div class="welcome-kicker">
-        <span class="welcome-emblem"><Snowflake aria-hidden="true" :size="26" :stroke-width="1.5" /></span>
-        <span class="eyebrow">The Christmas game night</span>
-      </div>
-      <h1 id="party-title">{{ partyName }}</h1>
-      <p>Play in any order, earn points, and see who tops the scoreboard.</p>
-    </div>
+    <header class="welcome-masthead">
+      <svg class="welcome-ornaments" viewBox="0 0 320 76" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+        <g opacity=".56">
+          <path d="M112 0v18m-4 0h8v5h-8zM212 0v27m-3 0h6v4h-6z" />
+          <circle cx="112" cy="34" r="11" />
+          <circle cx="212" cy="39" r="8" />
+          <path d="M102 33q10 6 20 0m83 5q7 4 14 0" />
+        </g>
+        <g fill="currentColor" stroke="none" opacity=".7">
+          <path d="M76 27q0 6 6 6-6 0-6 6 0-6-6-6 6 0 6-6Zm169 21q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5ZM134 55q0 4 4 4-4 0-4 4 0-4-4-4 4 0 4-4Z" />
+          <circle cx="88" cy="53" r="1.2" />
+          <circle cx="236" cy="24" r="1.2" />
+          <circle cx="192" cy="58" r="1.2" />
+        </g>
+        <path d="M160 0v11m-6 0h12v6h-12z" />
+        <circle cx="160" cy="38" r="21" fill="currentColor" fill-opacity=".08" />
+        <path d="M140 31q20 13 40 0m-40 14q20 13 40 0M160 28q0 10 10 10-10 0-10 10 0-10-10-10 10 0 10-10Z" />
+      </svg>
+      <h1 id="party-title" class="welcome-title">{{ partyName }}</h1>
+    </header>
 
     <section class="welcome-panel" aria-labelledby="welcome-heading">
       <h2 id="welcome-heading">{{ heading }}</h2>
@@ -61,7 +93,7 @@ function join() {
           <p>Playing as <strong>{{ player.name }}</strong></p>
         </div>
         <RouterLink class="button welcome-primary" :to="destination">
-          {{ destination === '/stations' ? 'Explore games' : 'Continue to game' }}
+          {{ playLabel }}
           <ArrowRight aria-hidden="true" :size="20" />
         </RouterLink>
         <button ref="switchButton" class="welcome-quiet" type="button" @click="startSwitch">
@@ -73,32 +105,41 @@ function join() {
         <input id="name" ref="nameInput" v-model="name" required maxlength="40" autocomplete="given-name" aria-label="First name or nickname" placeholder="First name or nickname" :readonly="busy">
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <button class="welcome-primary" :disabled="busy || !name.trim()">
-          {{ busy ? 'Joining…' : destination === '/stations' ? 'Join & explore games' : 'Join & continue to game' }}
+          {{ busy ? 'Joining…' : `Join & ${playLabel.toLowerCase()}` }}
           <ArrowRight aria-hidden="true" :size="20" />
         </button>
         <button v-if="player" class="welcome-quiet" type="button" :disabled="busy" @click="cancelSwitch">Cancel</button>
       </form>
     </section>
 
-    <p class="welcome-tip"><ScanLine aria-hidden="true" :size="20" /> <span>Found a QR code? Scan it to unlock points!</span></p>
   </section>
 </template>
 
 <style scoped>
 .welcome {
+  --welcome-padding: clamp(1rem, 4vw, 2.5rem);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(1.25rem, 4vw, 2.25rem);
-  padding: clamp(1rem, 4vw, 2.5rem);
+  padding: var(--welcome-padding);
   border-radius: 1.75rem;
   background: radial-gradient(ellipse at top left, rgb(255 214 129 / .13), transparent 58%), var(--glass-bg);
 }
-.welcome-intro { display: grid; gap: .95rem; }
-.welcome-intro h1 { max-width: 12ch; font-size: clamp(2rem, 5.6vw, 4rem); letter-spacing: -.035em; text-wrap: balance; }
-.welcome-intro p { max-width: 32ch; text-wrap: pretty; }
-.welcome-kicker, .welcome-player, .welcome-tip { display: flex; align-items: center; gap: .7rem; }
-.welcome-emblem, .welcome-avatar {
+.welcome-masthead {
+  display: grid;
+  align-self: start;
+  justify-items: center;
+  row-gap: .5rem;
+  min-width: 0;
+  margin-top: calc(-1 * var(--welcome-padding));
+  padding: 0 0 .4rem;
+  background: radial-gradient(ellipse at 50% 20%, rgb(255 214 129 / .16), transparent 68%);
+}
+.welcome-ornaments { display: block; width: min(100%, 19rem); height: auto; color: var(--gold); filter: drop-shadow(0 0 .5rem rgb(255 214 129 / .25)); }
+.welcome-title { max-width: 12ch; font-size: clamp(2rem, 5.6vw, 4rem); letter-spacing: -.035em; text-align: center; text-wrap: balance; text-shadow: 0 .15rem 1.1rem rgb(255 214 129 / .16); }
+.welcome-player { display: flex; align-items: center; gap: .7rem; }
+.welcome-avatar {
   display: grid;
   flex: none;
   place-items: center;
@@ -106,7 +147,6 @@ function join() {
   color: var(--gold);
   background: rgb(255 214 129 / .11);
 }
-.welcome-emblem { width: 2.75rem; height: 2.75rem; border: 1px solid rgb(255 214 129 / .35); }
 .welcome-avatar { width: 2.5rem; height: 2.5rem; }
 .welcome-panel {
   display: grid;
@@ -140,12 +180,9 @@ function join() {
 .welcome-quiet { justify-self: center; padding: .35rem .6rem; border-radius: .75rem; background: transparent; color: var(--gold); font-size: .9rem; }
 .welcome-quiet:hover { background: rgb(255 247 223 / .08); }
 .welcome-quiet svg { width: 1rem; height: 1rem; }
-.welcome-tip { grid-column: 1 / -1; align-items: flex-start; padding-top: .9rem; border-top: 1px solid var(--glass-border); font-size: .9rem; }
-.welcome-tip svg { flex: none; color: var(--gold); margin-top: .1rem; }
 
 @media (max-width: 680px) {
   .welcome { grid-template-columns: minmax(0, 1fr); }
-  .welcome-intro { gap: .65rem; }
-  .welcome-intro h1 { max-width: none; text-wrap: wrap; }
+  .welcome-title { max-width: none; font-size: clamp(1rem, 6vw, 2rem); text-wrap: wrap; }
 }
 </style>

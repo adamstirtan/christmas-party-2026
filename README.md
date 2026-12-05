@@ -2,7 +2,9 @@
 
 A mobile-first Christmas party game app with seven challenges, a live projector scoreboard, a guestbook, and a host dashboard. Guests join with just a name and can choose games in any order or scan a QR sign. The browser remembers their player key; use the same browser when scanning each code.
 
-Returning guests can choose **Use a different name** on the home page. This starts a new player session without moving points from the previous session.
+Returning guests can use the player icon in the navigation to log out or choose **Use a different name**. Switching names starts a new player session without moving points from the previous session.
+
+Guests must join by name to open the games, scoreboard, or guestbook in the app. Direct links return guests to the requested page after joining. Join by name on the projector browser before opening the scoreboard or TV screensaver.
 
 ## Set up Airtable
 
@@ -19,6 +21,8 @@ Create these tables in a dedicated party base. Field names are case-sensitive. *
 | Guestbook | `Name` (text); `Message`, `ImageUrl` (long text); `CreatedAt` (date) |
 
 Import the sample CSV in [`data/`](./data/) into an **existing** Stations table, or add the rows by hand. Mark all desired rows `Active`, preserve the provided slugs/types, and set a unique hidden token in each hidden station's `ConfigJson`: `{"token":"your-random-value-at-least-16-characters"}`. Leave other station config fields blank. Enter nonnegative point values. Do not put hidden tokens in public QR codes or commit them. Avoid editing score tables while the game is running.
+
+The app reads station points from Airtable. To apply the updated sample values to an existing party, set `Points` to `5` on the `cookie` and `ornament` rows without reimporting the CSV.
 
 Scores are calculated from the Airtable Attempts and Events records, not `Players.TotalScore`. The scoreboard ticker combines current station records with host adjustments. Cookie and eggnog keep the best score in normal party operation, with writes serialized per Functions worker and Airtable upserts keyed on player/station. Airtable does not provide a compare-and-swap for simultaneous best-score writes across worker instances, and another worker can serve cached standings for up to 15 seconds. This is designed for a small, trust-based house party, not a high-concurrency competition. A new browser or clearing browser data creates a new player; names are not identities. Monitor the Airtable request quota, especially if using a free plan.
 

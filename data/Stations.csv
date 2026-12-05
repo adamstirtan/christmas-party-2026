@@ -1,7 +1,7 @@
 Slug,Name,Type,Points,Active,SortOrder
-cookie,Olivia’s Cookie Crunch,cookie,2,true,1
+cookie,Olivia’s Cookie Crunch,cookie,5,true,1
 eggnog,Jack’s Chug Challenge,eggnog,2,true,2
-ornament,Andrea’s Ornament Assembly Line,ornament,2,true,3
+ornament,Andrea’s Ornament Assembly Line,ornament,5,true,3
 launch,Adam’s Present Launch,launch,2,true,4
 rooftop,Santa’s Rooftop Dash,rooftop,2,true,5
 nes,Video Armageddon,nes,10,true,6

@@ -67,7 +67,7 @@ function scheduleSleigh(first = false) {
   sleighTimer = window.setTimeout(() => {
     const sleigh: SleighPass = {
       id: nextId++,
-      top: 10 + Math.random() * 22,
+      top: 8 + Math.random() * 10,
       duration: 13 + Math.random() * 5,
       reverse: Math.random() < 0.5,
     }
@@ -105,18 +105,20 @@ onBeforeUnmount(() => {
       <img src="/santa-sleigh.png" alt="">
     </div>
   </div>
-  <div class="nav-lights screensaver-lights" aria-hidden="true"><span v-for="n in 36" :key="n" :style="`--i:${n}`"></span></div>
-  <div class="marquee-banner screensaver-ticker" aria-label="Party highlights">
-    <span class="marquee-label">Party highlights</span>
-    <div class="marquee-window">
-      <div v-if="highlights.length" class="marquee-track">
-        <span v-for="(item, index) in [...highlights, ...highlights]" :key="index" class="marquee-item"><strong>{{ item.name }}</strong> {{ item.message }} <em>{{ item.points }} pts</em></span>
+  <div class="nav-lights screensaver-lights" aria-hidden="true"><span v-for="n in 32" :key="n" :style="`--i:${n}`"></span></div>
+  <div class="screensaver-dock">
+    <section class="screensaver-qr" aria-label="Join the party">
+      <Qr :url="joinUrl" label="Scan to join the party" />
+      <strong>Scan to join</strong>
+    </section>
+    <section class="screensaver-highlights" aria-labelledby="screensaver-highlights-title">
+      <h2 id="screensaver-highlights-title" class="eyebrow">Party highlights</h2>
+      <div class="marquee-window">
+        <div v-if="highlights.length" class="marquee-track">
+          <span v-for="(item, index) in [...highlights, ...highlights]" :key="index" class="marquee-item" :aria-hidden="index >= highlights.length ? 'true' : undefined"><strong>{{ item.name }}</strong> {{ item.message }} <em>{{ item.points }} pts</em></span>
+        </div>
+        <p v-else class="marquee-empty">Waiting for the first score…</p>
       </div>
-      <p v-else class="marquee-empty">Waiting for the first score…</p>
-    </div>
+    </section>
   </div>
-  <section class="screensaver-qr" aria-label="Join the party">
-    <Qr :url="joinUrl" label="Scan to join the party" />
-    <strong>Scan to join</strong>
-  </section>
 </template>
