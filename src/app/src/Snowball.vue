@@ -183,7 +183,6 @@ onBeforeUnmount(() => { stop(); if (audio) void audio.close().catch(() => undefi
             <path :d="`M${topLayer.x} ${towerTopY - 14} l26 5 l-26 5 z`" fill="#ff8c42" />
           </g>
         </g>
-        <line x1="400" y1="0" :x2="ball.x" :y2="ball.y - 15" stroke="#ffd681" stroke-width="4" stroke-dasharray="8 7" />
         <rect :x="ball.x - ball.width / 2" :y="ball.y - 15" :width="ball.width" height="30" rx="10" fill="#ffffff" stroke="#cfe8ff" stroke-width="3" />
         <text x="400" y="42" text-anchor="middle" class="launch-distance-label">HEIGHT</text>
         <text x="400" y="96" text-anchor="middle" class="launch-distance">{{ height }}</text>
