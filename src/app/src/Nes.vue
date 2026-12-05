@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Play } from '@lucide/vue'
+import { Pause, Play } from '@lucide/vue'
 import { Controller, NES } from 'jsnes'
 import { api, useAction, type Award, type NesHighScore } from './api'
 
@@ -175,18 +175,18 @@ function setStickDirections(next: Set<number>) {
 function stickVector(event: PointerEvent) {
   const dx = event.clientX - stickStartX
   const dy = event.clientY - stickStartY
-  const radius = 56
+  const radius = 68
   const distance = Math.hypot(dx, dy)
   const scale = distance > radius ? radius / distance : 1
   stickKnob.value = { x: dx * scale, y: dy * scale }
   const next = new Set<number>()
-  if (distance >= 14) {
+  if (distance >= 26) {
     const nx = dx / radius
     const ny = dy / radius
-    if (nx < -0.32) next.add(Controller.BUTTON_LEFT)
-    if (nx > 0.32) next.add(Controller.BUTTON_RIGHT)
-    if (ny < -0.32) next.add(Controller.BUTTON_UP)
-    if (ny > 0.32) next.add(Controller.BUTTON_DOWN)
+    if (nx < -0.38) next.add(Controller.BUTTON_LEFT)
+    if (nx > 0.38) next.add(Controller.BUTTON_RIGHT)
+    if (ny < -0.38) next.add(Controller.BUTTON_UP)
+    if (ny > 0.38) next.add(Controller.BUTTON_DOWN)
   }
   setStickDirections(next)
 }
@@ -588,7 +588,7 @@ onBeforeUnmount(() => {
           <span v-if="!stickActive" class="nes-stick-hint">Swipe</span>
         </div>
         <div class="nes-deck-center">
-          <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_START)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>Start</button>
+          <button type="button" aria-label="Start / pause" @pointerdown.prevent="touchPress($event, Controller.BUTTON_START)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent><Pause aria-hidden="true" :size="18" :stroke-width="2" /></button>
         </div>
         <div class="nes-actions" @pointerdown.prevent="actionDown" @pointermove.prevent="actionMove" @pointerup.prevent="actionUp" @pointercancel.prevent="actionUp" @lostpointercapture="actionUp" @contextmenu.prevent>
           <button ref="bButton" type="button" :class="{ active: actionPressed.includes(Controller.BUTTON_B) }">B</button>
