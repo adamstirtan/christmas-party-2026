@@ -201,7 +201,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="card stack">
+  <section class="card stack ornament-page">
     <p class="eyebrow">Station · Assembly line</p>
     <h1>Andrea’s Ornament Assembly Line</h1>
     <p>One ornament stops in the centre. Flip it upright, add a hook if needed, then slide it. Slide too early and you lose a life. Keep going until you end your shift or run out of lives.</p>
@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
 
     <div v-if="mode !== 'done'" class="game-stage ornament-stage">
       <div class="ornament-frame">
-      <svg viewBox="0 0 800 360" role="img" aria-label="Ornament assembly line">
+      <svg viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ornament assembly line">
         <defs>
           <linearGradient id="workshopSky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#123524" />
