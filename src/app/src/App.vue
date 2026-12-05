@@ -18,6 +18,8 @@ let blowerActive = false
 let blowerX = -80
 let blowerDir = 1
 let nextBlowerAt = 0
+const blowerImage = new Image()
+blowerImage.src = '/snowblower-person.png'
 let width = 0
 let height = 0
 const binSize = 8
@@ -107,32 +109,15 @@ function clearSnowAt(x: number) {
 }
 
 function drawBlower(context: CanvasRenderingContext2D, seconds: number) {
+  if (!blowerImage.complete || !blowerImage.naturalWidth) return
   const baseY = height - 3
+  const spriteWidth = 68
+  const spriteHeight = spriteWidth * blowerImage.naturalHeight / blowerImage.naturalWidth
+  const bob = Math.sin(seconds * 9) * 0.8
   context.save()
   context.translate(blowerX, baseY)
   context.scale(blowerDir, 1)
-  const step = Math.sin(seconds * 9) * 3
-  context.lineCap = 'round'
-  context.strokeStyle = '#24365e'
-  context.lineWidth = 4
-  context.beginPath(); context.moveTo(-6, -16); context.lineTo(-9 + step, -1); context.stroke()
-  context.beginPath(); context.moveTo(-6, -16); context.lineTo(-3 - step, -1); context.stroke()
-  context.fillStyle = '#d64541'
-  context.beginPath(); context.roundRect(-12, -34, 13, 20, 5); context.fill()
-  context.fillStyle = '#f2c79b'
-  context.beginPath(); context.arc(-6, -40, 6, 0, Math.PI * 2); context.fill()
-  context.fillStyle = '#ffd681'
-  context.beginPath(); context.roundRect(-13, -47, 14, 5, 2); context.fill()
-  context.strokeStyle = '#d64541'
-  context.lineWidth = 4
-  context.beginPath(); context.moveTo(-1, -28); context.lineTo(10, -20); context.stroke()
-  context.fillStyle = '#ffb35c'
-  context.beginPath(); context.roundRect(8, -20, 24, 16, 4); context.fill()
-  context.fillStyle = '#24365e'
-  context.beginPath(); context.roundRect(24, -30, 6, 13, 2); context.fill()
-  context.fillStyle = '#10291f'
-  context.beginPath(); context.arc(14, -3, 4, 0, Math.PI * 2); context.fill()
-  context.beginPath(); context.arc(28, -3, 4, 0, Math.PI * 2); context.fill()
+  context.drawImage(blowerImage, -spriteWidth / 2, -spriteHeight + bob, spriteWidth, spriteHeight)
   context.restore()
 }
 
@@ -144,11 +129,11 @@ function updateBlower(context: CanvasRenderingContext2D, now: number) {
   }
   if (blowerActive) {
     blowerX += blowerDir * 1.05
-    clearSnowAt(blowerX + blowerDir * 24)
+    clearSnowAt(blowerX + blowerDir * 28)
     for (let i = 0; i < 3; i++) {
       spray.push({
-        x: blowerX + blowerDir * 27,
-        y: height - 30,
+        x: blowerX + blowerDir * 30,
+        y: height - 38,
         vx: blowerDir * (1.6 + Math.random() * 1.8),
         vy: -(2.6 + Math.random() * 2.2),
         radius: 1.4 + Math.random() * 2.4,
