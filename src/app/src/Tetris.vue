@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ChevronDown, ChevronLeft, ChevronRight, Pause, Play } from '@lucide/vue'
+import { Pause, Play } from '@lucide/vue'
 import { Controller, NES } from 'jsnes'
 import { api, useAction, type Award, type TetrisHighScore } from './api'
 
@@ -20,7 +20,13 @@ const finalScore = ref(0)
 const endReason = ref('')
 const result = ref<Award>()
 const highScores = ref<TetrisHighScore[]>([])
-const pressed = ref<number[]>([])
+const stickActive = ref(false)
+const stickOrigin = ref({ x: 0, y: 0 })
+const stickKnob = ref({ x: 0, y: 0 })
+const stickDirs = ref<number[]>([])
+const bButton = ref<HTMLElement>()
+const aButton = ref<HTMLElement>()
+const actionPressed = ref<number[]>([])
 const { busy, error, run } = useAction()
 
 const sprintLength = 120
@@ -53,6 +59,7 @@ let frameCount = 0
 let startPulseFrame = -1
 let startReleaseFrame = -1
 let sprintStartedAt = 0
+let gameplayFrames = 0
 let lastStartPulseAt = 0
 let saved = false
 let audio: AudioContext | undefined
@@ -131,22 +138,142 @@ function touchPress(event: PointerEvent, button: number) {
   const target = event.currentTarget as HTMLElement
   try { target.setPointerCapture(event.pointerId) } catch { /* Pointer capture is best-effort on iOS. */ }
   activePointers.set(event.pointerId, button)
-  if (!pressed.value.includes(button)) pressed.value = [...pressed.value, button]
   press(button)
 }
 function touchRelease(event: PointerEvent) {
   const button = activePointers.get(event.pointerId)
-  if (button !== undefined) {
-    release(button)
-    pressed.value = pressed.value.filter(item => item !== button)
-  }
+  if (button !== undefined) release(button)
   activePointers.delete(event.pointerId)
+  stickUp(event)
+  actionUp(event)
 }
+
+let stickPointerId: number | undefined
+let stickStartX = 0
+let stickStartY = 0
+let stickButtons = new Set<number>()
+
+function setStickDirections(next: Set<number>) {
+  for (const button of next) if (!stickButtons.has(button)) press(button)
+  for (const button of stickButtons) if (!next.has(button)) release(button)
+  stickButtons = next
+  stickDirs.value = [...next]
+}
+
+function stickVector(event: PointerEvent) {
+  const dx = event.clientX - stickStartX
+  const dy = event.clientY - stickStartY
+  const radius = 68
+  const distance = Math.hypot(dx, dy)
+  const scale = distance > radius ? radius / distance : 1
+  stickKnob.value = { x: dx * scale, y: dy * scale }
+  const next = new Set<number>()
+  if (distance >= 26) {
+    const nx = dx / radius
+    const ny = dy / radius
+    if (nx < -0.38) next.add(Controller.BUTTON_LEFT)
+    if (nx > 0.38) next.add(Controller.BUTTON_RIGHT)
+    if (ny < -0.38) next.add(Controller.BUTTON_UP)
+    if (ny > 0.38) next.add(Controller.BUTTON_DOWN)
+  }
+  setStickDirections(next)
+}
+
+function stickDown(event: PointerEvent) {
+  ensureAudio()
+  if (stickPointerId !== undefined) return
+  const target = event.currentTarget as HTMLElement
+  try { target.setPointerCapture(event.pointerId) } catch { /* Pointer capture is best-effort on iOS. */ }
+  const rect = target.getBoundingClientRect()
+  stickPointerId = event.pointerId
+  stickStartX = event.clientX
+  stickStartY = event.clientY
+  stickOrigin.value = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+  stickKnob.value = { x: 0, y: 0 }
+  stickActive.value = true
+  setStickDirections(new Set())
+}
+
+function stickMove(event: PointerEvent) {
+  if (event.pointerId !== stickPointerId) return
+  stickVector(event)
+}
+
+function stickUp(event: PointerEvent) {
+  if (event.pointerId !== stickPointerId) return
+  stickPointerId = undefined
+  stickActive.value = false
+  stickKnob.value = { x: 0, y: 0 }
+  setStickDirections(new Set())
+}
+
+let actionPointers = new Map<number, Set<number>>()
+let actionButtons = new Set<number>()
+
+function buttonsAt(event: PointerEvent) {
+  const next = new Set<number>()
+  const b = bButton.value?.getBoundingClientRect()
+  const a = aButton.value?.getBoundingClientRect()
+  if (!b || !a) return next
+  const pad = 12
+  const inRect = (rect: DOMRect) => event.clientX >= rect.left - pad && event.clientX <= rect.right + pad && event.clientY >= rect.top - pad && event.clientY <= rect.bottom + pad
+  if (inRect(b)) next.add(Controller.BUTTON_B)
+  if (inRect(a)) next.add(Controller.BUTTON_A)
+  if (!next.size) {
+    const top = Math.min(b.top, a.top) - pad
+    const bottom = Math.max(b.bottom, a.bottom) + pad
+    if (event.clientY >= top && event.clientY <= bottom && event.clientX >= b.left && event.clientX <= a.right) {
+      next.add(Controller.BUTTON_B)
+      next.add(Controller.BUTTON_A)
+    } else {
+      const bCenter = (b.left + b.right) / 2
+      const aCenter = (a.left + a.right) / 2
+      next.add(Math.abs(event.clientX - bCenter) <= Math.abs(event.clientX - aCenter) ? Controller.BUTTON_B : Controller.BUTTON_A)
+    }
+  }
+  return next
+}
+
+function syncActionButtons() {
+  const next = new Set<number>()
+  for (const buttons of actionPointers.values()) for (const button of buttons) next.add(button)
+  for (const button of next) if (!actionButtons.has(button)) press(button)
+  for (const button of actionButtons) if (!next.has(button)) release(button)
+  actionButtons = next
+  actionPressed.value = [...next]
+}
+
+function actionDown(event: PointerEvent) {
+  ensureAudio()
+  const target = event.currentTarget as HTMLElement
+  try { target.setPointerCapture(event.pointerId) } catch { /* Pointer capture is best-effort on iOS. */ }
+  actionPointers.set(event.pointerId, buttonsAt(event))
+  syncActionButtons()
+}
+
+function actionMove(event: PointerEvent) {
+  if (!actionPointers.has(event.pointerId)) return
+  actionPointers.set(event.pointerId, buttonsAt(event))
+  syncActionButtons()
+}
+
+function actionUp(event: PointerEvent) {
+  if (!actionPointers.delete(event.pointerId)) return
+  syncActionButtons()
+}
+
 function releaseAllButtons() {
   for (const button of [Controller.BUTTON_A, Controller.BUTTON_B, Controller.BUTTON_SELECT, Controller.BUTTON_START, Controller.BUTTON_UP, Controller.BUTTON_DOWN, Controller.BUTTON_LEFT, Controller.BUTTON_RIGHT]) release(button)
   activePointers.clear()
-  pressed.value = []
+  actionPointers.clear()
+  actionButtons.clear()
+  actionPressed.value = []
   gamepadButtons.clear()
+  stickPointerId = undefined
+  stickActive.value = false
+  stickKnob.value = { x: 0, y: 0 }
+  stickButtons.clear()
+  stickDirs.value = []
 }
 
 function pollGamepad() {
@@ -178,7 +305,7 @@ function loop(time: number) {
   let frames = 0
   while (accumulator >= frameStep && frames < 3) {
     pollGamepad()
-    if (frameCount === startPulseFrame) press(Controller.BUTTON_START)
+    if (frameCount === startPulseFrame && mode.value === 'armed') press(Controller.BUTTON_START)
     if (frameCount === startReleaseFrame) release(Controller.BUTTON_START)
     nes.frame()
     flushAudio()
@@ -237,6 +364,7 @@ function startSprint() {
   elapsed.value = 0
   endReason.value = ''
   sprintStartedAt = 0
+  gameplayFrames = 0
   lastStartPulseAt = performance.now()
   saved = false
   mode.value = 'armed'
@@ -283,10 +411,16 @@ function readState() {
 
   if (mode.value === 'armed') {
     if (gameState === 1) {
-      sprintStartedAt = performance.now()
-      elapsed.value = 0
-      mode.value = 'playing'
-      status.value = ''
+      gameplayFrames++
+      if (gameplayFrames >= 20) {
+        startPulseFrame = -1
+        startReleaseFrame = -1
+        release(Controller.BUTTON_START)
+        sprintStartedAt = performance.now()
+        elapsed.value = 0
+        mode.value = 'playing'
+        status.value = ''
+      }
     } else if (performance.now() - lastStartPulseAt > 1200) {
       lastStartPulseAt = performance.now()
       startPulseFrame = frameCount + 5
@@ -378,7 +512,7 @@ onBeforeUnmount(() => {
 
     <Teleport to="body">
     <div ref="wrap" class="nes-wrap" :class="{ 'nes-wrap--fullscreen': fullscreen }" @touchstart.prevent @touchmove.prevent>
-      <div v-if="mode === 'armed' || mode === 'playing'" class="tetris-hud" aria-label="Sprint status">
+      <div v-if="mode === 'playing'" class="tetris-hud" aria-label="Sprint status">
         <span>{{ clock }}</span>
         <span>{{ lines }} lines</span>
         <span>{{ score.toLocaleString() }}</span>
@@ -388,18 +522,23 @@ onBeforeUnmount(() => {
         <canvas ref="canvas" class="nes-screen" width="256" height="240" role="img" aria-label="Tetris emulator screen"></canvas>
       </div>
 
-      <div v-if="romReady && mode !== 'done'" class="nes-deck" aria-label="Tetris touch controls">
-        <div class="tetris-dpad" aria-label="Direction pad">
-          <button type="button" aria-label="Move left" :class="{ active: pressed.includes(Controller.BUTTON_LEFT) }" @pointerdown.prevent="touchPress($event, Controller.BUTTON_LEFT)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent><ChevronLeft aria-hidden="true" :size="26" :stroke-width="2" /></button>
-          <button type="button" aria-label="Soft drop" :class="{ active: pressed.includes(Controller.BUTTON_DOWN) }" @pointerdown.prevent="touchPress($event, Controller.BUTTON_DOWN)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent><ChevronDown aria-hidden="true" :size="26" :stroke-width="2" /></button>
-          <button type="button" aria-label="Move right" :class="{ active: pressed.includes(Controller.BUTTON_RIGHT) }" @pointerdown.prevent="touchPress($event, Controller.BUTTON_RIGHT)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent><ChevronRight aria-hidden="true" :size="26" :stroke-width="2" /></button>
+      <div v-if="romReady && mode !== 'done'" class="nes-deck" aria-label="NES touch controls">
+        <div class="nes-stick" :class="{ 'nes-stick--active': stickActive }" aria-label="Virtual joystick" @pointerdown.prevent="stickDown" @pointermove.prevent="stickMove" @pointerup.prevent="stickUp" @pointercancel.prevent="stickUp" @lostpointercapture="stickUp" @contextmenu.prevent>
+          <div class="nes-stick-base" :style="stickActive ? { left: `${stickOrigin.x}px`, top: `${stickOrigin.y}px` } : undefined">
+            <span class="nes-stick-arrow nes-stick-arrow--up" :class="{ active: stickDirs.includes(Controller.BUTTON_UP) }">↑</span>
+            <span class="nes-stick-arrow nes-stick-arrow--left" :class="{ active: stickDirs.includes(Controller.BUTTON_LEFT) }">←</span>
+            <span class="nes-stick-arrow nes-stick-arrow--right" :class="{ active: stickDirs.includes(Controller.BUTTON_RIGHT) }">→</span>
+            <span class="nes-stick-arrow nes-stick-arrow--down" :class="{ active: stickDirs.includes(Controller.BUTTON_DOWN) }">↓</span>
+            <div class="nes-stick-knob" :style="{ transform: `translate(calc(-50% + ${stickKnob.x}px), calc(-50% + ${stickKnob.y}px))` }"></div>
+          </div>
+          <span v-if="!stickActive" class="nes-stick-hint">Swipe</span>
         </div>
         <div class="nes-deck-center">
           <button type="button" aria-label="Start / pause" @pointerdown.prevent="touchPress($event, Controller.BUTTON_START)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent><Pause aria-hidden="true" :size="18" :stroke-width="2" /></button>
         </div>
-        <div class="tetris-actions">
-          <button type="button" :class="{ active: pressed.includes(Controller.BUTTON_B) }" @pointerdown.prevent="touchPress($event, Controller.BUTTON_B)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>B</button>
-          <button type="button" :class="{ active: pressed.includes(Controller.BUTTON_A) }" @pointerdown.prevent="touchPress($event, Controller.BUTTON_A)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>A</button>
+        <div class="nes-actions" @pointerdown.prevent="actionDown" @pointermove.prevent="actionMove" @pointerup.prevent="actionUp" @pointercancel.prevent="actionUp" @lostpointercapture="actionUp" @contextmenu.prevent>
+          <button ref="bButton" type="button" :class="{ active: actionPressed.includes(Controller.BUTTON_B) }">B</button>
+          <button ref="aButton" type="button" :class="{ active: actionPressed.includes(Controller.BUTTON_A) }">A</button>
         </div>
       </div>
 
