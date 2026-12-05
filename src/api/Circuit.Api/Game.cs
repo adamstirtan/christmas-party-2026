@@ -172,6 +172,14 @@ public sealed class Game(Airtable db, IConfiguration settings)
         .Take(10)
         .ToArray();
 
+    public async Task<object> EggnogHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
+        .Where(a => a.Text("StationSlug") == "eggnog")
+        .GroupBy(a => NameKey(a.Text("PlayerName")))
+        .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
+        .OrderByDescending(a => a.score)
+        .Take(10)
+        .ToArray();
+
     public async Task<object> SnowballHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
         .Where(a => a.Text("StationSlug") == "snowball")
         .GroupBy(a => NameKey(a.Text("PlayerName")))
@@ -321,7 +329,8 @@ public sealed class Game(Airtable db, IConfiguration settings)
         var rooftopHighScores = await RooftopHighScores(ct);
         var nesHighScores = await NesHighScores(ct);
         var snowballHighScores = await SnowballHighScores(ct);
-        return new { leaderboard, events, photos, progress, launchHighScores, cookieHighScores, ornamentHighScores, rooftopHighScores, nesHighScores, snowballHighScores };
+        var eggnogHighScores = await EggnogHighScores(ct);
+        return new { leaderboard, events, photos, progress, launchHighScores, cookieHighScores, ornamentHighScores, rooftopHighScores, nesHighScores, snowballHighScores, eggnogHighScores };
     }
 
     public async Task<object> Reset(JsonObject body, CancellationToken ct)

@@ -58,6 +58,13 @@ onBeforeUnmount(() => { clearInterval(pollTimer) })
     <p v-else class="arcade-empty">No scores yet. Be the first name on the board.</p>
   </section>
   <section class="arcade-board">
+    <header><h2>Jack’s Chug Challenge</h2><span>Top 10</span></header>
+    <ol v-if="board?.eggnogHighScores?.length" class="arcade-scores">
+      <li v-for="(score, index) in board.eggnogHighScores.slice(0, 10)" :key="`${score.name}-${score.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ score.name }}</strong><span class="arcade-score">{{ score.score }}</span></li>
+    </ol>
+    <p v-else class="arcade-empty">No scores yet. Be the first name on the board.</p>
+  </section>
+  <section class="arcade-board">
     <header><h2>Andrea’s Ornament Assembly Line</h2><span>Top 10</span></header>
     <ol v-if="board?.ornamentHighScores?.length" class="arcade-scores">
       <li v-for="(score, index) in board.ornamentHighScores.slice(0, 10)" :key="`${score.name}-${score.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ score.name }}</strong><span class="arcade-score">{{ score.score }}</span></li>
