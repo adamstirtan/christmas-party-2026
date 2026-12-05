@@ -44,9 +44,9 @@ const challengeLength = 150
 const elapsed = ref(0)
 const peakScore = ref(0)
 const bots = [
-  { id: 'moira', name: 'Moira', difficulty: 'Easy', final: 12500 },
-  { id: 'lucas', name: 'Lucas', difficulty: 'Medium', final: 25000 },
-  { id: 'jimmy', name: 'Jimmy Woods', difficulty: 'Hard', final: 30000 },
+  { id: 'moira', name: 'Moira', difficulty: 'Easy', final: 5000 },
+  { id: 'lucas', name: 'Lucas', difficulty: 'Medium', final: 10000 },
+  { id: 'jimmy', name: 'Jimmy Woods', difficulty: 'Hard', final: 15000 },
 ]
 function botScore(bot: typeof bots[number], seconds: number) {
   const progress = Math.min(1, Math.max(0, seconds / challengeLength))
@@ -62,7 +62,7 @@ const racers = computed(() => [
 ].sort((a, b) => b.score - a.score))
 const playerRank = computed(() => racers.value.findIndex(racer => racer.player) + 1)
 const leader = computed(() => racers.value[0])
-const raceMax = computed(() => Math.max(30000, leader.value?.score ?? 0))
+const raceMax = computed(() => Math.max(15000, leader.value?.score ?? 0))
 const clock = computed(() => {
   const remaining = Math.max(0, Math.ceil(challengeLength - elapsed.value))
   return `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`
@@ -73,7 +73,7 @@ const announcement = computed(() => {
   if (mode.value !== 'playing') return 'Three rivals. Highest score wins.'
   return playerRank.value === 1 ? 'You lead the final.' : `${leader.value?.name ?? 'Jimmy Woods'} leads. Chase them down.`
 })
-const verdict = computed(() => finalScore.value > 30000 ? 'You beat Jimmy Woods. Video Armageddon champion.' : finalScore.value > 25000 ? 'You beat Lucas. Jimmy Woods still owns the stage.' : finalScore.value > 12500 ? 'You beat Moira. Lucas is next.' : finalScore.value > 0 ? 'Score banked. Run it back?' : 'No score banked yet.')
+const verdict = computed(() => finalScore.value > 15000 ? 'You beat Jimmy Woods. Video Armageddon champion.' : finalScore.value > 10000 ? 'You beat Lucas. Jimmy Woods still owns the stage.' : finalScore.value > 5000 ? 'You beat Moira. Lucas is next.' : finalScore.value > 0 ? 'Score banked. Run it back?' : 'No score banked yet.')
 
 const frameStep = 1000 / 60.098
 let nes: NES | undefined
