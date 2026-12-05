@@ -9,6 +9,10 @@ namespace Circuit.Api;
 
 public sealed class Endpoints(Game game, ILogger<Endpoints> log)
 {
+    [Function("Health")]
+    public IActionResult Health([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "health")] HttpRequest request) =>
+        new JsonResult(new { ok = true });
+
     [Function("Players")]
     public Task<IActionResult> Players([HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "players")] HttpRequest request) =>
         Run(request, async ct => await game.Join(await Body(request, ct), ct));
