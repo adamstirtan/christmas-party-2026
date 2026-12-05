@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Minimize, Play, Square } from '@lucide/vue'
+import { Play } from '@lucide/vue'
 import { Controller, NES } from 'jsnes'
 import { api, useAction, type Award, type NesHighScore } from './api'
 
@@ -37,10 +37,6 @@ function exitFullscreen() {
   fullscreen.value = false
   if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
 }
-function leaveGame() {
-  if (mode.value === 'armed' || mode.value === 'playing') endRun('Run ended')
-  else exitFullscreen()
-}
 const challengeLength = 150
 const elapsed = ref(0)
 const peakScore = ref(0)
@@ -70,6 +66,7 @@ const clock = computed(() => {
 })
 const announcement = computed(() => {
   if (mode.value === 'done') return playerRank.value === 1 ? 'Video Armageddon champion.' : `${leader.value?.name ?? 'Jimmy Woods'} takes the final.`
+  if (mode.value === 'armed') return 'Go right, up, then A into 1-1.'
   if (mode.value !== 'playing') return 'Three rivals. Highest score wins.'
   return playerRank.value === 1 ? 'You lead the final.' : `${leader.value?.name ?? 'Jimmy Woods'} leads. Chase them down.`
 })
@@ -404,7 +401,7 @@ function readState() {
       challengeStartedAt = performance.now()
       elapsed.value = 0
       mode.value = 'playing'
-      status.value = 'Final live.'
+      status.value = ''
     } else if (mapSeen) {
       status.value = 'On the map. Go right, up, then A into 1-1.'
     } else if (performance.now() - lastStartPulseAt > 2000) {
@@ -506,14 +503,12 @@ onBeforeUnmount(() => {
         <div class="wizard-board">
           <div v-for="(racer, index) in racers" :key="racer.id" class="wizard-racer" :class="{ 'wizard-racer--you': racer.player }">
             <span class="wizard-rank">{{ index + 1 }}</span>
-            <span class="wizard-name">{{ racer.name }}<small>{{ racer.difficulty }}</small></span>
+            <span class="wizard-name">{{ racer.name }}</span>
             <span class="wizard-bar"><span :style="{ width: `${Math.min(100, racer.score / raceMax * 100)}%` }"></span></span>
             <strong>{{ racer.score.toLocaleString() }}</strong>
           </div>
         </div>
       </div>
-
-      <p v-if="mode === 'armed' || mode === 'playing'" class="nes-status" role="status">{{ status }}</p>
 
       <div class="nes-screen-area">
         <canvas ref="canvas" class="nes-screen" width="256" height="240" role="img" aria-label="NES emulator screen"></canvas>
@@ -532,8 +527,6 @@ onBeforeUnmount(() => {
         </div>
         <div class="nes-deck-center">
           <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_START)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>Start</button>
-          <button v-if="mode === 'playing' || mode === 'armed'" class="secondary" type="button" @click="endRun('Run ended')"><Square aria-hidden="true" :size="16" :stroke-width="2" /> End run</button>
-          <button class="secondary" type="button" aria-label="Exit full screen" @click="leaveGame"><Minimize aria-hidden="true" :size="16" :stroke-width="2" /> Exit</button>
         </div>
         <div class="nes-actions">
           <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_B)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>B</button>
@@ -541,7 +534,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div v-if="mode === 'done'" class="rooftop-modal" role="dialog" aria-modal="true" aria-labelledby="nes-result-title">
+      <div v-if="mode === 'done'" class="rooftop-modal" role="dialog" aria-modal="true" aria-labelledby="nes-result-title" @touchstart.stop @touchmove.stop>
         <div class="rooftop-modal-panel stack">
           <h2 id="nes-result-title">{{ endReason }}</h2>
           <img class="nes-lucas" src="/lucas-power-glove.jpg" alt="Lucas wearing the Power Glove" />
@@ -550,8 +543,8 @@ onBeforeUnmount(() => {
           <p>Final place: <strong>{{ playerRank }} of 4</strong></p>
           <p v-if="result">{{ `Saved. +${result.added} party points.${result.unchanged ? ' Your best NES score stands.' : ''}` }}</p>
           <div class="actions rooftop-modal-actions">
-            <button type="button" :disabled="!canStart || busy" @click="startChallenge"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play again</button>
-            <button class="secondary" type="button" @click="exitFullscreen">Done</button>
+            <button type="button" :disabled="!canStart || busy" @pointerdown.prevent="startChallenge"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play again</button>
+            <button class="secondary" type="button" @pointerdown.prevent="exitFullscreen">Done</button>
           </div>
         </div>
       </div>
