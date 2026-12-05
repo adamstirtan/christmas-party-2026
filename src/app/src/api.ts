@@ -11,6 +11,7 @@ export interface OrnamentHighScore { name: string; score: number }
 export interface RooftopHighScore { name: string; score: number }
 export interface NesHighScore { name: string; score: number }
 export interface SnowballHighScore { name: string; score: number }
+export interface TetrisHighScore { name: string; score: number }
 export interface EggnogHighScore { name: string; score: number }
 export interface Board {
   leaderboard: { name: string; score: number; completed: number }[]
@@ -22,6 +23,7 @@ export interface Board {
   rooftopHighScores: RooftopHighScore[]
   nesHighScores: NesHighScore[]
   snowballHighScores: SnowballHighScore[]
+  tetrisHighScores: TetrisHighScore[]
   eggnogHighScores: EggnogHighScore[]
 }
 

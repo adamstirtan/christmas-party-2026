@@ -101,6 +101,13 @@ onBeforeUnmount(() => { clearInterval(pollTimer) })
     <p v-else class="arcade-empty">No scores yet. Be the first name on the board.</p>
   </section>
   <section class="arcade-board">
+    <header><h2>Tetris Lines</h2><span>Top 10</span></header>
+    <ol v-if="board?.tetrisHighScores?.length" class="arcade-scores">
+      <li v-for="(score, index) in board.tetrisHighScores.slice(0, 10)" :key="`${score.name}-${score.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ score.name }}</strong><span class="arcade-score">{{ Math.floor(score.score / 1000000) }} lines</span></li>
+    </ol>
+    <p v-else class="arcade-empty">No scores yet. Be the first name on the board.</p>
+  </section>
+  <section class="arcade-board">
     <header><h2>Adam’s Present Launch</h2><span>Top 10</span></header>
     <ol v-if="board?.launchHighScores?.length" class="arcade-scores">
       <li v-for="(score, index) in board.launchHighScores.slice(0, 10)" :key="`${score.name}-${score.distance}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ score.name }}</strong><span class="arcade-score">{{ score.distance }}m</span></li>

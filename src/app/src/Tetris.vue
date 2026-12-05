@@ -1,0 +1,433 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { ChevronDown, ChevronLeft, ChevronRight, Pause, Play } from '@lucide/vue'
+import { Controller, NES } from 'jsnes'
+import { api, useAction, type Award, type TetrisHighScore } from './api'
+
+type Mode = 'loading' | 'ready' | 'armed' | 'playing' | 'done'
+
+const canvas = ref<HTMLCanvasElement>()
+const wrap = ref<HTMLElement>()
+const fullscreen = ref(false)
+const mode = ref<Mode>('loading')
+const romReady = ref(false)
+const status = ref('Loading Tetris...')
+const lines = ref(0)
+const score = ref(0)
+const level = ref(0)
+const finalLines = ref(0)
+const finalScore = ref(0)
+const endReason = ref('')
+const result = ref<Award>()
+const highScores = ref<TetrisHighScore[]>([])
+const pressed = ref<number[]>([])
+const { busy, error, run } = useAction()
+
+const sprintLength = 120
+const elapsed = ref(0)
+const clock = computed(() => {
+  const remaining = Math.max(0, Math.ceil(sprintLength - elapsed.value))
+  return `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`
+})
+const canStart = computed(() => romReady.value && mode.value !== 'armed' && mode.value !== 'playing')
+
+function enterFullscreen() {
+  fullscreen.value = true
+  void wrap.value?.requestFullscreen?.().catch(() => {})
+}
+function exitFullscreen() {
+  fullscreen.value = false
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+}
+
+const frameStep = 1000 / 60.098
+let nes: NES | undefined
+let romBytes: Uint8Array | undefined
+let context: CanvasRenderingContext2D | undefined
+let imageData: ImageData | undefined
+let latestFrame: Uint32Array | undefined
+let raf = 0
+let lastTime = 0
+let accumulator = 0
+let frameCount = 0
+let startPulseFrame = -1
+let startReleaseFrame = -1
+let sprintStartedAt = 0
+let lastStartPulseAt = 0
+let saved = false
+let audio: AudioContext | undefined
+let gain: GainNode | undefined
+let nextAudioTime = 0
+let leftSamples: number[] = []
+let rightSamples: number[] = []
+let gamepadButtons = new Set<number>()
+let nesSampleRate = 0
+let activePointers = new Map<number, number>()
+
+function ensureAudio() {
+  if (!audio) {
+    audio = new AudioContext()
+    gain = audio.createGain()
+    gain.gain.value = 0.45
+    gain.connect(audio.destination)
+    nextAudioTime = 0
+    const nav = navigator as Navigator & { audioSession?: { type: string } }
+    if (nav.audioSession) nav.audioSession.type = 'playback'
+    const unlock = audio.createBufferSource()
+    unlock.buffer = audio.createBuffer(1, 1, audio.sampleRate)
+    unlock.connect(gain)
+    unlock.start(0)
+  }
+  if (audio.state !== 'running') void audio.resume()
+  return audio
+}
+
+function flushAudio() {
+  if (!audio || !gain || audio.state !== 'running') {
+    leftSamples = []
+    rightSamples = []
+    return
+  }
+  if (leftSamples.length === 0) return
+  const length = leftSamples.length
+  const buffer = audio.createBuffer(2, length, audio.sampleRate)
+  buffer.copyToChannel(new Float32Array(leftSamples), 0)
+  buffer.copyToChannel(new Float32Array(rightSamples), 1)
+  leftSamples = []
+  rightSamples = []
+  const source = audio.createBufferSource()
+  source.buffer = buffer
+  source.connect(gain)
+  const earliest = audio.currentTime + 0.03
+  if (nextAudioTime < earliest || nextAudioTime > audio.currentTime + 0.3) nextAudioTime = earliest
+  source.start(nextAudioTime)
+  nextAudioTime += buffer.duration
+}
+
+function drawFrame() {
+  if (!context || !imageData || !latestFrame) return
+  const data = imageData.data
+  for (let i = 0; i < latestFrame.length; i++) {
+    const pixel = latestFrame[i]
+    const offset = i * 4
+    data[offset] = pixel & 0xff
+    data[offset + 1] = (pixel >> 8) & 0xff
+    data[offset + 2] = (pixel >> 16) & 0xff
+    data[offset + 3] = 0xff
+  }
+  context.putImageData(imageData, 0, 0)
+}
+
+function press(button: number) {
+  if (audio && audio.state !== 'running') void audio.resume()
+  nes?.buttonDown(1, button as never)
+}
+function release(button: number) {
+  nes?.buttonUp(1, button as never)
+}
+
+function touchPress(event: PointerEvent, button: number) {
+  ensureAudio()
+  const target = event.currentTarget as HTMLElement
+  try { target.setPointerCapture(event.pointerId) } catch { /* Pointer capture is best-effort on iOS. */ }
+  activePointers.set(event.pointerId, button)
+  if (!pressed.value.includes(button)) pressed.value = [...pressed.value, button]
+  press(button)
+}
+function touchRelease(event: PointerEvent) {
+  const button = activePointers.get(event.pointerId)
+  if (button !== undefined) {
+    release(button)
+    pressed.value = pressed.value.filter(item => item !== button)
+  }
+  activePointers.delete(event.pointerId)
+}
+function releaseAllButtons() {
+  for (const button of [Controller.BUTTON_A, Controller.BUTTON_B, Controller.BUTTON_SELECT, Controller.BUTTON_START, Controller.BUTTON_UP, Controller.BUTTON_DOWN, Controller.BUTTON_LEFT, Controller.BUTTON_RIGHT]) release(button)
+  activePointers.clear()
+  pressed.value = []
+  gamepadButtons.clear()
+}
+
+function pollGamepad() {
+  if (!nes) return
+  const pad = navigator.getGamepads?.().find(Boolean)
+  const next = new Set<number>()
+  if (pad) {
+    const map: [number, number][] = [
+      [0, Controller.BUTTON_A], [1, Controller.BUTTON_B], [8, Controller.BUTTON_SELECT], [9, Controller.BUTTON_START],
+      [12, Controller.BUTTON_UP], [13, Controller.BUTTON_DOWN], [14, Controller.BUTTON_LEFT], [15, Controller.BUTTON_RIGHT],
+    ]
+    for (const [index, button] of map) if (pad.buttons[index]?.pressed) next.add(button)
+    if ((pad.axes[0] ?? 0) < -0.45) next.add(Controller.BUTTON_LEFT)
+    if ((pad.axes[0] ?? 0) > 0.45) next.add(Controller.BUTTON_RIGHT)
+    if ((pad.axes[1] ?? 0) < -0.45) next.add(Controller.BUTTON_UP)
+    if ((pad.axes[1] ?? 0) > 0.45) next.add(Controller.BUTTON_DOWN)
+  }
+  for (const button of next) if (!gamepadButtons.has(button)) press(button)
+  for (const button of gamepadButtons) if (!next.has(button)) release(button)
+  gamepadButtons = next
+}
+
+function loop(time: number) {
+  raf = requestAnimationFrame(loop)
+  if (!nes) return
+  if (!lastTime) lastTime = time
+  accumulator += Math.min(100, time - lastTime)
+  lastTime = time
+  let frames = 0
+  while (accumulator >= frameStep && frames < 3) {
+    pollGamepad()
+    if (frameCount === startPulseFrame) press(Controller.BUTTON_START)
+    if (frameCount === startReleaseFrame) release(Controller.BUTTON_START)
+    nes.frame()
+    flushAudio()
+    frameCount++
+    accumulator -= frameStep
+    frames++
+  }
+  if (accumulator >= frameStep) accumulator = 0
+  if (frames > 0) {
+    drawFrame()
+    readState()
+  }
+}
+
+function ensureNes(sampleRate = audio?.sampleRate ?? 48000) {
+  if (nes && nesSampleRate === sampleRate) return nes
+  nes = new NES({
+    sampleRate,
+    onFrame: frameBuffer => { latestFrame = frameBuffer },
+    onAudioSample: (left, right) => {
+      if (audio?.state !== 'running') return
+      leftSamples.push(left)
+      rightSamples.push(right)
+    },
+  })
+  nesSampleRate = sampleRate
+  return nes
+}
+
+function isNesRom(bytes: Uint8Array) {
+  return bytes.length > 16 && bytes[0] === 0x4e && bytes[1] === 0x45 && bytes[2] === 0x53 && bytes[3] === 0x1a
+}
+
+async function loadRomBytes(data: ArrayBuffer) {
+  const bytes = new Uint8Array(data)
+  if (!isNesRom(bytes)) throw new Error('That file does not look like an NES ROM.')
+  romBytes = bytes
+  ensureNes().loadROM(bytes)
+  romReady.value = true
+  mode.value = 'ready'
+  status.value = 'Game ready.'
+}
+
+function startSprint() {
+  if (!romBytes) return
+  enterFullscreen()
+  const audioContext = ensureAudio()
+  ensureNes(audioContext.sampleRate)
+  if (!nes) return
+  result.value = undefined
+  lines.value = 0
+  score.value = 0
+  level.value = 0
+  finalLines.value = 0
+  finalScore.value = 0
+  elapsed.value = 0
+  endReason.value = ''
+  sprintStartedAt = 0
+  lastStartPulseAt = performance.now()
+  saved = false
+  mode.value = 'armed'
+  status.value = 'Starting the game...'
+  releaseAllButtons()
+  nes.loadROM(romBytes)
+  releaseAllButtons()
+  startPulseFrame = frameCount + 55
+  startReleaseFrame = frameCount + 65
+}
+
+function saveScore() {
+  const encoded = finalLines.value * 1_000_000 + finalScore.value
+  return run(async () => {
+    result.value = await api<Award>('attempts', { slug: 'tetris', score: encoded })
+    await loadHighScores()
+  })
+}
+
+function endRun(reason: string) {
+  if (mode.value === 'done' || saved) return
+  releaseAllButtons()
+  saved = true
+  finalLines.value = lines.value
+  finalScore.value = score.value
+  endReason.value = reason
+  mode.value = 'done'
+  status.value = `${reason}. Saving your lines...`
+  void saveScore()
+}
+
+function bcd(byte: number) {
+  return (byte >> 4) * 10 + (byte & 0x0f)
+}
+
+function readState() {
+  if (!nes) return
+  const mem = (nes as unknown as { cpu?: { mem?: Uint8Array } }).cpu?.mem
+  if (!mem) return
+  lines.value = bcd(mem[0x0050]) + bcd(mem[0x0051]) * 100
+  score.value = (bcd(mem[0x0053]) + bcd(mem[0x0054]) * 100 + bcd(mem[0x0055]) * 10000) * 10
+  level.value = mem[0x0064]
+  const gameState = mem[0x00c0]
+
+  if (mode.value === 'armed') {
+    if (gameState === 1) {
+      sprintStartedAt = performance.now()
+      elapsed.value = 0
+      mode.value = 'playing'
+      status.value = ''
+    } else if (performance.now() - lastStartPulseAt > 1200) {
+      lastStartPulseAt = performance.now()
+      startPulseFrame = frameCount + 5
+      startReleaseFrame = frameCount + 15
+    }
+    return
+  }
+  if (mode.value !== 'playing') return
+  elapsed.value = Math.min(sprintLength, (performance.now() - sprintStartedAt) / 1000)
+  if (gameState === 5) endRun('Game over')
+  else if (elapsed.value >= sprintLength) endRun('Time! Sprint over')
+}
+
+function keyButton(event: KeyboardEvent) {
+  return {
+    ArrowUp: Controller.BUTTON_UP,
+    ArrowDown: Controller.BUTTON_DOWN,
+    ArrowLeft: Controller.BUTTON_LEFT,
+    ArrowRight: Controller.BUTTON_RIGHT,
+    KeyX: Controller.BUTTON_A,
+    KeyZ: Controller.BUTTON_B,
+    Enter: Controller.BUTTON_START,
+    ShiftRight: Controller.BUTTON_SELECT,
+    ControlRight: Controller.BUTTON_SELECT,
+  }[event.code]
+}
+function onKeyDown(event: KeyboardEvent) {
+  const button = keyButton(event)
+  if (button === undefined) return
+  event.preventDefault()
+  ensureAudio()
+  press(button)
+}
+function onKeyUp(event: KeyboardEvent) {
+  const button = keyButton(event)
+  if (button === undefined) return
+  event.preventDefault()
+  release(button)
+}
+
+function decode(entry: TetrisHighScore) {
+  return { lines: Math.floor(entry.score / 1_000_000), points: entry.score % 1_000_000 }
+}
+
+async function loadHighScores() {
+  try { highScores.value = await api<TetrisHighScore[]>('tetris-high-scores') } catch { highScores.value = [] }
+}
+
+onMounted(() => {
+  context = canvas.value?.getContext('2d') ?? undefined
+  if (context) imageData = context.createImageData(256, 240)
+  raf = requestAnimationFrame(loop)
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('keyup', onKeyUp)
+  window.addEventListener('pointerup', touchRelease)
+  window.addEventListener('pointercancel', touchRelease)
+  window.addEventListener('blur', releaseAllButtons)
+  void loadHighScores()
+  void (async () => {
+    try {
+      const response = await fetch(`${import.meta.env.BASE_URL}tetris.nes`)
+      if (!response.ok) throw new Error(`Could not load the game ROM (HTTP ${response.status}).`)
+      await loadRomBytes(await response.arrayBuffer())
+    } catch (loadError) {
+      status.value = loadError instanceof Error ? loadError.message : 'Could not load the game ROM.'
+    }
+  })()
+})
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(raf)
+  window.removeEventListener('keydown', onKeyDown)
+  window.removeEventListener('keyup', onKeyUp)
+  window.removeEventListener('pointerup', touchRelease)
+  window.removeEventListener('pointercancel', touchRelease)
+  window.removeEventListener('blur', releaseAllButtons)
+  releaseAllButtons()
+  void audio?.close()
+})
+</script>
+
+<template>
+  <section class="card stack">
+    <p class="eyebrow">Two-minute sprint</p>
+    <h1>Tetris Lines</h1>
+    <p>Clear as many lines as you can in two minutes. Score breaks ties.</p>
+    <p v-if="error" role="alert" class="error">{{ error }}</p>
+    <p v-if="!romReady" role="status">{{ status }}</p>
+
+    <Teleport to="body">
+    <div ref="wrap" class="nes-wrap" :class="{ 'nes-wrap--fullscreen': fullscreen }" @touchstart.prevent @touchmove.prevent>
+      <div v-if="mode === 'armed' || mode === 'playing'" class="tetris-hud" aria-label="Sprint status">
+        <span>{{ clock }}</span>
+        <span>{{ lines }} lines</span>
+        <span>{{ score.toLocaleString() }}</span>
+      </div>
+
+      <div class="nes-screen-area">
+        <canvas ref="canvas" class="nes-screen" width="256" height="240" role="img" aria-label="Tetris emulator screen"></canvas>
+      </div>
+
+      <div v-if="romReady && mode !== 'done'" class="nes-deck" aria-label="Tetris touch controls">
+        <div class="tetris-dpad" aria-label="Direction pad">
+          <button type="button" aria-label="Move left" :class="{ active: pressed.includes(Controller.BUTTON_LEFT) }" @pointerdown.prevent="touchPress($event, Controller.BUTTON_LEFT)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent><ChevronLeft aria-hidden="true" :size="26" :stroke-width="2" /></button>
+          <button type="button" aria-label="Soft drop" :class="{ active: pressed.includes(Controller.BUTTON_DOWN) }" @pointerdown.prevent="touchPress($event, Controller.BUTTON_DOWN)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent><ChevronDown aria-hidden="true" :size="26" :stroke-width="2" /></button>
+          <button type="button" aria-label="Move right" :class="{ active: pressed.includes(Controller.BUTTON_RIGHT) }" @pointerdown.prevent="touchPress($event, Controller.BUTTON_RIGHT)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent><ChevronRight aria-hidden="true" :size="26" :stroke-width="2" /></button>
+        </div>
+        <div class="nes-deck-center">
+          <button type="button" aria-label="Start / pause" @pointerdown.prevent="touchPress($event, Controller.BUTTON_START)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent><Pause aria-hidden="true" :size="18" :stroke-width="2" /></button>
+        </div>
+        <div class="tetris-actions">
+          <button type="button" :class="{ active: pressed.includes(Controller.BUTTON_B) }" @pointerdown.prevent="touchPress($event, Controller.BUTTON_B)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>B</button>
+          <button type="button" :class="{ active: pressed.includes(Controller.BUTTON_A) }" @pointerdown.prevent="touchPress($event, Controller.BUTTON_A)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>A</button>
+        </div>
+      </div>
+
+      <div v-if="mode === 'done'" class="rooftop-modal" role="dialog" aria-modal="true" aria-labelledby="tetris-result-title" @touchstart.stop @touchmove.stop>
+        <div class="rooftop-modal-panel stack">
+          <h2 id="tetris-result-title">{{ endReason }}</h2>
+          <p class="rooftop-final-score">{{ finalLines }} lines</p>
+          <p>Score: {{ finalScore.toLocaleString() }}</p>
+          <p v-if="result">{{ `Saved. +${result.added} party points.${result.unchanged ? ' Your best lines stand.' : ''}` }}</p>
+          <div class="actions rooftop-modal-actions">
+            <button type="button" :disabled="!canStart || busy" @pointerdown.prevent="startSprint"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play again</button>
+            <button class="secondary" type="button" @pointerdown.prevent="exitFullscreen">Done</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    </Teleport>
+
+    <div v-if="romReady && mode !== 'done'" class="actions nes-start-actions">
+      <button v-if="canStart" type="button" :disabled="busy" @click="startSprint"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Start sprint</button>
+    </div>
+
+    <section class="launch-high-scores">
+      <h2>Tetris Lines high scores</h2>
+      <p v-if="!highScores.length">No Tetris Lines high scores yet.</p>
+      <ol v-else class="arcade-scores">
+        <li v-for="(entry, index) in highScores.slice(0, 10)" :key="`${entry.name}-${entry.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ entry.name }}</strong><span class="arcade-score">{{ decode(entry).lines }} lines · {{ decode(entry).points.toLocaleString() }}</span></li>
+      </ol>
+    </section>
+  </section>
+</template>

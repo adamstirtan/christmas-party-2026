@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ChevronRight, Cookie, Footprints, Gamepad2, Milk, PartyPopper, Play, Rocket, RotateCcw, Search, Snowflake, Sparkles, TreePine } from '@lucide/vue'
+import { Blocks, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PartyPopper, Play, Rocket, RotateCcw, Search, Snowflake, Sparkles, TreePine } from '@lucide/vue'
 import { api, player, useAction, type Award, type Station } from './api'
 
 const route = useRoute()
@@ -21,8 +21,8 @@ const visibleStations = computed(() => {
 })
 const mainEvent = computed(() => visibleStations.value.find(item => item.type === 'nes'))
 const otherStations = computed(() => visibleStations.value.filter(item => item !== mainEvent.value))
-const games = ['cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'nes', 'snowball']
-const icons = { cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2, snowball: Snowflake }
+const games = ['cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'nes', 'snowball', 'tetris']
+const icons = { cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2, snowball: Snowflake, tetris: Blocks }
 const meterBars = 5
 const pointsScale = computed(() => Math.max(10, ...visibleStations.value.map(item => item.points)))
 function filledBars(points: number) { return Math.ceil(points / pointsScale.value * meterBars) }
