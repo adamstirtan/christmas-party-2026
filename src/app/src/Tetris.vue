@@ -410,9 +410,10 @@ function readState() {
   const gameState = mem[0x00c0]
 
   if (mode.value === 'armed') {
-    if (gameState === 1) {
+    const pieceActive = (mem[0x0060] | mem[0x0062] | mem[0x0065]) !== 0
+    if (pieceActive) {
       gameplayFrames++
-      if (gameplayFrames >= 20) {
+      if (gameplayFrames >= 10) {
         startPulseFrame = -1
         startReleaseFrame = -1
         release(Controller.BUTTON_START)
