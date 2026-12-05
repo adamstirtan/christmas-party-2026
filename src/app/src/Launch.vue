@@ -107,12 +107,22 @@ function save() {
 
 function makeBoosts() {
   const types: BoostType[] = ['trampoline', 'balloon', 'explosive', 'chimney', 'snowbank', 'trampoline', 'explosive', 'balloon']
-  boosts.value = Array.from({ length: 90 }, (_, index) => ({
-    id: index,
-    x: 620 + index * 260 + Math.random() * 130,
-    type: types[Math.floor(Math.random() * types.length)],
-    used: false,
-  }))
+  const helpful: BoostType[] = ['trampoline', 'explosive', 'balloon', 'chimney', 'trampoline', 'explosive']
+  const generated: Boost[] = []
+  let x = 620
+  while ((x - 120) / 12 < 12000) {
+    const distanceMeters = (x - 120) / 12
+    const taper = Math.min(1, Math.max(0, (distanceMeters - 2000) / 4000))
+    const type = distanceMeters > 2000 && Math.random() < 0.25 + taper * 0.45
+      ? helpful[Math.floor(Math.random() * helpful.length)]
+      : types[Math.floor(Math.random() * types.length)]
+    generated.push({ id: generated.length, x, type, used: false })
+    const spacing = distanceMeters <= 2000
+      ? 260 + Math.random() * 130
+      : 300 + taper * 950 + Math.random() * (130 + taper * 220)
+    x += spacing
+  }
+  boosts.value = generated
 }
 
 function resetPresent() {
@@ -142,29 +152,31 @@ function applyBoost(boost: Boost) {
   sound(boost.type)
   boost.used = true
   const p = present.value
+  const distanceMeters = Math.max(0, (boost.x - 120) / 12)
+  const longBoost = 1 + Math.min(0.45, Math.max(0, (distanceMeters - 2000) / 9000))
   if (boost.type === 'trampoline') {
-    p.vy = -Math.max(430, Math.abs(p.vy) * 0.95)
-    p.vx *= 1.08
+    p.vy = -Math.max(430, Math.abs(p.vy) * 0.95) * longBoost
+    p.vx *= 1 + 0.08 * longBoost
     message.value = 'Trampoline bounce!'
     burst(p.x, groundY - 10, '#8ce8c3', 12)
   } else if (boost.type === 'balloon') {
-    p.vy = -360
-    p.vx *= 1.12
+    p.vy = -360 * longBoost
+    p.vx *= 1 + 0.12 * longBoost
     message.value = 'Balloon lift!'
     burst(p.x, p.y, '#ff8fab', 16)
   } else if (boost.type === 'explosive') {
-    p.vy = -620
-    p.vx *= 1.38
+    p.vy = -620 * longBoost
+    p.vx *= 1 + 0.38 * longBoost
     message.value = 'Explosive gift boost!'
     burst(p.x, groundY - 18, '#ffd681', 30)
   } else if (boost.type === 'chimney') {
-    p.vy = -470
-    p.vx *= 1.04
+    p.vy = -470 * longBoost
+    p.vx *= 1 + 0.04 * longBoost
     message.value = 'Chimney bounce!'
     burst(p.x, groundY - 42, '#e8f6ff', 14)
   } else {
     p.vy = -150
-    p.vx *= 0.52
+    p.vx *= 0.52 + Math.min(0.18, Math.max(0, (distanceMeters - 2000) / 22000))
     message.value = 'Snowbank drag.'
     burst(p.x, groundY - 6, '#ffffff', 10)
   }
