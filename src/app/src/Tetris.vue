@@ -111,16 +111,65 @@ function flushAudio() {
   nextAudioTime += buffer.duration
 }
 
+const NES_PALETTE = [0x626262,0x001fb2,0x2404c8,0x5200b2,0x730076,0x800024,0x730b00,0x522800,0x244400,0x005700,0x005c00,0x005324,0x003c76,0x000000,0x000000,0x000000,0xababab,0x0d57ff,0x4b30ff,0x8a13ff,0xbc08d6,0xd21269,0xc72e00,0x9d5400,0x607b00,0x209800,0x00a300,0x009942,0x007db4,0x000000,0x000000,0x000000,0xffffff,0x53aeff,0x9085ff,0xd365ff,0xff57ff,0xff5dcf,0xff7757,0xfa9e00,0xbdc700,0x7ae700,0x43f611,0x26ef7e,0x2cd5f6,0x4e4e4e,0x000000,0x000000,0xffffff,0xb6e1ff,0xced1ff,0xe9c3ff,0xffbcff,0xffbdf4,0xffc6c3,0xffd59a,0xe9e681,0xcef481,0xb6fb9a,0xa9fac3,0xa9f0f4,0xb8b8b8,0x000000,0x000000]
+
 function drawFrame() {
-  if (!context || !imageData || !latestFrame) return
+  if (!context || !imageData || !nes) return
+  const ppu = (nes as unknown as { ppu?: { vramMem?: Uint8Array, spriteMem?: Uint8Array } }).ppu
+  const v = ppu?.vramMem
+  if (!v) return
   const data = imageData.data
-  for (let i = 0; i < latestFrame.length; i++) {
-    const pixel = latestFrame[i]
-    const offset = i * 4
-    data[offset] = pixel & 0xff
-    data[offset + 1] = (pixel >> 8) & 0xff
-    data[offset + 2] = (pixel >> 16) & 0xff
+  const setPx = (x: number, y: number, color: number) => {
+    const offset = (y * 256 + x) * 4
+    data[offset] = (color >> 16) & 0xff
+    data[offset + 1] = (color >> 8) & 0xff
+    data[offset + 2] = color & 0xff
     data[offset + 3] = 0xff
+  }
+  // JSNES renders Tetris gameplay background as black, so draw the
+  // background and sprites directly from PPU memory instead.
+  for (let y = 0; y < 240; y++) {
+    for (let x = 0; x < 256; x++) {
+      const tx = x >> 3
+      const ty = y >> 3
+      const tile = v[0x2000 + ty * 32 + tx]
+      const attr = v[0x23c0 + (ty >> 2) * 8 + (tx >> 2)]
+      const palSel = (attr >> (((ty & 2) << 1) | (tx & 2))) & 3
+      const row = y & 7
+      const lo = v[0x1000 + tile * 16 + row]
+      const hi = v[0x1000 + tile * 16 + row + 8]
+      const bit = 7 - (x & 7)
+      const ci = ((hi >> bit) & 1) * 2 + ((lo >> bit) & 1)
+      const col = ci === 0 ? v[0x3f00] : v[0x3f00 + palSel * 4 + ci]
+      setPx(x, y, NES_PALETTE[col & 63])
+    }
+  }
+  const oam = ppu?.spriteMem
+  if (oam) {
+    for (let s = 63; s >= 0; s--) {
+      const sy = oam[s * 4] + 1
+      const tile = oam[s * 4 + 1]
+      const at = oam[s * 4 + 2]
+      const sx = oam[s * 4 + 3]
+      if (sy >= 240) continue
+      const palSel = at & 3
+      const flipX = at & 64
+      const flipY = at & 128
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const rr = flipY ? 7 - r : r
+          const cc = flipX ? 7 - c : c
+          const lo = v[tile * 16 + rr]
+          const hi = v[tile * 16 + rr + 8]
+          const bit = 7 - cc
+          const ci = ((hi >> bit) & 1) * 2 + ((lo >> bit) & 1)
+          if (ci === 0) continue
+          const x = sx + c
+          const y = sy + r
+          if (x < 256 && y < 240) setPx(x, y, NES_PALETTE[v[0x3f10 + palSel * 4 + ci] & 63])
+        }
+      }
+    }
   }
   context.putImageData(imageData, 0, 0)
 }
@@ -373,7 +422,7 @@ function startSprint() {
   nes.loadROM(romBytes)
   releaseAllButtons()
   startPulseFrame = frameCount + 55
-  startReleaseFrame = frameCount + 65
+  startReleaseFrame = frameCount + 75
 }
 
 function saveScore() {
@@ -425,7 +474,7 @@ function readState() {
     } else if (performance.now() - lastStartPulseAt > 1200) {
       lastStartPulseAt = performance.now()
       startPulseFrame = frameCount + 5
-      startReleaseFrame = frameCount + 15
+      startReleaseFrame = frameCount + 25
     }
     return
   }
