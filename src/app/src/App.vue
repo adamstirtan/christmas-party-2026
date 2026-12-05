@@ -216,17 +216,20 @@ function resizeSnow() {
   flakes = Array.from({ length: count }, () => makeFlake())
 }
 
+let lastSnowAt = 0
 function tickSnow(now: number) {
   const canvas = snowCanvas.value
   const context = canvas?.getContext('2d')
   if (!canvas || !context) return
+  const dt = lastSnowAt ? Math.min(0.05, (now - lastSnowAt) / 1000) : 1 / 60
+  lastSnowAt = now
   context.clearRect(0, 0, width, height)
   drawGround(context)
   const seconds = now / 1000
   for (const flake of flakes) {
-    flake.y += flake.speed / 60
-    flake.x += Math.sin(seconds * 1.4 + flake.phase) * flake.sway / 60
-    flake.rotation += flake.spin / 60
+    flake.y += flake.speed * dt
+    flake.x += Math.sin(seconds * 1.4 + flake.phase) * flake.sway * dt
+    flake.rotation += flake.spin * dt
     if (flake.x < -12) flake.x = width + 12
     if (flake.x > width + 12) flake.x = -12
     const floor = height - groundAt(flake.x) - flake.radius * 0.35
