@@ -26,6 +26,9 @@ const stickActive = ref(false)
 const stickOrigin = ref({ x: 0, y: 0 })
 const stickKnob = ref({ x: 0, y: 0 })
 const stickDirs = ref<number[]>([])
+const bButton = ref<HTMLElement>()
+const aButton = ref<HTMLElement>()
+const actionPressed = ref<number[]>([])
 const { busy, error, run } = useAction()
 
 const canStart = computed(() => romName.value.length > 0 && mode.value !== 'armed' && mode.value !== 'playing')
@@ -219,6 +222,9 @@ function stickUp(event: PointerEvent) {
 function releaseAllButtons() {
   for (const button of [Controller.BUTTON_A, Controller.BUTTON_B, Controller.BUTTON_SELECT, Controller.BUTTON_START, Controller.BUTTON_UP, Controller.BUTTON_DOWN, Controller.BUTTON_LEFT, Controller.BUTTON_RIGHT]) release(button)
   activePointers.clear()
+  actionPointers.clear()
+  actionButtons.clear()
+  actionPressed.value = []
   gamepadButtons.clear()
   stickPointerId = undefined
   stickActive.value = false
@@ -240,6 +246,62 @@ function touchRelease(event: PointerEvent) {
   if (button !== undefined) release(button)
   activePointers.delete(event.pointerId)
   stickUp(event)
+  actionUp(event)
+}
+
+let actionPointers = new Map<number, Set<number>>()
+let actionButtons = new Set<number>()
+
+function buttonsAt(event: PointerEvent) {
+  const next = new Set<number>()
+  const b = bButton.value?.getBoundingClientRect()
+  const a = aButton.value?.getBoundingClientRect()
+  if (!b || !a) return next
+  const pad = 12
+  const inRect = (rect: DOMRect) => event.clientX >= rect.left - pad && event.clientX <= rect.right + pad && event.clientY >= rect.top - pad && event.clientY <= rect.bottom + pad
+  if (inRect(b)) next.add(Controller.BUTTON_B)
+  if (inRect(a)) next.add(Controller.BUTTON_A)
+  if (!next.size) {
+    const top = Math.min(b.top, a.top) - pad
+    const bottom = Math.max(b.bottom, a.bottom) + pad
+    if (event.clientY >= top && event.clientY <= bottom && event.clientX >= b.left && event.clientX <= a.right) {
+      next.add(Controller.BUTTON_B)
+      next.add(Controller.BUTTON_A)
+    } else {
+      const bCenter = (b.left + b.right) / 2
+      const aCenter = (a.left + a.right) / 2
+      next.add(Math.abs(event.clientX - bCenter) <= Math.abs(event.clientX - aCenter) ? Controller.BUTTON_B : Controller.BUTTON_A)
+    }
+  }
+  return next
+}
+
+function syncActionButtons() {
+  const next = new Set<number>()
+  for (const buttons of actionPointers.values()) for (const button of buttons) next.add(button)
+  for (const button of next) if (!actionButtons.has(button)) press(button)
+  for (const button of actionButtons) if (!next.has(button)) release(button)
+  actionButtons = next
+  actionPressed.value = [...next]
+}
+
+function actionDown(event: PointerEvent) {
+  ensureAudio()
+  const target = event.currentTarget as HTMLElement
+  try { target.setPointerCapture(event.pointerId) } catch { /* Pointer capture is best-effort on iOS. */ }
+  actionPointers.set(event.pointerId, buttonsAt(event))
+  syncActionButtons()
+}
+
+function actionMove(event: PointerEvent) {
+  if (!actionPointers.has(event.pointerId)) return
+  actionPointers.set(event.pointerId, buttonsAt(event))
+  syncActionButtons()
+}
+
+function actionUp(event: PointerEvent) {
+  if (!actionPointers.delete(event.pointerId)) return
+  syncActionButtons()
 }
 
 function release(button: number) {
@@ -528,9 +590,9 @@ onBeforeUnmount(() => {
         <div class="nes-deck-center">
           <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_START)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>Start</button>
         </div>
-        <div class="nes-actions">
-          <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_B)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>B</button>
-          <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_A)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>A</button>
+        <div class="nes-actions" @pointerdown.prevent="actionDown" @pointermove.prevent="actionMove" @pointerup.prevent="actionUp" @pointercancel.prevent="actionUp" @lostpointercapture="actionUp" @contextmenu.prevent>
+          <button ref="bButton" type="button" :class="{ active: actionPressed.includes(Controller.BUTTON_B) }">B</button>
+          <button ref="aButton" type="button" :class="{ active: actionPressed.includes(Controller.BUTTON_A) }">A</button>
         </div>
       </div>
 

@@ -390,6 +390,8 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .nes-deck .nes-stick-base { width: 7rem; height: 7rem; }
 .nes-deck-center { display: grid; gap: .5rem; justify-items: center; }
 .nes-deck-center button { min-height: 2.4rem; padding: .3rem .8rem; border-radius: 999px; }
-.nes-deck .nes-actions { position: relative; right: auto; bottom: auto; justify-self: end; }
+.nes-deck .nes-actions { position: relative; right: auto; bottom: auto; justify-self: end; touch-action: none; }
+.nes-deck .nes-actions button { pointer-events: none; }
+.nes-deck .nes-actions button.active { background: rgb(255 214 129 / .35); border-color: #ffd681; }
 .nes-deck .nes-actions button { width: clamp(3.4rem, 16vw, 4.4rem); height: clamp(3.4rem, 16vw, 4.4rem); }
 .nes-wrap--fullscreen .rooftop-modal { position: absolute; inset: 0; z-index: 5; }
