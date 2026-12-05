@@ -331,7 +331,6 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .rooftop-chip--boost { border-color: #ffd681; color: #ffe9a8; }
 .rooftop-boost-bar { display: inline-block; width: 3.2rem; height: .45rem; overflow: hidden; border-radius: 999px; background: rgb(255 255 255 / .22); }
 .rooftop-boost-bar span { display: block; height: 100%; background: #ffd681; }
-.rooftop-flash { position: absolute; top: 5.4rem; left: 50%; transform: translateX(-50%); max-width: min(88%, 26rem); margin: 0; padding: .35rem .8rem; border-radius: 999px; background: rgb(5 18 28 / .55); color: #eaf7ff; font-weight: 700; text-align: center; backdrop-filter: blur(8px); }
 .rooftop-stage canvas { display: block; width: 100%; height: 100%; }
 .rooftop-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
 .rooftop-controls button { min-height: 3.6rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }

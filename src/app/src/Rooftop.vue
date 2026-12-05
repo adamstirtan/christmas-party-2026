@@ -18,7 +18,6 @@ const boostUntil = ref(0)
 const tickNow = ref(0)
 const boostActive = computed(() => tickNow.value < boostUntil.value)
 const boostFraction = computed(() => boostActive.value ? Math.max(0, Math.min(1, (boostUntil.value - tickNow.value) / 4000)) : 0)
-const flash = ref('Swipe or use the buttons. Do not kiss a chimney.')
 const result = ref<Award>()
 const highScores = ref<RooftopHighScore[]>([])
 const score = computed(() => Math.floor(distance.value) + candy.value * 10 + presents.value * 25)
@@ -240,7 +239,6 @@ function clearRunObjects() {
 
 function crash() {
   mode.value = 'done'
-  flash.value = 'Crash! The rooftop wins.'
   sound('crash')
   if (score.value > 0) void save()
 }
@@ -253,7 +251,6 @@ function start() {
   shield.value = false
   result.value = undefined
   error.value = ''
-  flash.value = 'Dash! Jump snowbanks, duck lights, dodge chimneys.'
   lane = 1
   playerX = 0
   playerY = 0
@@ -334,7 +331,6 @@ function update(dt: number, now: number) {
           if (shield.value) {
             shield.value = false
             invulnerableUntil = now + 1000
-            flash.value = 'Shield saved you!'
             sound('shield')
             scene?.remove(obstacle.group)
             return false
@@ -350,8 +346,8 @@ function update(dt: number, now: number) {
       const z = pickup.group.position.z
       if (z > 8) { scene?.remove(pickup.group); return false }
       if (Math.abs(z) < 0.85 && pickup.lane === lane && playerY < 1.7) {
-        if (pickup.type === 'present') { shield.value = true; presents.value++; flash.value = 'Present shield ready!'; sound('shield') }
-        else if (pickup.type === 'turbo') { boostUntil.value = now + 4000; flash.value = 'Peppermint turbo! Hold on.'; sound('shield') }
+        if (pickup.type === 'present') { shield.value = true; presents.value++; sound('shield') }
+        else if (pickup.type === 'turbo') { boostUntil.value = now + 4000; sound('shield') }
         else { candy.value++; sound('collect') }
         scene?.remove(pickup.group)
         return false
@@ -454,7 +450,6 @@ onBeforeUnmount(() => {
           <span :class="['rooftop-chip', shield ? 'rooftop-chip--on' : 'rooftop-chip--off']"><Shield aria-hidden="true" :size="18" :stroke-width="2" /> {{ shield ? 'Shield' : 'No shield' }}</span>
           <span v-if="boostActive" class="rooftop-chip rooftop-chip--boost"><Zap aria-hidden="true" :size="18" :stroke-width="2" /> Turbo <span class="rooftop-boost-bar"><span :style="{ width: `${boostFraction * 100}%` }"></span></span></span>
         </div>
-        <p class="rooftop-flash" role="status">{{ flash }}</p>
       </div>
       <div v-if="mode === 'done'" class="rooftop-modal" role="dialog" aria-modal="true" aria-labelledby="rooftop-result-title">
         <div class="rooftop-modal-panel stack">
