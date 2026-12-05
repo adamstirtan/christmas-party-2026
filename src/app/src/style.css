@@ -372,14 +372,14 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .nes-actions { position: absolute; right: .5rem; bottom: .7rem; display: flex; align-items: end; gap: .55rem; }
 .nes-actions button { width: clamp(3.4rem, 16vw, 4.4rem); height: clamp(3.4rem, 16vw, 4.4rem); min-height: 0; padding: 0; border-radius: 50%; font-size: 1.25rem; }
 .nes-actions button:first-child { transform: translateY(.45rem); }
-.nes-wrap--fullscreen { position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100dvh; margin: 0; background: #05070d; display: flex; flex-direction: column; gap: .5rem; padding: max(.5rem, env(safe-area-inset-top)) .6rem max(.6rem, env(safe-area-inset-bottom)); }
+.nes-wrap--fullscreen { position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100dvh; overflow: hidden; box-sizing: border-box; margin: 0; background: #05070d; display: flex; flex-direction: column; gap: .5rem; padding: max(.5rem, env(safe-area-inset-top)) .6rem max(.6rem, env(safe-area-inset-bottom)); }
 .nes-wrap--fullscreen .nes-leaderboard { width: 100%; margin: 0; padding: .55rem .7rem; }
 .nes-wrap--fullscreen .wizard-board { gap: .3rem; margin-top: .45rem; }
 .nes-wrap--fullscreen .wizard-racer { padding: .3rem .45rem; }
 .nes-wrap--fullscreen .wizard-clock { font-size: 1.15rem; }
 .nes-status { margin: 0; min-height: 1.2em; color: #dbeafe; font-weight: 700; text-align: center; }
 .nes-screen-area { flex: 1; min-height: 0; display: grid; place-items: center; }
-.nes-wrap--fullscreen .nes-screen { width: min(100%, calc((100dvh - 24rem) * 256 / 240)); border: 0; border-radius: .4rem; }
+.nes-wrap--fullscreen .nes-screen { width: min(100%, calc((100dvh - 26rem) * 256 / 240)); max-height: 100%; border: 0; border-radius: .4rem; }
 .nes-deck { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .5rem; min-height: 10.5rem; }
 .nes-deck .nes-stick { position: relative; left: auto; bottom: auto; width: 100%; height: 10.5rem; }
 .nes-deck-center { display: grid; gap: .5rem; justify-items: center; }

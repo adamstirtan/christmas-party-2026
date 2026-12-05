@@ -493,6 +493,7 @@ onBeforeUnmount(() => {
     <p v-if="error" role="alert" class="error">{{ error }}</p>
     <p v-if="!romName" role="status">{{ status }}</p>
 
+    <Teleport to="body">
     <div ref="wrap" class="nes-wrap" :class="{ 'nes-wrap--fullscreen': fullscreen }" @touchstart.prevent @touchmove.prevent>
       <div v-if="mode === 'armed' || mode === 'playing' || mode === 'done'" class="wizard-stage nes-leaderboard" aria-label="Video Armageddon leaderboard">
         <div class="wizard-banner">
@@ -555,6 +556,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
+    </Teleport>
 
     <div v-if="romName && mode !== 'done'" class="actions nes-start-actions">
       <button v-if="canStart" type="button" :disabled="busy" @click="startChallenge"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Start game</button>
