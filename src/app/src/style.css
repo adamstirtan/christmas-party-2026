@@ -372,7 +372,7 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .nes-actions { position: absolute; right: .5rem; bottom: .7rem; display: flex; align-items: end; gap: .55rem; }
 .nes-actions button { width: clamp(3.4rem, 16vw, 4.4rem); height: clamp(3.4rem, 16vw, 4.4rem); min-height: 0; padding: 0; border-radius: 50%; font-size: 1.25rem; }
 .nes-actions button:first-child { transform: translateY(.45rem); }
-.nes-wrap--fullscreen { position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100dvh; overflow: hidden; box-sizing: border-box; margin: 0; background: #05070d; display: flex; flex-direction: column; gap: .5rem; padding: max(.5rem, env(safe-area-inset-top)) .6rem max(.6rem, env(safe-area-inset-bottom)); }
+.nes-wrap--fullscreen { position: fixed; inset: 0; z-index: 60; width: 100%; height: 100dvh; overflow: hidden; box-sizing: border-box; margin: 0; background: #05070d; display: flex; flex-direction: column; gap: .5rem; padding: max(.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(.6rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
 .nes-wrap--fullscreen .nes-leaderboard { width: 100%; margin: 0; padding: .55rem .7rem; }
 .nes-wrap--fullscreen .wizard-board { gap: .3rem; margin-top: .45rem; }
 .nes-wrap--fullscreen .wizard-racer { padding: .3rem .45rem; }
