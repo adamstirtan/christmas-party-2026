@@ -38,7 +38,7 @@ const kickers: Record<string, string> = {
   ornament: 'Assembly line',
   launch: 'Lucky bounce',
   rooftop: 'Endless dash',
-  nes: 'Video Armageddon',
+  nes: 'SMB3',
   snowball: 'Tower builder',
 }
 function load() { return run(async () => { stations.value = (await api<Station[]>('stations')).filter(item => item.type !== 'selfie' && item.slug !== 'selfie') }) }
