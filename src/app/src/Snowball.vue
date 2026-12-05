@@ -27,6 +27,7 @@ const height = computed(() => layers.value.length)
 const topLayer = computed<Layer>(() => layers.value[layers.value.length - 1] ?? { x: 400, width: 220 })
 const towerTopY = computed(() => groundY - layers.value.length * layerH)
 const camera = computed(() => Math.max(0, (layers.value.length - 6) * layerH))
+const displayTopY = computed(() => towerTopY.value + camera.value)
 const verdict = computed(() => height.value >= 20 ? 'Snowman skyscraper!' : height.value >= 12 ? 'Towering snowman.' : height.value >= 6 ? 'Respectable snowman.' : height.value > 0 ? 'A humble snowball pile.' : 'The tower toppled early.')
 
 function stop() { cancelAnimationFrame(frame) }
@@ -65,7 +66,7 @@ function sound(kind: 'drop' | 'perfect' | 'miss' | 'finish') {
 
 function nextBall() {
   wind.value = Math.round((Math.random() * 2 - 1) * Math.min(22, 6 + layers.value.length * 1.5))
-  ball.value = { x: 400, y: towerTopY.value - 110, vy: 0, width: topLayer.value.width }
+  ball.value = { x: 400, y: displayTopY.value - 110, vy: 0, width: topLayer.value.width }
   swingTime = Math.random() * Math.PI
   mode.value = 'swinging'
 }
@@ -132,12 +133,12 @@ function tick(now: number) {
   if (mode.value === 'swinging') {
     swingTime += dt * (1.7 + layers.value.length * 0.14)
     ball.value.x = 400 + Math.sin(swingTime) * 235
-    ball.value.y = towerTopY.value - 110
+    ball.value.y = displayTopY.value - 110
   } else if (mode.value === 'dropping') {
     ball.value.vy += 1500 * dt
     ball.value.y += ball.value.vy * dt
-    if (ball.value.y + 20 >= towerTopY.value) {
-      ball.value.y = towerTopY.value - 20
+    if (ball.value.y + 15 >= displayTopY.value) {
+      ball.value.y = displayTopY.value - 15
       land()
       if ((mode.value as string) === 'done') return
     }
@@ -171,8 +172,10 @@ onBeforeUnmount(() => { stop(); if (audio) void audio.close().catch(() => undefi
         <g :transform="`translate(0 ${camera})`">
           <rect x="0" :y="groundY" width="800" height="50" fill="#eaf7ff" />
           <g v-for="(layer, index) in layers" :key="index">
-            <ellipse :cx="layer.x" :cy="groundY - index * layerH - 17" :rx="layer.width / 2" :ry="19" fill="#ffffff" stroke="#cfe8ff" stroke-width="3" />
-            <ellipse :cx="layer.x - layer.width / 5" :cy="groundY - index * layerH - 24" :rx="layer.width / 6" :ry="6" fill="#ffffff" opacity=".9" />
+            <rect :x="layer.x - layer.width / 2" :y="groundY - index * layerH - 32" :width="layer.width" height="30" rx="10" fill="#ffffff" stroke="#cfe8ff" stroke-width="3" />
+            <rect :x="layer.x - layer.width / 2 + 8" :y="groundY - index * layerH - 28" :width="Math.max(0, layer.width / 3)" height="6" rx="3" fill="#ffffff" opacity=".9" />
+            <line :x1="layer.x - layer.width / 2" :y1="groundY - index * layerH - 30" :x2="layer.x - layer.width / 2" :y2="groundY - index * layerH - 4" stroke="#9fd8ff" stroke-width="2" />
+            <line :x1="layer.x + layer.width / 2" :y1="groundY - index * layerH - 30" :x2="layer.x + layer.width / 2" :y2="groundY - index * layerH - 4" stroke="#9fd8ff" stroke-width="2" />
           </g>
           <g v-if="layers.length > 2">
             <circle :cx="topLayer.x - 12" :cy="towerTopY - 20" r="4" fill="#263238" />
@@ -180,8 +183,8 @@ onBeforeUnmount(() => { stop(); if (audio) void audio.close().catch(() => undefi
             <path :d="`M${topLayer.x} ${towerTopY - 14} l26 5 l-26 5 z`" fill="#ff8c42" />
           </g>
         </g>
-        <line x1="400" y1="0" :x2="ball.x" :y2="ball.y - 20" stroke="#ffd681" stroke-width="4" stroke-dasharray="8 7" />
-        <ellipse :cx="ball.x" :cy="ball.y" :rx="ball.width / 2" ry="20" fill="#ffffff" stroke="#cfe8ff" stroke-width="3" />
+        <line x1="400" y1="0" :x2="ball.x" :y2="ball.y - 15" stroke="#ffd681" stroke-width="4" stroke-dasharray="8 7" />
+        <rect :x="ball.x - ball.width / 2" :y="ball.y - 15" :width="ball.width" height="30" rx="10" fill="#ffffff" stroke="#cfe8ff" stroke-width="3" />
         <text x="400" y="42" text-anchor="middle" class="launch-distance-label">HEIGHT</text>
         <text x="400" y="96" text-anchor="middle" class="launch-distance">{{ height }}</text>
       </svg>
