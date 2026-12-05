@@ -2,6 +2,8 @@
 
 A mobile-first Christmas party game app with seven challenges, a live projector scoreboard, a guestbook, and a host dashboard. Guests join with just a name and can choose games in any order or scan a QR sign. The browser remembers their player key; use the same browser when scanning each code.
 
+Returning guests can choose **Use a different name** on the home page. This starts a new player session without moving points from the previous session.
+
 ## Set up Airtable
 
 Create these tables in a dedicated party base. Field names are case-sensitive. **Text** means single-line text; **long text** means a plain long-text field; **number** is an integer number; **date** includes time. Use a personal access token scoped to this base with `data.records:read` and `data.records:write`.
