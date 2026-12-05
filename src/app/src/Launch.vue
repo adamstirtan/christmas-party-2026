@@ -117,9 +117,10 @@ function makeBoosts() {
       ? helpful[Math.floor(Math.random() * helpful.length)]
       : types[Math.floor(Math.random() * types.length)]
     generated.push({ id: generated.length, x, type, used: false })
+    const occasionalGap = Math.random() < 0.18 ? Math.random() * 240 : 0
     const spacing = distanceMeters <= 2000
-      ? 260 + Math.random() * 130
-      : 300 + taper * 950 + Math.random() * (130 + taper * 220)
+      ? 165 + Math.random() * 275 + occasionalGap
+      : (300 + taper * 950) * (0.58 + Math.random() * 1.15) + occasionalGap
     x += spacing
   }
   boosts.value = generated
