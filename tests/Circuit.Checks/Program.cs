@@ -12,7 +12,7 @@ var fake = new FakeAirtable();
 fake.Seed("Players", new { });
 fake.Seed("Attempts", new { });
 fake.Seed("Guestbook", new { });
-foreach (var (slug, points) in new[] { ("hidden-1", 20), ("hidden-2", 20), ("cookie", 2), ("eggnog", 2), ("ornament", 2), ("launch", 2), ("rooftop", 2), ("nes", 2), ("snowball", 2) })
+foreach (var (slug, points) in new[] { ("hidden-1", 20), ("hidden-2", 20), ("cookie", 2), ("eggnog", 2), ("ornament", 2), ("launch", 2), ("rooftop", 2), ("nes", 10), ("snowball", 2) })
     fake.Seed("Stations", new { Slug = slug, Name = slug, Type = slug.StartsWith("hidden") ? "hidden" : slug, Points = points, Active = true, ConfigJson = slug == "hidden-2" ? "{\"token\":\"second-hidden-qr-code\"}" : "{\"token\":\"secret-hidden-qr-code\"}" });
 
 var settings = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -77,7 +77,7 @@ var rooftopHighScores = await Call(r => endpoints.PublicRead(r, "rooftop-high-sc
 Check(rooftopAward["added"]!.GetValue<int>() == 2 && rooftopAward["score"]!.GetValue<int>() == 1200 && rooftopHighScores[0]!["score"]!.GetValue<int>() == 1200, "Rooftop high score was not recorded.");
 var nesAward = await Attempt(new { slug = "nes", score = 12300 });
 var nesHighScores = await Call(r => endpoints.PublicRead(r, "nes-high-scores"));
-Check(nesAward["added"]!.GetValue<int>() == 2 && nesAward["score"]!.GetValue<int>() == 12300 && nesHighScores[0]!["score"]!.GetValue<int>() == 12300, "NES high score was not recorded.");
+Check(nesAward["added"]!.GetValue<int>() == 10 && nesAward["score"]!.GetValue<int>() == 12300 && nesHighScores[0]!["score"]!.GetValue<int>() == 12300, "NES high score was not recorded.");
 var snowballAward = await Attempt(new { slug = "snowball", score = 14 });
 var snowballHighScores = await Call(r => endpoints.PublicRead(r, "snowball-high-scores"));
 Check(snowballAward["added"]!.GetValue<int>() == 2 && snowballAward["score"]!.GetValue<int>() == 14 && snowballHighScores[0]!["score"]!.GetValue<int>() == 14, "Snowball high score was not recorded.");
@@ -100,7 +100,7 @@ var guestbook = await Call(r => endpoints.PublicRead(r, "guestbook"));
 Check(guestbook.AsArray().Count == 1 && guestbook[0]!["message"]!.GetValue<string>() == "Merry Christmas!", "Guestbook list did not return the signing in received order.");
 Check(await endpoints.GuestbookImage(Request(), guestbookEntry["id"]!.GetValue<string>()) is FileContentResult { ContentType: "image/jpeg" }, "Guestbook JPEG did not round-trip through Airtable.");
 var display = await Call(r => endpoints.PublicRead(r, "display"));
-Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]!.AsArray().Count == 2 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 65 && display["leaderboard"]![1]!["name"]!.GetValue<string>() == "Twin" && display["leaderboard"]![1]!["score"]!.GetValue<int>() == 20 && display["launchHighScores"]![0]!["distance"]!.GetValue<int>() == 1500 && display["cookieHighScores"]![0]!["score"]!.GetValue<int>() == 13 && display["ornamentHighScores"]![0]!["score"]!.GetValue<int>() == 80 && display["rooftopHighScores"]![0]!["score"]!.GetValue<int>() == 1200 && display["nesHighScores"]![0]!["score"]!.GetValue<int>() == 12300 && display["snowballHighScores"]![0]!["score"]!.GetValue<int>() == 14, "Guestbook photo did not update the scoreboard exactly once.");
+Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]!.AsArray().Count == 2 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 73 && display["leaderboard"]![1]!["name"]!.GetValue<string>() == "Twin" && display["leaderboard"]![1]!["score"]!.GetValue<int>() == 20 && display["launchHighScores"]![0]!["distance"]!.GetValue<int>() == 1500 && display["cookieHighScores"]![0]!["score"]!.GetValue<int>() == 13 && display["ornamentHighScores"]![0]!["score"]!.GetValue<int>() == 80 && display["rooftopHighScores"]![0]!["score"]!.GetValue<int>() == 1200 && display["nesHighScores"]![0]!["score"]!.GetValue<int>() == 12300 && display["snowballHighScores"]![0]!["score"]!.GetValue<int>() == 14, "Guestbook photo did not update the scoreboard exactly once.");
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "not confirmed" }, 400, "host-only");
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "RESET" }, pin: "host-only");
 Check((await Call(r => endpoints.PublicRead(r, "leaderboard"))).AsArray().Count == 0, "Reset did not clear rankings.");

@@ -28,7 +28,7 @@ const descriptions: Record<string, string> = {
   ornament: 'Flip it, hook it, do not drop the streak.',
   launch: 'Send a present flying. Physics may help.',
   rooftop: 'Sprint the rooftops. Mind the chimneys.',
-  nes: 'Two minutes. Three rivals. Mario 3 points race.',
+  nes: 'Are you The Wizard?',
   snowball: 'Stack the snowballs. Mind the wobble.',
 }
 const kickers: Record<string, string> = {
