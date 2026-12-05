@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Maximize, Minimize, Play, Square } from '@lucide/vue'
+import { Minimize, Play, Square } from '@lucide/vue'
 import { Controller, NES } from 'jsnes'
 import { api, useAction, type Award, type NesHighScore } from './api'
 
@@ -29,10 +29,17 @@ const stickDirs = ref<number[]>([])
 const { busy, error, run } = useAction()
 
 const canStart = computed(() => romName.value.length > 0 && mode.value !== 'armed' && mode.value !== 'playing')
-function toggleFullscreen() {
-  fullscreen.value = !fullscreen.value
-  if (fullscreen.value) void wrap.value?.requestFullscreen?.().catch(() => {})
-  else if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+function enterFullscreen() {
+  fullscreen.value = true
+  void wrap.value?.requestFullscreen?.().catch(() => {})
+}
+function exitFullscreen() {
+  fullscreen.value = false
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+}
+function leaveGame() {
+  if (mode.value === 'armed' || mode.value === 'playing') endRun('Run ended')
+  else exitFullscreen()
 }
 const challengeLength = 150
 const elapsed = ref(0)
@@ -63,7 +70,7 @@ const clock = computed(() => {
 })
 const announcement = computed(() => {
   if (mode.value === 'done') return playerRank.value === 1 ? 'Video Armageddon champion.' : `${leader.value?.name ?? 'Jimmy Woods'} takes the final.`
-  if (mode.value !== 'playing') return 'Three rivals. One 2:30 final.'
+  if (mode.value !== 'playing') return 'Three rivals. Highest score wins.'
   return playerRank.value === 1 ? 'You lead the final.' : `${leader.value?.name ?? 'Jimmy Woods'} leads. Chase them down.`
 })
 const verdict = computed(() => finalScore.value > 30000 ? 'You beat Jimmy Woods. Video Armageddon champion.' : finalScore.value > 25000 ? 'You beat Lucas. Jimmy Woods still owns the stage.' : finalScore.value > 12500 ? 'You beat Moira. Lucas is next.' : finalScore.value > 0 ? 'Score banked. Run it back?' : 'No score banked yet.')
@@ -328,6 +335,7 @@ async function loadRomBytes(data: ArrayBuffer, name: string) {
 
 function startChallenge() {
   if (!romBytes) return
+  enterFullscreen()
   const context = ensureAudio()
   ensureNes(context.sampleRate)
   if (!nes) return
@@ -342,7 +350,7 @@ function startChallenge() {
   lastStartPulseAt = armedAt
   saved = false
   mode.value = 'armed'
-  status.value = 'Starting the final. The 2:30 clock starts when the level begins.'
+  status.value = 'Get to 1-1. The clock starts in the level.'
   releaseAllButtons()
   nes.loadROM(romBytes)
   releaseAllButtons()
@@ -396,9 +404,9 @@ function readState() {
       challengeStartedAt = performance.now()
       elapsed.value = 0
       mode.value = 'playing'
-      status.value = 'Final live. Two minutes thirty for the highest score.'
+      status.value = 'Final live.'
     } else if (mapSeen) {
-      status.value = 'On the map. Go right, up, then A into 1-1. The clock starts in the level.'
+      status.value = 'On the map. Go right, up, then A into 1-1.'
     } else if (performance.now() - lastStartPulseAt > 2000) {
       lastStartPulseAt = performance.now()
       startPulseFrame = frameCount + 5
@@ -481,40 +489,36 @@ onBeforeUnmount(() => {
   <section class="card stack">
     <p class="eyebrow">Video Armageddon final</p>
     <h1>The Wizard Challenge</h1>
-    <p>Two minutes thirty, three scripted rivals, and your best score saved to the party leaderboard. Beat Moira, Lucas, and Jimmy Woods if you can.</p>
+    <p>Beat Moira, Lucas, and Jimmy Woods at Super Mario Bros. 3.</p>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
-
-    <div class="wizard-stage" aria-label="Video Armageddon leaderboard">
-      <div class="wizard-banner">
-        <div>
-          <p class="wizard-title">VIDEO ARMAGEDDON</p>
-          <p class="wizard-announcement">{{ announcement }}</p>
-        </div>
-        <div class="wizard-clock" aria-label="Challenge clock">{{ clock }}</div>
-      </div>
-      <div class="wizard-board">
-        <div v-for="(racer, index) in racers" :key="racer.id" class="wizard-racer" :class="{ 'wizard-racer--you': racer.player }">
-          <span class="wizard-rank">{{ index + 1 }}</span>
-          <span class="wizard-name">{{ racer.name }}<small>{{ racer.difficulty }}</small></span>
-          <span class="wizard-bar"><span :style="{ width: `${Math.min(100, racer.score / raceMax * 100)}%` }"></span></span>
-          <strong>{{ racer.score.toLocaleString() }}</strong>
-        </div>
-      </div>
-    </div>
+    <p v-if="!romName" role="status">{{ status }}</p>
 
     <div ref="wrap" class="nes-wrap" :class="{ 'nes-wrap--fullscreen': fullscreen }" @touchstart.prevent @touchmove.prevent>
-      <canvas ref="canvas" class="nes-screen" width="256" height="240" role="img" aria-label="NES emulator screen"></canvas>
-      <div class="nes-score-overlay" aria-hidden="true">
-        <div class="nes-score-plate nes-score-plate--score"><span>Score</span><strong>{{ currentScore.toLocaleString() }}</strong></div>
-        <div class="nes-score-plate nes-score-plate--time"><span>Time</span><strong>{{ clock }}</strong></div>
-      </div>
-      <div v-if="romName && mode !== 'done'" class="nes-overlay" aria-label="NES touch controls">
-        <div class="nes-overlay-top">
-          <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_SELECT)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>Select</button>
-          <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_START)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>Start</button>
-          <button v-if="fullscreen && canStart" type="button" :disabled="busy" @pointerdown.prevent="startChallenge"><Play aria-hidden="true" :size="18" :stroke-width="2" /> Start game</button>
-          <button type="button" :aria-label="fullscreen ? 'Exit full screen' : 'Full screen'" @pointerdown.prevent="toggleFullscreen"><Minimize v-if="fullscreen" aria-hidden="true" :size="18" :stroke-width="2" /><Maximize v-else aria-hidden="true" :size="18" :stroke-width="2" /></button>
+      <div v-if="mode === 'armed' || mode === 'playing' || mode === 'done'" class="wizard-stage nes-leaderboard" aria-label="Video Armageddon leaderboard">
+        <div class="wizard-banner">
+          <div>
+            <p class="wizard-title">VIDEO ARMAGEDDON</p>
+            <p class="wizard-announcement">{{ announcement }}</p>
+          </div>
+          <div class="wizard-clock" aria-label="Challenge clock">{{ clock }}</div>
         </div>
+        <div class="wizard-board">
+          <div v-for="(racer, index) in racers" :key="racer.id" class="wizard-racer" :class="{ 'wizard-racer--you': racer.player }">
+            <span class="wizard-rank">{{ index + 1 }}</span>
+            <span class="wizard-name">{{ racer.name }}<small>{{ racer.difficulty }}</small></span>
+            <span class="wizard-bar"><span :style="{ width: `${Math.min(100, racer.score / raceMax * 100)}%` }"></span></span>
+            <strong>{{ racer.score.toLocaleString() }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <p v-if="mode === 'armed' || mode === 'playing'" class="nes-status" role="status">{{ status }}</p>
+
+      <div class="nes-screen-area">
+        <canvas ref="canvas" class="nes-screen" width="256" height="240" role="img" aria-label="NES emulator screen"></canvas>
+      </div>
+
+      <div v-if="romName && mode !== 'done'" class="nes-deck" aria-label="NES touch controls">
         <div class="nes-stick" :class="{ 'nes-stick--active': stickActive }" aria-label="Virtual joystick" @pointerdown.prevent="stickDown" @pointermove.prevent="stickMove" @pointerup.prevent="stickUp" @pointercancel.prevent="stickUp" @lostpointercapture="stickUp" @contextmenu.prevent>
           <div class="nes-stick-base" :style="stickActive ? { left: `${stickOrigin.x}px`, top: `${stickOrigin.y}px` } : undefined">
             <span class="nes-stick-arrow nes-stick-arrow--up" :class="{ active: stickDirs.includes(Controller.BUTTON_UP) }">↑</span>
@@ -525,11 +529,17 @@ onBeforeUnmount(() => {
           </div>
           <span v-if="!stickActive" class="nes-stick-hint">Swipe</span>
         </div>
+        <div class="nes-deck-center">
+          <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_START)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>Start</button>
+          <button v-if="mode === 'playing' || mode === 'armed'" class="secondary" type="button" @click="endRun('Run ended')"><Square aria-hidden="true" :size="16" :stroke-width="2" /> End run</button>
+          <button class="secondary" type="button" aria-label="Exit full screen" @click="leaveGame"><Minimize aria-hidden="true" :size="16" :stroke-width="2" /> Exit</button>
+        </div>
         <div class="nes-actions">
           <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_B)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>B</button>
           <button type="button" @pointerdown.prevent="touchPress($event, Controller.BUTTON_A)" @pointerup.prevent="touchRelease($event)" @pointercancel.prevent="touchRelease($event)" @lostpointercapture="touchRelease($event)" @contextmenu.prevent>A</button>
         </div>
       </div>
+
       <div v-if="mode === 'done'" class="rooftop-modal" role="dialog" aria-modal="true" aria-labelledby="nes-result-title">
         <div class="rooftop-modal-panel stack">
           <h2 id="nes-result-title">{{ endReason }}</h2>
@@ -540,6 +550,7 @@ onBeforeUnmount(() => {
           <p v-if="result">{{ `Saved. +${result.added} party points.${result.unchanged ? ' Your best NES score stands.' : ''}` }}</p>
           <div class="actions rooftop-modal-actions">
             <button type="button" :disabled="!canStart || busy" @click="startChallenge"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play again</button>
+            <button class="secondary" type="button" @click="exitFullscreen">Done</button>
           </div>
         </div>
       </div>
@@ -547,16 +558,7 @@ onBeforeUnmount(() => {
 
     <div v-if="romName && mode !== 'done'" class="actions nes-start-actions">
       <button v-if="canStart" type="button" :disabled="busy" @click="startChallenge"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Start game</button>
-      <button class="secondary" type="button" @click="toggleFullscreen"><component :is="fullscreen ? Minimize : Maximize" aria-hidden="true" :size="20" :stroke-width="2" />{{ fullscreen ? 'Exit full screen' : 'Full screen' }}</button>
     </div>
-
-    <p role="status">{{ status }}</p>
-
-    <div v-if="mode === 'playing' || mode === 'armed'" class="actions">
-      <button class="secondary" type="button" @click="endRun('Run ended')"><Square aria-hidden="true" :size="20" :stroke-width="2" /> End run</button>
-    </div>
-
-    <p>Keyboard and gamepad work too: arrows move, X is A, Z is B, Enter is Start.</p>
 
     <section class="launch-high-scores">
       <h2>Video Armageddon high scores</h2>
