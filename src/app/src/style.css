@@ -240,8 +240,6 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .game-stage > svg { width: 100%; height: auto; display: block; border-radius: .7rem; }
 .game-hud { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; color: var(--muted); }
 .game-hud strong { color: var(--ink); }
-.ornament-shift-controls { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
-.ornament-shift-controls button { min-height: 3.5rem; font-size: 1.1rem; }
 .ornament-controls { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
 .ornament-controls button { min-height: 4rem; font-size: 1.2rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .belt-line.moving { animation: belt-move .45s linear infinite; }
@@ -298,15 +296,10 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .ornament-hud-plate strong { color: #ffd681; }
 .ornament-lives { color: #ff8fab; }
 @media (max-width: 620px) {
-  .ornament-page { padding: .9rem; }
-  .ornament-page.stack { gap: .9rem; }
-  .ornament-page h1 { font-size: 2.15rem; }
-  .ornament-stage { padding: .65rem; gap: .7rem; }
   .ornament-frame > svg { aspect-ratio: 4 / 3; }
   .ornament-hud { top: .45rem; left: .45rem; right: .45rem; }
   .ornament-hud-plate { padding: .3rem .55rem; font-size: .82rem; }
   .ornament-lives svg { width: 1rem; height: 1rem; }
-  .ornament-shift-controls button { min-height: 3rem; }
   .ornament-controls button { min-height: 3.6rem; }
   .ornament-slide { min-height: 4rem; }
 }
@@ -318,12 +311,6 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 
 .launch-page .launch-stage { border: 0; padding: 0; background: transparent; border-radius: 0; }
 .launch-page .launch-stage svg { border-radius: .9rem; }
-@media (max-width: 620px) {
-  .launch-page { border: 0; background: transparent; padding: 0; margin-inline: -.75rem; }
-  .launch-page > .eyebrow, .launch-page > h1, .launch-page > p, .launch-page .launch-high-scores, .launch-page .game-hud, .launch-page .launch-meters, .launch-page .launch-action { padding-inline: .75rem; }
-  .launch-page .launch-stage { gap: .7rem; }
-  .launch-page .launch-stage svg { border-radius: 0; }
-}
 
 .photobooth { justify-items: stretch; }
 .border-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; }
@@ -365,6 +352,54 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .rooftop-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
 .rooftop-controls button { min-height: 3.6rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 @media (max-width: 560px) { .rooftop-controls { grid-template-columns: repeat(2, 1fr); } .rooftop-stage { height: 58vh; } }
+
+@media (max-width: 620px) {
+  .page--wide-game {
+    --game-gutter: .75rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .65rem;
+    padding-inline: var(--game-gutter);
+  }
+  .party-header + .page--wide-game { padding-top: .75rem; }
+  .page--wide-game > .card,
+  .page--wide-game :is(.game-stage, .eggnog-stage) {
+    gap: .75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .page--wide-game > .card > h1 { font-size: clamp(1.8rem, 7vw, 2.5rem); }
+  .page--wide-game .game-stage { overflow: visible; touch-action: auto; }
+  .page--wide-game :is(.cookie-arena, .ornament-frame, .rooftop-wrap) {
+    margin-inline: calc(-1 * var(--game-gutter));
+  }
+  .page--wide-game .cookie-arena { justify-self: stretch; width: auto; border: 0; border-radius: 0; }
+  .page--wide-game .game-stage > svg {
+    width: calc(100% + 2 * var(--game-gutter));
+    margin-inline: calc(-1 * var(--game-gutter));
+  }
+  .page--wide-game :is(.game-stage > svg, .launch-page .launch-stage svg, .ornament-frame > svg, .rooftop-stage, .rooftop-modal) { border-radius: 0; }
+  .page--wide-game .rooftop-stage { border-inline: 0; }
+  .page--wide-game .eggnog-stage { touch-action: auto; }
+  .page--wide-game .eggnog-tap {
+    width: 100%;
+    min-height: 0;
+    gap: .35rem;
+    padding: .25rem 0;
+    border-color: transparent;
+    background: transparent;
+  }
+  .page--wide-game .eggnog-tap .drinker {
+    position: relative;
+    display: block;
+    width: min(calc(100% - 3.25rem), 17rem, 38svh);
+  }
+  .page--wide-game .cookie-result { padding: .9rem; }
+}
 
 .nes-file input::file-selector-button { margin-right: .7rem; padding: .45rem .8rem; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: #2a2010; font-weight: 800; cursor: pointer; }
 .nes-rom { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }

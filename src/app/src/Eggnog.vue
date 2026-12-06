@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { Play, RotateCcw } from '@lucide/vue'
 import { api, useAction, type Award } from './api'
+import GameStation from './GameStation.vue'
 
 const duration = 15
 const tapsPerBottle = 12
@@ -83,10 +83,10 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <section class="card stack">
-    <p class="eyebrow">Station · Tap challenge</p>
-    <h1>Jack’s Chug Challenge</h1>
-    <p>Tap Jack the elf as fast as you can for 15 seconds. Every 12 taps empties a bottle.</p>
+  <GameStation game="eggnog" title="Jack’s Chug Challenge"
+    description="Tap Jack the elf as fast as you can for 15 seconds. Every 12 taps empties a bottle."
+    :idle="mode === 'idle'" :done="mode === 'done'" :busy="busy" :error="error" :award="result"
+    :verdict="verdict" :score="bottles" score-label="bottles emptied" @start="start" @retry="save">
 
     <div v-if="mode !== 'done'" class="eggnog-stage" aria-live="polite">
       <div class="eggnog-stats">
@@ -120,23 +120,10 @@ onBeforeUnmount(stop)
         <img v-for="bottle in stack" :key="bottle" class="empty-bottle" :src="bottleImages[bottle % bottleImages.length]" alt="" aria-hidden="true" draggable="false" />
         <p v-if="!stack.length">Empty bottles will stack here.</p>
       </div>
-
-      <progress :value="bottlePercent" max="100" aria-label="Current bottle"></progress>
-      <p>Current bottle: {{ bottlePercent }}% empty</p>
     </div>
 
-    <div v-if="mode === 'done'" class="cookie-result stack" role="status">
-      <h2>{{ verdict }}</h2>
-      <p><strong>{{ bottles }}</strong> bottles emptied</p>
+    <template #details>
       <p>{{ taps }} taps · Score {{ rawScore }}/100</p>
-      <p v-if="busy">Saving your score…</p>
-      <p v-else-if="result">{{ `+${result.added} points! Personal best: ${result.score}/100.` }}</p>
-    </div>
-
-    <p v-if="error" role="alert" class="error">{{ error }}</p>
-    <div class="actions">
-      <button v-if="mode === 'idle' || mode === 'done'" :disabled="busy" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> {{ mode === 'done' ? 'Play again' : 'Start chugging' }}</button>
-      <button v-if="mode === 'done' && error" class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
-    </div>
-  </section>
+    </template>
+  </GameStation>
 </template>

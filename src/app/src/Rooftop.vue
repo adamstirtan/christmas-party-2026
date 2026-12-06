@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import * as THREE from 'three'
-import { ArrowDown, ArrowUp, Candy, ChevronLeft, ChevronRight, Play, RotateCcw, Shield, Zap } from '@lucide/vue'
-import { api, useAction, type Award, type RooftopHighScore } from './api'
+import { ArrowDown, ArrowUp, Candy, ChevronLeft, ChevronRight, Shield, Zap } from '@lucide/vue'
+import { api, useAction, type Award } from './api'
+import GameStation from './GameStation.vue'
 
 type ObstacleType = 'chimney' | 'snowbank' | 'lights'
 interface Obstacle { group: THREE.Group; lane: number; type: ObstacleType }
@@ -19,7 +20,6 @@ const tickNow = ref(0)
 const boostActive = computed(() => tickNow.value < boostUntil.value)
 const boostFraction = computed(() => boostActive.value ? Math.max(0, Math.min(1, (boostUntil.value - tickNow.value) / 4000)) : 0)
 const result = ref<Award>()
-const highScores = ref<RooftopHighScore[]>([])
 const score = computed(() => Math.floor(distance.value) + candy.value * 10 + presents.value * 25)
 const verdict = computed(() => score.value >= 1200 ? 'Rooftop royalty!' : score.value >= 700 ? 'Santa could use you on the route.' : score.value >= 300 ? 'Solid dash. The chimneys respect you.' : score.value > 0 ? 'The roof wins this round.' : 'Ready when you are.')
 const { busy, error, run } = useAction()
@@ -65,12 +65,8 @@ function sphere(r: number, color: number, x = 0, y = 0, z = 0) {
   return mesh
 }
 
-async function loadHighScores() {
-  try { highScores.value = await api<RooftopHighScore[]>('rooftop-high-scores') } catch { highScores.value = [] }
-}
-
 function save() {
-  return run(async () => { result.value = await api<Award>('attempts', { slug: 'rooftop', score: score.value }); await loadHighScores() })
+  return run(async () => { result.value = await api<Award>('attempts', { slug: 'rooftop', score: score.value }) })
 }
 
 function sound(kind: 'jump' | 'collect' | 'shield' | 'crash') {
@@ -382,6 +378,7 @@ function resize() {
   if (!stage.value || !renderer || !camera) return
   const width = stage.value.clientWidth
   const height = stage.value.clientHeight
+  if (!width || !height) return
   renderer.setSize(width, height, false)
   camera.aspect = width / Math.max(1, height)
   camera.updateProjectionMatrix()
@@ -413,7 +410,6 @@ onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   last = performance.now()
   frame = requestAnimationFrame(tick)
-  void loadHighScores()
 })
 
 onBeforeUnmount(() => {
@@ -435,12 +431,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="card stack">
-    <p class="eyebrow">Station · 3D endless runner</p>
-    <h1>Santa’s Rooftop Dash</h1>
-    <p>Sprint across the rooftops. Switch lanes to dodge chimneys, jump snowbanks, duck under lights, and grab candy canes. Presents give you a one-crash shield.</p>
+  <GameStation game="rooftop" title="Santa’s Rooftop Dash"
+    description="Sprint across the rooftops. Switch lanes to dodge chimneys, jump snowbanks, duck under lights, and grab candy canes. Presents give you a one-crash shield."
+    :idle="mode === 'idle'" :done="mode === 'done'" :busy="busy" :error="error" :award="result"
+    :verdict="verdict" :score="score.toLocaleString()" score-label="run score" @start="start" @retry="save">
 
-    <div class="rooftop-wrap">
+    <div v-show="mode !== 'done'" class="rooftop-wrap">
       <div ref="stage" class="rooftop-stage" role="img" aria-label="3D rooftop endless runner game" @pointerdown="onPointerDown" @pointerup="onPointerUp"></div>
       <div class="rooftop-status" aria-label="Run status">
         <div class="rooftop-plate rooftop-plate--score"><span>Score</span><strong>{{ score.toLocaleString() }}</strong></div>
@@ -449,20 +445,6 @@ onBeforeUnmount(() => {
           <span class="rooftop-chip"><Candy aria-hidden="true" :size="18" :stroke-width="2" /> {{ candy }}</span>
           <span :class="['rooftop-chip', shield ? 'rooftop-chip--on' : 'rooftop-chip--off']"><Shield aria-hidden="true" :size="18" :stroke-width="2" /> {{ shield ? 'Shield' : 'No shield' }}</span>
           <span v-if="boostActive" class="rooftop-chip rooftop-chip--boost"><Zap aria-hidden="true" :size="18" :stroke-width="2" /> Turbo <span class="rooftop-boost-bar"><span :style="{ width: `${boostFraction * 100}%` }"></span></span></span>
-        </div>
-      </div>
-      <div v-if="mode === 'done'" class="rooftop-modal" role="dialog" aria-modal="true" aria-labelledby="rooftop-result-title">
-        <div class="rooftop-modal-panel stack">
-          <h2 id="rooftop-result-title">{{ verdict }}</h2>
-          <p class="rooftop-final-score">{{ score }}</p>
-          <p>{{ Math.floor(distance) }}m · {{ candy }} candy canes</p>
-          <p v-if="busy">Saving your score…</p>
-          <p v-else-if="result">{{ `+${result.added} points! ${result.unchanged ? 'Personal best' : 'New personal best'}: ${result.score}.` }}</p>
-          <p v-if="error" role="alert" class="error">{{ error }}</p>
-          <div class="actions rooftop-modal-actions">
-            <button :disabled="busy" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Dash again</button>
-            <button v-if="error" class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
-          </div>
         </div>
       </div>
     </div>
@@ -474,16 +456,8 @@ onBeforeUnmount(() => {
       <button type="button" @pointerdown.prevent="move(1)"><ChevronRight aria-hidden="true" :size="18" :stroke-width="2" /> Right</button>
     </div>
 
-    <section class="cookie-high-scores" aria-label="Rooftop Dash high scores">
-      <h2>High scores</h2>
-      <ol v-if="highScores.length" class="arcade-scores">
-        <li v-for="(entry, index) in highScores.slice(0, 10)" :key="`${entry.name}-${entry.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ entry.name }}</strong><span class="arcade-score">{{ entry.score.toLocaleString() }}</span></li>
-      </ol>
-      <p v-else>No high scores yet.</p>
-    </section>
-
-    <div v-if="mode === 'idle'" class="actions">
-      <button :disabled="busy" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Start dash</button>
-    </div>
-  </section>
+    <template #details>
+      <p>{{ Math.floor(distance) }}m · {{ candy }} candy canes</p>
+    </template>
+  </GameStation>
 </template>

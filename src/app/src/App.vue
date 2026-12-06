@@ -295,7 +295,7 @@ onBeforeUnmount(() => {
     </dialog>
     <div class="nav-lights" aria-hidden="true"><span v-for="n in 28" :key="n" :style="`--i:${n}`"></span></div>
   </header>
-  <main v-if="!isScreensaver" class="page">
+  <main v-if="!isScreensaver" class="page" :class="{ 'page--wide-game': $route.meta.wideGame }">
     <RouterLink v-if="player && ($route.meta.player || $route.path.startsWith('/station/'))" class="back-link" to="/stations"><ArrowLeft aria-hidden="true" :size="18" :stroke-width="2" /> All games</RouterLink>
     <RouterView v-if="player || !($route.meta.player || $route.meta.requiresPlayer)" :key="$route.path" />
   </main>

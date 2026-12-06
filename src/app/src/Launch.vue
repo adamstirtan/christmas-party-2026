@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { Crosshair, Play, Rocket, RotateCcw } from '@lucide/vue'
-import { api, useAction, type Award, type LaunchHighScore } from './api'
+import { Crosshair, Rocket } from '@lucide/vue'
+import { api, useAction, type Award } from './api'
+import GameStation from './GameStation.vue'
 
 type Phase = 'idle' | 'angle' | 'power' | 'flying' | 'done'
 type BoostType = 'trampoline' | 'balloon' | 'explosive' | 'chimney' | 'snowbank'
@@ -30,7 +31,6 @@ const bestDistance = ref(0)
 const distance = ref(0)
 const message = ref('Tap to lock the angle, tap again to lock power.')
 const result = ref<Award>()
-const highScores = ref<LaunchHighScore[]>([])
 const { busy, error, run } = useAction()
 
 const groundY = 360
@@ -97,12 +97,8 @@ function sound(kind: 'launch' | 'bounce' | 'trampoline' | 'balloon' | 'explosive
   } catch { /* Sound is optional. */ }
 }
 
-async function loadHighScores() {
-  try { highScores.value = await api<LaunchHighScore[]>('launch-high-scores') } catch { highScores.value = [] }
-}
-
 function save() {
-  return run(async () => { result.value = await api<Award>('attempts', { slug: 'launch', score: Math.max(1, bestDistance.value) }); await loadHighScores() })
+  return run(async () => { result.value = await api<Award>('attempts', { slug: 'launch', score: Math.max(1, bestDistance.value) }) })
 }
 
 function makeBoosts() {
@@ -269,15 +265,14 @@ function action() {
   }
 }
 
-void loadHighScores()
 onBeforeUnmount(stop)
 </script>
 
 <template>
-  <section class="card stack launch-page">
-    <p class="eyebrow">Station · Launch challenge</p>
-    <h1>Adam’s Present Launch</h1>
-    <p>Lock the angle, lock the power, then hope the present finds a trampoline, balloon, chimney, or explosive gift. Playing earns 2 points, and your best distance goes on the launch high-score list.</p>
+  <GameStation game="launch" title="Adam’s Present Launch" class="launch-page"
+    description="Lock the angle, lock the power, then hope the present finds a trampoline, balloon, chimney, or explosive gift. Playing earns 2 points, and your best distance goes on the launch high-score list."
+    :idle="phase === 'idle'" :done="phase === 'done'" :busy="busy" :error="error" :award="result"
+    :verdict="verdict" :score="`${bestDistance}m`" score-label="launch distance" @start="startGame" @retry="save">
 
     <div v-if="phase !== 'done'" class="game-stage launch-stage">
       <svg viewBox="0 0 800 450" role="img" aria-label="Present launch game">
@@ -363,9 +358,8 @@ onBeforeUnmount(stop)
       <div class="game-hud">
         <span>Best <strong>{{ Math.max(bestDistance, Math.round(distance)) }}m</strong></span>
       </div>
-      <div class="launch-action">
-        <button v-if="phase === 'idle'" @click="startGame"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Start</button>
-        <button v-else-if="phase === 'angle' || phase === 'power'" @pointerdown.prevent="action"><component :is="phase === 'angle' ? Crosshair : Rocket" aria-hidden="true" :size="20" :stroke-width="2" />{{ phase === 'angle' ? 'Lock angle' : 'Launch!' }}</button>
+      <div v-if="phase === 'angle' || phase === 'power'" class="launch-action">
+        <button @pointerdown.prevent="action"><component :is="phase === 'angle' ? Crosshair : Rocket" aria-hidden="true" :size="20" :stroke-width="2" />{{ phase === 'angle' ? 'Lock angle' : 'Launch!' }}</button>
       </div>
       <div class="launch-meters">
         <label>Power {{ Math.round(power) }}%<progress :value="power" max="100"></progress></label>
@@ -373,25 +367,5 @@ onBeforeUnmount(stop)
       <p role="status">{{ message }}</p>
     </div>
 
-    <div v-if="phase === 'done'" class="cookie-result stack" role="status">
-      <h2>{{ verdict }}</h2>
-      <p><strong>{{ bestDistance }}m</strong> launch</p>
-      <p v-if="busy">Saving your score…</p>
-      <p v-else-if="result">+{{ result.added }} points! Personal best: {{ result.score }}m.</p>
-      <button :disabled="busy" @click="startGame"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play again</button>
-    </div>
-
-    <section class="launch-high-scores" aria-label="Launch high scores">
-      <h2>Launch high scores</h2>
-      <p v-if="!highScores.length">No launch high scores yet.</p>
-      <ol v-else class="arcade-scores">
-        <li v-for="(score, index) in highScores.slice(0, 10)" :key="`${score.name}-${score.distance}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ score.name }}</strong><span class="arcade-score">{{ score.distance }}m</span></li>
-      </ol>
-    </section>
-
-    <p v-if="error" role="alert" class="error">{{ error }}</p>
-    <div v-if="phase === 'done' && error" class="actions">
-      <button class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
-    </div>
-  </section>
+  </GameStation>
 </template>

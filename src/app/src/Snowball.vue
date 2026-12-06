@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { Heart, Play, RotateCcw, Snowflake } from '@lucide/vue'
-import { api, useAction, type Award, type SnowballHighScore } from './api'
+import { Heart, Snowflake } from '@lucide/vue'
+import { api, useAction, type Award } from './api'
+import GameStation from './GameStation.vue'
 
 interface Layer { x: number; width: number }
 
@@ -11,7 +12,6 @@ const lives = ref(3)
 const streak = ref(0)
 const message = ref('Drop each snowball onto the tower. Clean drops keep the tower wide.')
 const result = ref<Award>()
-const highScores = ref<SnowballHighScore[]>([])
 const { busy, error, run } = useAction()
 
 const groundY = 470
@@ -32,12 +32,8 @@ const verdict = computed(() => height.value >= 20 ? 'Snowman skyscraper!' : heig
 
 function stop() { cancelAnimationFrame(frame) }
 
-async function loadHighScores() {
-  try { highScores.value = await api<SnowballHighScore[]>('snowball-high-scores') } catch { highScores.value = [] }
-}
-
 function save() {
-  return run(async () => { result.value = await api<Award>('attempts', { slug: 'snowball', score: height.value }); await loadHighScores() })
+  return run(async () => { result.value = await api<Award>('attempts', { slug: 'snowball', score: height.value }) })
 }
 
 function sound(kind: 'drop' | 'perfect' | 'miss' | 'finish') {
@@ -146,15 +142,14 @@ function tick(now: number) {
   if (mode.value === 'swinging' || mode.value === 'dropping') frame = requestAnimationFrame(tick)
 }
 
-void loadHighScores()
 onBeforeUnmount(() => { stop(); if (audio) void audio.close().catch(() => undefined) })
 </script>
 
 <template>
-  <section class="card stack">
-    <p class="eyebrow">Station · Tower builder</p>
-    <h1>Snowball Stack</h1>
-    <p>Drop each snowball onto the tower. Clean drops keep it wide, sloppy drops shave the edges, and the swing speeds up as you climb. Playing earns 2 points, and your tallest tower goes on the high-score list.</p>
+  <GameStation game="snowball" title="Snowball Stack"
+    description="Drop each snowball onto the tower. Clean drops keep it wide, sloppy drops shave the edges, and the swing speeds up as you climb. Playing earns 2 points, and your tallest tower goes on the high-score list."
+    :idle="mode === 'idle'" :done="mode === 'done'" :busy="busy" :error="error" :award="result"
+    :verdict="verdict" :score="height" score-label="snowballs stacked" @start="start" @retry="save">
 
     <div v-if="mode !== 'done'" class="game-stage snowball-stage">
       <svg viewBox="0 0 800 520" role="img" aria-label="Snowball stacking game">
@@ -192,32 +187,11 @@ onBeforeUnmount(() => { stop(); if (audio) void audio.close().catch(() => undefi
         <span>Wind <strong>{{ wind > 0 ? `→ ${wind}` : wind < 0 ? `← ${-wind}` : 'calm' }}</strong></span>
         <span class="ornament-lives"><Heart v-for="n in lives" :key="n" aria-hidden="true" :size="18" :stroke-width="2" /></span>
       </div>
-      <div class="launch-action">
-        <button v-if="mode === 'idle'" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Start</button>
-        <button v-else :disabled="mode !== 'swinging'" @pointerdown.prevent="drop"><Snowflake aria-hidden="true" :size="20" :stroke-width="2" /> Drop</button>
+      <div v-if="mode !== 'idle'" class="launch-action">
+        <button :disabled="mode !== 'swinging'" @pointerdown.prevent="drop"><Snowflake aria-hidden="true" :size="20" :stroke-width="2" /> Drop</button>
       </div>
       <p role="status">{{ message }}</p>
     </div>
 
-    <div v-if="mode === 'done'" class="cookie-result stack" role="status">
-      <h2>{{ verdict }}</h2>
-      <p><strong>{{ height }}</strong> snowballs stacked</p>
-      <p v-if="busy">Saving your score…</p>
-      <p v-else-if="result">+{{ result.added }} points! Personal best: {{ result.score }}.</p>
-      <button :disabled="busy" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play again</button>
-    </div>
-
-    <section class="cookie-high-scores" aria-label="Snowball Stack high scores">
-      <h2>High scores</h2>
-      <ol v-if="highScores.length" class="arcade-scores">
-        <li v-for="(entry, index) in highScores.slice(0, 10)" :key="`${entry.name}-${entry.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ entry.name }}</strong><span class="arcade-score">{{ entry.score }}</span></li>
-      </ol>
-      <p v-else>No high scores yet.</p>
-    </section>
-
-    <p v-if="error" role="alert" class="error">{{ error }}</p>
-    <div v-if="mode === 'done' && error" class="actions">
-      <button class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
-    </div>
-  </section>
+  </GameStation>
 </template>

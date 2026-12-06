@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
-import { Bomb, Cookie as CookieIcon, Heart, Play, RotateCcw } from '@lucide/vue'
-import { api, useAction, type Award, type CookieHighScore } from './api'
+import { Bomb, Cookie as CookieIcon, Heart } from '@lucide/vue'
+import { api, useAction, type Award } from './api'
+import GameStation from './GameStation.vue'
 import type { FaceLandmarker } from '@mediapipe/tasks-vision'
 
 interface Item {
@@ -20,7 +21,6 @@ const version = '0.10.22-rc.20250304'
 const score = ref(0)
 const lives = ref(3)
 const result = ref<Award>()
-const highScores = ref<CookieHighScore[]>([])
 const mode = ref<'idle' | 'loading' | 'camera' | 'done'>('idle')
 const notice = ref('')
 const video = ref<HTMLVideoElement>()
@@ -53,12 +53,8 @@ function stop() {
   detector = undefined
 }
 
-async function loadHighScores() {
-  try { highScores.value = await api<CookieHighScore[]>('cookie-high-scores') } catch { highScores.value = [] }
-}
-
 function save() {
-  return run(async () => { result.value = await api<Award>('attempts', { slug: 'cookie', score: score.value }); await loadHighScores() })
+  return run(async () => { result.value = await api<Award>('attempts', { slug: 'cookie', score: score.value }) })
 }
 
 function finish() {
@@ -275,8 +271,6 @@ async function start() {
   } catch { if (attempt === generation) cameraFailed('Camera or face tracking is unavailable.') }
 }
 
-void loadHighScores()
-
 onBeforeUnmount(() => {
   stop()
   if (audio) void audio.close().catch(audioUnavailable)
@@ -284,10 +278,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="card stack">
-    <p class="eyebrow">Station · Camera challenge</p><h1>Olivia’s Cookie Crunch</h1>
-    <p>Cookies and bombs launch from the bottom. Eat the cookies, dodge the bombs, and do not let a cookie fall. You have 3 lives. Camera video stays on your device.</p>
+  <GameStation game="cookie" title="Olivia’s Cookie Crunch"
+    description="Cookies and bombs launch from the bottom. Eat the cookies, dodge the bombs, and do not let a cookie fall. You have 3 lives. Camera video stays on your device."
+    :idle="mode === 'idle'" :done="mode === 'done'" :busy="busy" :error="error" :award="result"
+    :verdict="verdict" :score="score" score-label="cookies caught" @start="start" @retry="save">
     <p v-if="notice" role="status">{{ notice }}</p>
+    <div v-if="mode === 'idle'" class="arena cookie-arena" aria-hidden="true"></div>
     <div v-if="mode === 'loading' || mode === 'camera' || (mode === 'done' && burst)" class="arena cookie-arena">
       <video ref="video" muted autoplay playsinline></video>
       <template v-if="mode === 'camera' && ready">
@@ -302,21 +298,5 @@ onBeforeUnmount(() => {
     <p v-if="mode === 'loading'" role="status">Starting camera and face tracking…</p>
     <p v-if="mode === 'camera' && !ready" role="status">Center your face in the preview to begin.</p>
     <p v-if="mode === 'camera' && ready">Score {{ score }} · Lives <span class="lives"><Heart v-for="n in lives" :key="n" aria-hidden="true" :size="16" :stroke-width="2" /></span></p>
-    <div v-if="mode === 'done'" class="cookie-result stack" role="status">
-      <h2>{{ verdict }}</h2>
-      <p><strong>{{ score }}</strong> cookies caught</p>
-      <p v-if="busy">Saving your score…</p>
-      <p v-else-if="result">{{ `+${result.added} points! ${result.unchanged ? 'Personal best' : 'New personal best'}: ${result.score} cookies.` }}</p>
-    </div>
-    <section class="cookie-high-scores" aria-label="Cookie Crunch high scores">
-      <h2>High scores</h2>
-      <ol v-if="highScores.length" class="arcade-scores">
-        <li v-for="(entry, index) in highScores.slice(0, 10)" :key="`${entry.name}-${entry.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ entry.name }}</strong><span class="arcade-score">{{ entry.score }}</span></li>
-      </ol>
-      <p v-else>No high scores yet.</p>
-    </section>
-    <p v-if="error" role="alert" class="error">{{ error }}</p>
-    <button v-if="mode === 'idle' || mode === 'done'" :disabled="busy" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> {{ mode === 'done' ? 'Play again' : 'Start game' }}</button>
-    <button v-if="mode === 'done' && error" class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
-  </section>
+  </GameStation>
 </template>

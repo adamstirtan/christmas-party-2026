@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { Anchor, ArrowRight, Heart, LogOut, Play, RefreshCw, RotateCcw } from '@lucide/vue'
-import { api, useAction, type Award, type OrnamentHighScore } from './api'
+import { Anchor, ArrowRight, Heart, LogOut, RefreshCw } from '@lucide/vue'
+import { api, useAction, type Award } from './api'
+import GameStation from './GameStation.vue'
 
 interface Ornament {
   id: number
@@ -25,7 +26,6 @@ const lives = ref(3)
 const sliding = ref(false)
 const flash = ref('')
 const result = ref<Award>()
-const highScores = ref<OrnamentHighScore[]>([])
 const { busy, error, run } = useAction()
 let frame = 0
 let last = 0
@@ -40,12 +40,8 @@ function stop() {
   cancelAnimationFrame(frame)
 }
 
-async function loadHighScores() {
-  try { highScores.value = await api<OrnamentHighScore[]>('ornament-high-scores') } catch { highScores.value = [] }
-}
-
 function save() {
-  return run(async () => { result.value = await api<Award>('attempts', { slug: 'ornament', score: score.value }); await loadHighScores() })
+  return run(async () => { result.value = await api<Award>('attempts', { slug: 'ornament', score: score.value }) })
 }
 
 function finish() {
@@ -192,8 +188,6 @@ function hook() {
   sound('hook')
 }
 
-void loadHighScores()
-
 onBeforeUnmount(() => {
   stop()
   if (audio) void audio.close().catch(() => undefined)
@@ -201,15 +195,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="card stack ornament-page">
-    <p class="eyebrow">Station · Assembly line</p>
-    <h1>Andrea’s Ornament Assembly Line</h1>
-    <p>One ornament stops in the centre. Flip it upright, add a hook if needed, then slide it. Slide too early and you lose a life. Keep going until you end your shift or run out of lives.</p>
-
-    <div class="ornament-shift-controls">
-      <button type="button" :disabled="mode === 'playing' || busy" @click="start"><Play aria-hidden="true" :size="20" :stroke-width="2" /> {{ mode === 'done' ? 'Play again' : 'Start shift' }}</button>
-      <button type="button" class="secondary" :disabled="mode !== 'playing' || busy" @click="finish"><LogOut aria-hidden="true" :size="20" :stroke-width="2" /> End shift</button>
-    </div>
+  <GameStation game="ornament" title="Andrea’s Ornament Assembly Line"
+    description="One ornament stops in the centre. Flip it upright, add a hook if needed, then slide it. Slide too early and you lose a life. Keep going until you end your shift or run out of lives."
+    :idle="mode === 'idle'" :done="mode === 'done'" :busy="busy" :error="error" :award="result"
+    :verdict="verdict" :score="score" score-label="ornaments finished" @start="start" @retry="save">
 
     <div v-if="mode !== 'done'" class="game-stage ornament-stage">
       <div class="ornament-frame">
@@ -261,32 +250,16 @@ onBeforeUnmount(() => {
       </div>
       </div>
       <p role="status">{{ flash }}</p>
-      <div class="ornament-controls">
+      <div v-if="mode === 'playing'" class="ornament-controls">
         <button type="button" :disabled="!ready" @pointerdown.prevent="flip"><RefreshCw aria-hidden="true" :size="20" :stroke-width="2" /> Flip</button>
         <button type="button" :disabled="!ready" @pointerdown.prevent="hook"><Anchor aria-hidden="true" :size="20" :stroke-width="2" /> Hook</button>
       </div>
-      <button type="button" class="ornament-slide" :disabled="!ready" @pointerdown.prevent="slide"><ArrowRight aria-hidden="true" :size="20" :stroke-width="2" /> Slide</button>
+      <button v-if="mode === 'playing'" type="button" class="ornament-slide" :disabled="!ready" @pointerdown.prevent="slide"><ArrowRight aria-hidden="true" :size="20" :stroke-width="2" /> Slide</button>
+      <button v-if="mode === 'playing'" type="button" class="secondary" :disabled="busy" @click="finish"><LogOut aria-hidden="true" :size="20" :stroke-width="2" /> End shift</button>
     </div>
 
-    <div v-if="mode === 'done'" class="cookie-result stack" role="status">
-      <h2>{{ verdict }}</h2>
-      <p><strong>{{ score }}</strong> ornaments finished</p>
+    <template #details>
       <p>Best streak {{ bestStreak }}</p>
-      <p v-if="busy">Saving your score…</p>
-      <p v-else-if="result">{{ `+${result.added} points! ${result.unchanged ? 'Personal best' : 'New personal best'}: ${result.score} ornaments.` }}</p>
-    </div>
-
-    <section class="cookie-high-scores" aria-label="Ornament Assembly Line high scores">
-      <h2>High scores</h2>
-      <ol v-if="highScores.length" class="arcade-scores">
-        <li v-for="(entry, index) in highScores.slice(0, 10)" :key="`${entry.name}-${entry.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ entry.name }}</strong><span class="arcade-score">{{ entry.score }}</span></li>
-      </ol>
-      <p v-else>No high scores yet.</p>
-    </section>
-
-    <p v-if="error" role="alert" class="error">{{ error }}</p>
-    <div v-if="mode === 'done' && error" class="actions">
-      <button class="secondary" :disabled="busy" @click="save"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry saving score</button>
-    </div>
-  </section>
+    </template>
+  </GameStation>
 </template>
