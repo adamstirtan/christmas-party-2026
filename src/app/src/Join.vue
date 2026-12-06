@@ -23,7 +23,7 @@ const playLabel = computed(() => {
   if (!returnRoute.value || returnRoute.value.path === '/stations') return 'Explore games'
   return returnRoute.value.meta.player || returnRoute.value.path.startsWith('/station/') ? 'Continue to game' : 'Continue'
 })
-const heading = computed(() => player.value && switchingName.value ? 'Use a different name' : player.value ? 'Ready to play?' : 'Join the party')
+const heading = computed(() => !player.value ? 'Join the party' : switchingName.value ? 'Use a different name' : undefined)
 
 async function startSwitch() {
   name.value = ''
@@ -66,27 +66,29 @@ function join() {
   <section class="card welcome" aria-labelledby="party-title">
     <header class="welcome-masthead">
       <svg class="welcome-ornaments" viewBox="0 0 320 76" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
-        <g opacity=".56">
-          <path d="M112 0v18m-4 0h8v5h-8zM212 0v27m-3 0h6v4h-6z" />
-          <circle cx="112" cy="34" r="11" />
-          <circle cx="212" cy="39" r="8" />
-          <path d="M102 33q10 6 20 0m83 5q7 4 14 0" />
+        <g class="welcome-ornament-art">
+          <g opacity=".56">
+            <path d="M112 0v18m-4 0h8v5h-8zM212 0v27m-3 0h6v4h-6z" />
+            <circle cx="112" cy="34" r="11" />
+            <circle cx="212" cy="39" r="8" />
+            <path d="M102 33q10 6 20 0m83 5q7 4 14 0" />
+          </g>
+          <g fill="currentColor" stroke="none" opacity=".7">
+            <path d="M76 27q0 6 6 6-6 0-6 6 0-6-6-6 6 0 6-6Zm169 21q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5ZM134 55q0 4 4 4-4 0-4 4 0-4-4-4 4 0 4-4Z" />
+            <circle cx="88" cy="53" r="1.2" />
+            <circle cx="236" cy="24" r="1.2" />
+            <circle cx="192" cy="58" r="1.2" />
+          </g>
+          <path d="M160 0v11m-6 0h12v6h-12z" />
+          <circle cx="160" cy="38" r="21" fill="currentColor" fill-opacity=".08" />
+          <path d="M140 31q20 13 40 0m-40 14q20 13 40 0M160 28q0 10 10 10-10 0-10 10 0-10-10-10 10 0 10-10Z" />
         </g>
-        <g fill="currentColor" stroke="none" opacity=".7">
-          <path d="M76 27q0 6 6 6-6 0-6 6 0-6-6-6 6 0 6-6Zm169 21q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5ZM134 55q0 4 4 4-4 0-4 4 0-4-4-4 4 0 4-4Z" />
-          <circle cx="88" cy="53" r="1.2" />
-          <circle cx="236" cy="24" r="1.2" />
-          <circle cx="192" cy="58" r="1.2" />
-        </g>
-        <path d="M160 0v11m-6 0h12v6h-12z" />
-        <circle cx="160" cy="38" r="21" fill="currentColor" fill-opacity=".08" />
-        <path d="M140 31q20 13 40 0m-40 14q20 13 40 0M160 28q0 10 10 10-10 0-10 10 0-10-10-10 10 0 10-10Z" />
       </svg>
       <h1 id="party-title" class="welcome-title">{{ partyName }}</h1>
     </header>
 
-    <section class="welcome-panel" aria-labelledby="welcome-heading">
-      <h2 id="welcome-heading">{{ heading }}</h2>
+    <section class="welcome-panel" :aria-labelledby="heading ? 'welcome-heading' : undefined" :aria-label="heading ? undefined : 'Player actions'">
+      <h2 v-if="heading" id="welcome-heading">{{ heading }}</h2>
       <template v-if="player && !switchingName">
         <div class="welcome-player">
           <span class="welcome-avatar"><UserRound aria-hidden="true" :size="20" /></span>
@@ -182,7 +184,18 @@ function join() {
 .welcome-quiet svg { width: 1rem; height: 1rem; }
 
 @media (max-width: 680px) {
-  .welcome { grid-template-columns: minmax(0, 1fr); }
-  .welcome-title { max-width: none; font-size: clamp(1rem, 6vw, 2rem); text-wrap: wrap; }
+  .welcome {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: clamp(1.75rem, 5vh, 2.75rem);
+    min-block-size: clamp(30rem, 70svh, 41rem);
+    padding-bottom: 1.5rem;
+  }
+  .welcome-masthead { row-gap: 1.25rem; }
+  .welcome-ornaments { width: min(100%, 25rem); }
+  .welcome-ornament-art { transform-origin: center top; transform: scale(1.2); }
+  .welcome-title { max-width: 13ch; font-size: clamp(1.85rem, 8vw, 3rem); }
+  .welcome-panel { align-self: stretch; align-content: center; gap: 1.25rem; padding-block: 1.5rem; }
+  .welcome-form { gap: 1rem; }
 }
 </style>
