@@ -473,3 +473,22 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 @media (prefers-reduced-motion: reduce) {
   .games-loading img { animation: none; }
 }
+
+.main-event--scores { padding: clamp(1.4rem, 4vw, 2.6rem); border: 3px solid #63fff2; box-shadow: .45rem .45rem 0 #ff65cb, 0 0 2.2rem rgb(99 255 242 / .35); }
+.main-event--scores h2 { font-size: clamp(2.4rem, 8vw, 5rem); }
+.main-event-glove { position: absolute; z-index: -1; top: .4rem; right: clamp(.25rem, 3vw, 1.6rem); width: clamp(9rem, 30vw, 19rem); height: auto; opacity: .92; filter: drop-shadow(.3rem .35rem 0 rgb(255 101 203 / .65)); transform: rotate(-8deg); pointer-events: none; }
+.party-leaderboard { border: 3px solid #fff17d; background: linear-gradient(145deg, rgb(36 16 74 / .96), rgb(10 24 52 / .96) 55%, rgb(58 12 58 / .96)); box-shadow: .4rem .4rem 0 #63fff2, 0 0 2rem rgb(255 241 125 / .28); color: #fff; }
+.party-leaderboard .eyebrow { color: #63fff2; }
+.party-leaderboard h2 { color: #fff17d; font-size: clamp(2rem, 6vw, 3.6rem); letter-spacing: -.03em; text-shadow: .05em .07em 0 #ff65cb, .1em .12em 0 rgb(99 255 242 / .45); }
+.party-leaderboard ol { display: grid; gap: .55rem; }
+.party-leaderboard li { align-items: center; gap: .8rem; padding: .65rem .8rem; border: 2px solid rgb(99 255 242 / .45); border-radius: .9rem; background: rgb(4 10 28 / .72); font-size: clamp(1.05rem, 3vw, 1.45rem); }
+.party-leaderboard .party-rank { display: inline-grid; place-items: center; min-width: 2.4rem; padding: .25rem .45rem; border-radius: .6rem; background: #211336; color: #63fff2; font-weight: 900; box-shadow: .14rem .14rem 0 #ff65cb; }
+.party-leaderboard .party-player { display: grid; gap: .3rem; min-width: 0; }
+.party-leaderboard .party-player strong { overflow-wrap: anywhere; }
+.party-leaderboard .party-bar { display: block; height: .45rem; overflow: hidden; border-radius: 999px; background: rgb(255 255 255 / .16); }
+.party-leaderboard .party-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #63fff2, #fff17d, #ff65cb); }
+.party-leaderboard .party-points { color: #fff17d !important; font-weight: 900; text-shadow: .08rem .08rem 0 #b72082; }
+.party-leaderboard li.party-rank-1 { border-color: #fff17d; background: linear-gradient(90deg, rgb(92 62 0 / .9), rgb(74 32 94 / .9)); transform: scale(1.015); }
+.party-leaderboard li.party-rank-1 .party-rank { background: #fff17d; color: #211336; }
+.party-leaderboard li.party-rank-2 { border-color: #d9f7ff; }
+.party-leaderboard li.party-rank-3 { border-color: #ffb86b; }
