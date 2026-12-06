@@ -37,6 +37,7 @@ function enterFullscreen() {
   void wrap.value?.requestFullscreen?.().catch(() => {})
 }
 function exitFullscreen() {
+  stopEmulator()
   fullscreen.value = false
   if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
 }
@@ -91,6 +92,7 @@ let challengeStartedAt = 0
 let armedAt = 0
 let lastStartPulseAt = 0
 let saved = false
+let emulatorStopped = false
 let audio: AudioContext | undefined
 let gain: GainNode | undefined
 let nextAudioTime = 0
@@ -328,9 +330,18 @@ function pollGamepad() {
   gamepadButtons = next
 }
 
+function stopEmulator() {
+  emulatorStopped = true
+  releaseAllButtons()
+  leftSamples = []
+  rightSamples = []
+  nextAudioTime = 0
+  if (audio && audio.state === 'running') void audio.suspend()
+}
+
 function loop(time: number) {
   raf = requestAnimationFrame(loop)
-  if (!nes) return
+  if (!nes || emulatorStopped) return
   if (!lastTime) lastTime = time
   accumulator += Math.min(100, time - lastTime)
   lastTime = time
@@ -394,6 +405,7 @@ async function loadRomBytes(data: ArrayBuffer, name: string) {
 
 function startChallenge() {
   if (!romBytes) return
+  emulatorStopped = false
   enterFullscreen()
   const context = ensureAudio()
   ensureNes(context.sampleRate)
@@ -426,7 +438,7 @@ function saveScore(score: number) {
 
 function endRun(reason: string) {
   if (mode.value === 'done' || saved) return
-  releaseAllButtons()
+  stopEmulator()
   saved = true
   finalScore.value = peakScore.value
   endReason.value = reason
