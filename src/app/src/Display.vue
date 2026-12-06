@@ -1,15 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Monitor, Trophy } from '@lucide/vue'
 import { api, message, type Board } from './api'
-import Qr from './Qr.vue'
 
 const board = ref<Board>()
 const error = ref('')
-const joinUrl = `${location.origin}/`
-const highlights = computed(() => board.value?.events ?? [])
 const mainEventScores = computed(() => board.value?.nesHighScores?.slice(0, 10) ?? [])
-const partyLeaderScore = computed(() => Math.max(1, board.value?.leaderboard[0]?.score ?? 1))
 let polling = false
 let pollTimer = 0
 
@@ -45,30 +40,13 @@ onBeforeUnmount(() => { clearInterval(pollTimer) })
     </ol>
     <p v-else>{{ board ? 'No scores yet. Who will be The Wizard?' : 'Waiting for main event scores…' }}</p>
   </section>
-  <div class="board">
-    <section class="card standings party-leaderboard">
-      <p class="eyebrow">Party points</p>
-      <h2>Leaderboard</h2>
-      <ol v-if="board?.leaderboard.length">
-        <li v-for="(entry, index) in board.leaderboard.slice(0, 10)" :key="index" :class="`party-rank-${index + 1}`">
-          <span class="party-rank">{{ String(index + 1).padStart(2, '0') }}</span>
-          <span class="party-player"><strong>{{ entry.name }}</strong><span class="party-bar"><span :style="{ width: `${Math.max(6, entry.score / partyLeaderScore * 100)}%` }"></span></span></span>
-          <span class="party-points">{{ entry.score }} <small>pts</small></span>
-        </li>
-      </ol>
-      <p v-else>{{ board ? 'Be the first to join!' : 'Waiting for the scoreboard…' }}</p>
-    </section>
-    <section class="card join-qr"><h2>Join game</h2><Qr :url="joinUrl" label="Join game" /><RouterLink class="button secondary" to="/screensaver"><Monitor aria-hidden="true" :size="20" :stroke-width="2" /> TV screensaver</RouterLink></section>
-  </div>
-  <div class="marquee-banner" aria-label="Party highlights">
-    <span class="marquee-label">Party highlights</span>
-    <div class="marquee-window">
-      <div v-if="highlights.length" class="marquee-track">
-        <span v-for="(item, index) in [...highlights, ...highlights]" :key="index" class="marquee-item"><strong>{{ item.name }}</strong> {{ item.message }} <em>{{ item.points }} pts</em></span>
-      </div>
-      <p v-else class="marquee-empty">Waiting for the first score…</p>
-    </div>
-  </div>
+  <section class="arcade-board" aria-labelledby="leaderboard-title">
+    <header><h2 id="leaderboard-title">Leaderboard</h2><span>Party points</span></header>
+    <ol v-if="board?.leaderboard.length" class="arcade-scores">
+      <li v-for="(entry, index) in board.leaderboard.slice(0, 10)" :key="index"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ entry.name }}</strong><span class="arcade-score">{{ entry.score }} pts</span></li>
+    </ol>
+    <p v-else class="arcade-empty">{{ board ? 'Be the first to join!' : 'Waiting for the scoreboard…' }}</p>
+  </section>
   <section class="arcade-board">
     <header><h2>Olivia’s Cookie Crunch</h2><span>Top 10</span></header>
     <ol v-if="board?.cookieHighScores?.length" class="arcade-scores">
