@@ -22,7 +22,7 @@ const bottlePercent = computed(() => Math.round((bottleTaps.value / tapsPerBottl
 const rawScore = computed(() => Math.min(100, Math.round(((bottles.value + bottleTaps.value / tapsPerBottle) / targetBottles) * 100)))
 const verdict = computed(() => bottles.value >= 6 ? 'Eggnog legend!' : bottles.value >= 4 ? 'Bottle stacker!' : bottles.value >= 2 ? 'Holiday sipper!' : bottles.value >= 1 ? 'First bottle down!' : 'The eggnog wins this round.')
 const stack = computed(() => Array.from({ length: bottles.value }, (_, index) => index))
-const bottleImages = ['/chug-bottle-water.png', '/chug-bottle-cola.png', '/chug-bottle-lemon.png']
+const bottleImages = ['/chug-eggnog-classic.png', '/chug-eggnog-spiced.png', '/chug-eggnog-nutmeg.png']
 const currentBottle = computed(() => bottleImages[bottles.value % bottleImages.length])
 
 function stop() {
