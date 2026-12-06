@@ -181,24 +181,16 @@ img { display: block; max-width: 100%; }
 .eggnog-stats strong { color: var(--gold); font-size: 1.25rem; }
 .eggnog-tap { width: min(100%, 22rem); min-height: 17rem; display: grid; justify-items: center; align-content: center; gap: .8rem; padding: 1rem; border-radius: 1rem; background: var(--surface); color: #fff7df; border-color: var(--accent); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .eggnog-tap:disabled { opacity: 1; }
-.eggnog-tap.gulping .drinker { animation: eggnog-gulp .16s ease-out; }
-.eggnog-call { font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: var(--gold); }
-.drinker { position: relative; display: block; width: 9.5rem; height: 10.5rem; transform-origin: 50% 85%; }
-.drinker-hat { position: absolute; left: 2.45rem; top: .15rem; width: 4.6rem; height: 1.5rem; border-radius: 2rem 2rem .35rem .35rem; background: #b7373f; box-shadow: inset 0 -.35rem 0 #fff7df; }
-.drinker-head { position: absolute; left: 2.75rem; top: 1.35rem; width: 4rem; height: 3.7rem; border-radius: 50%; background: #ffd9b8; }
-.drinker-head i { position: absolute; top: 1.45rem; width: .38rem; height: .38rem; border-radius: 50%; background: #243126; }
-.drinker-head i:first-child { left: 1.05rem; }
-.drinker-head i:nth-child(2) { right: 1.05rem; }
-.drinker-head b { position: absolute; left: 1.45rem; bottom: .75rem; width: 1.1rem; height: .55rem; border-radius: 0 0 1rem 1rem; background: #7a3b2e; }
-.drinker-body { position: absolute; left: 2.1rem; bottom: .35rem; width: 5.3rem; height: 4.6rem; border-radius: 1.2rem 1.2rem .7rem .7rem; background: #2f7d4f; box-shadow: inset 0 .55rem 0 #ffd681; }
-.drinker-mug { position: absolute; right: .35rem; bottom: 2.1rem; width: 2.5rem; height: 3rem; overflow: hidden; border: .22rem solid #fff7df; border-radius: .35rem .35rem .55rem .55rem; background: #6b3f24; }
-.drinker-mug::after { content: ''; position: absolute; right: -.75rem; top: .55rem; width: .8rem; height: 1.35rem; border: .2rem solid #fff7df; border-left: 0; border-radius: 0 .8rem .8rem 0; }
-.drinker-mug em { position: absolute; left: 0; right: 0; bottom: 0; display: block; background: #ffe9a8; transition: height .08s linear; }
+.eggnog-tap.gulping .drinker { position: relative; display: block; width: min(100%, 15rem); transform-origin: 50% 85%; }
+.jack-elf { display: block; width: 100%; height: auto; pointer-events: none; }
+.current-bottle { position: absolute; right: -1.6rem; bottom: .4rem; width: 3.4rem; }
+.current-bottle img { display: block; width: 100%; height: auto; pointer-events: none; }
+.current-bottle .bottle-ghost { opacity: .22; filter: grayscale(1); }
+.current-bottle .bottle-fill { position: absolute; inset: 0; transition: clip-path .08s linear; }
 @keyframes eggnog-gulp { 0% { transform: translateY(0) rotate(0deg); } 45% { transform: translateY(-.35rem) rotate(-2deg); } 100% { transform: translateY(0) rotate(0deg); } }
-.bottle-stack { min-height: 3.4rem; display: flex; flex-wrap: wrap; justify-content: center; align-items: end; gap: .35rem; }
+.bottle-stack { min-height: 4.6rem; display: flex; flex-wrap: wrap; justify-content: center; align-items: end; gap: .35rem; }
 .bottle-stack p { font-size: .9rem; }
-.empty-bottle { position: relative; display: block; width: 1.15rem; height: 2.7rem; border: 2px solid #dff7e8; border-radius: .25rem .25rem .45rem .45rem; background: #dff7e833; }
-.empty-bottle::before { content: ''; position: absolute; left: .28rem; top: -.65rem; width: .45rem; height: .65rem; border: 2px solid #dff7e8; border-bottom: 0; border-radius: .2rem .2rem 0 0; background: #dff7e833; }
+.empty-bottle { display: block; width: 1.7rem; height: auto; pointer-events: none; }
 progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .qr { width: min(100%, 16rem); height: auto; border-radius: .4rem; }
 .sign { display: grid; justify-items: center; gap: .85rem; text-align: left; }
