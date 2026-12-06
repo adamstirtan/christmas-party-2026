@@ -285,6 +285,7 @@ onBeforeUnmount(() => {
         <h2 id="player-dialog-title">Player options</h2>
         <p>Playing as <strong>{{ player.name }}</strong></p>
         <RouterLink class="button" :to="changeNameLocation" @click="playerDialog?.close()">Use a different name</RouterLink>
+        <RouterLink class="button secondary" to="/screensaver" @click="playerDialog?.close()">TV Screensaver</RouterLink>
         <p>Logging out ends this session. To play again, join with a different name.</p>
         <div class="actions">
           <button class="secondary" type="button" autofocus @click="playerDialog?.close()">Cancel</button>
