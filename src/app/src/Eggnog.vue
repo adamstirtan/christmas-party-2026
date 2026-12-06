@@ -22,6 +22,8 @@ const bottlePercent = computed(() => Math.round((bottleTaps.value / tapsPerBottl
 const rawScore = computed(() => Math.min(100, Math.round(((bottles.value + bottleTaps.value / tapsPerBottle) / targetBottles) * 100)))
 const verdict = computed(() => bottles.value >= 6 ? 'Eggnog legend!' : bottles.value >= 4 ? 'Bottle stacker!' : bottles.value >= 2 ? 'Holiday sipper!' : bottles.value >= 1 ? 'First bottle down!' : 'The eggnog wins this round.')
 const stack = computed(() => Array.from({ length: bottles.value }, (_, index) => index))
+const bottleImages = ['/chug-bottle-water.png', '/chug-bottle-cola.png', '/chug-bottle-lemon.png']
+const currentBottle = computed(() => bottleImages[bottles.value % bottleImages.length])
 
 function stop() {
   cancelAnimationFrame(frame)
@@ -84,7 +86,7 @@ onBeforeUnmount(stop)
   <section class="card stack">
     <p class="eyebrow">Station · Tap challenge</p>
     <h1>Jack’s Chug Challenge</h1>
-    <p>Tap the mug as fast as you can for 15 seconds. Every 12 taps empties a bottle.</p>
+    <p>Tap Jack the elf as fast as you can for 15 seconds. Every 12 taps empties a bottle.</p>
 
     <div v-if="mode !== 'done'" class="eggnog-stage" aria-live="polite">
       <div class="eggnog-stats">
@@ -105,16 +107,17 @@ onBeforeUnmount(stop)
         @contextmenu.prevent
       >
         <span class="drinker" :key="gulp" aria-hidden="true">
-          <span class="drinker-hat"></span>
-          <span class="drinker-head"><i></i><i></i><b></b></span>
-          <span class="drinker-body"></span>
-          <span class="drinker-mug"><em :style="{ height: `${100 - bottlePercent}%` }"></em></span>
+          <img class="jack-elf" src="/jack-elf.png" alt="" draggable="false" />
+          <span class="current-bottle">
+            <img class="bottle-ghost" :src="currentBottle" alt="" draggable="false" />
+            <img class="bottle-fill" :src="currentBottle" alt="" draggable="false" :style="{ clipPath: `inset(${bottlePercent}% 0 0 0)` }" />
+          </span>
         </span>
         <span class="eggnog-call">{{ mode === 'playing' ? 'Tap! Tap! Tap!' : 'Ready?' }}</span>
       </button>
 
       <div class="bottle-stack" aria-label="Empty bottles">
-        <span v-for="bottle in stack" :key="bottle" class="empty-bottle" aria-hidden="true"></span>
+        <img v-for="bottle in stack" :key="bottle" class="empty-bottle" :src="bottleImages[bottle % bottleImages.length]" alt="" aria-hidden="true" draggable="false" />
         <p v-if="!stack.length">Empty bottles will stack here.</p>
       </div>
 
