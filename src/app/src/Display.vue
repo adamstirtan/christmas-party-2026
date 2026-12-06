@@ -96,4 +96,5 @@ onBeforeUnmount(() => { clearInterval(pollTimer) })
     </ol>
     <p v-else class="arcade-empty">No scores yet. Be the first name on the board.</p>
   </section>
+  <p class="screensaver-link"><RouterLink class="button secondary" to="/screensaver">TV Screensaver</RouterLink></p>
 </template>

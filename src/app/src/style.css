@@ -477,3 +477,5 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .main-event--scores { padding: clamp(1.4rem, 4vw, 2.6rem); border: 3px solid #63fff2; box-shadow: .45rem .45rem 0 #ff65cb, 0 0 2.2rem rgb(99 255 242 / .35); }
 .main-event--scores h2 { font-size: clamp(2.4rem, 8vw, 5rem); }
 .main-event-glove { position: absolute; z-index: -1; top: .4rem; right: clamp(.25rem, 3vw, 1.6rem); width: clamp(9rem, 30vw, 19rem); height: auto; opacity: .92; filter: drop-shadow(.3rem .35rem 0 rgb(255 101 203 / .65)); transform: rotate(-8deg); pointer-events: none; }
+
+.screensaver-link { margin-top: 1.25rem; }
