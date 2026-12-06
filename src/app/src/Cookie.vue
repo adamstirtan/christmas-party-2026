@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
-import { Bomb, Cookie as CookieIcon, Heart } from '@lucide/vue'
+import { Heart } from '@lucide/vue'
 import { api, useAction, type Award } from './api'
 import GameStation from './GameStation.vue'
 import type { FaceLandmarker } from '@mediapipe/tasks-vision'
@@ -18,6 +18,7 @@ interface Item {
 }
 
 const version = '0.10.22-rc.20250304'
+const cookieImages = ['/cookie-gingerbread.png', '/cookie-choc-chip.png', '/cookie-star.png', '/cookie-sprinkle.png', '/cookie-wreath.png']
 const score = ref(0)
 const lives = ref(3)
 const result = ref<Award>()
@@ -287,8 +288,8 @@ onBeforeUnmount(() => {
     <div v-if="mode === 'loading' || mode === 'camera' || (mode === 'done' && burst)" class="arena cookie-arena">
       <video ref="video" muted autoplay playsinline></video>
       <template v-if="mode === 'camera' && ready">
-        <CookieIcon v-for="item in items.filter(entry => entry.type === 'cookie')" :key="item.id" aria-hidden="true" class="cookie" :stroke-width="2.5" :style="{ left: `${item.x * 100}%`, top: `${item.y * 100}%`, width: `${item.radius * 200}%`, height: `${item.radius * 200}%`, transform: `translate(-50%, -50%) rotate(${item.rotation}deg)` }" />
-        <Bomb v-for="item in items.filter(entry => entry.type === 'bomb')" :key="item.id" aria-hidden="true" class="bomb" :stroke-width="2.5" :style="{ left: `${item.x * 100}%`, top: `${item.y * 100}%`, width: `${item.radius * 200}%`, height: `${item.radius * 200}%`, transform: `translate(-50%, -50%) rotate(${item.rotation}deg)` }" />
+        <img v-for="item in items.filter(entry => entry.type === 'cookie')" :key="item.id" :src="cookieImages[item.id % cookieImages.length]" alt="" aria-hidden="true" class="cookie" draggable="false" :style="{ left: `${item.x * 100}%`, top: `${item.y * 100}%`, width: `${item.radius * 200}%`, height: `${item.radius * 200}%`, transform: `translate(-50%, -50%) rotate(${item.rotation}deg)` }" />
+        <img v-for="item in items.filter(entry => entry.type === 'bomb')" :key="item.id" src="/cookie-bomb.png" alt="" aria-hidden="true" class="bomb" draggable="false" :style="{ left: `${item.x * 100}%`, top: `${item.y * 100}%`, width: `${item.radius * 200}%`, height: `${item.radius * 200}%`, transform: `translate(-50%, -50%) rotate(${item.rotation}deg)` }" />
       </template>
       <div v-if="burst" :key="burst.id" class="cookie-burst" :class="{ bomb: burst.bomb }" aria-hidden="true" :style="{ left: `${burst.x * 100}%`, top: `${burst.y * 100}%` }" @animationend.self="burst = undefined">
         <span>{{ burst.text }}</span>

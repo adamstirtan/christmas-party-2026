@@ -167,10 +167,7 @@ onBeforeUnmount(() => { stop(); if (audio) void audio.close().catch(() => undefi
         <g :transform="`translate(0 ${camera})`">
           <rect x="0" :y="groundY" width="800" height="50" fill="#eaf7ff" />
           <g v-for="(layer, index) in layers" :key="index">
-            <rect :x="layer.x - layer.width / 2" :y="groundY - index * layerH - 32" :width="layer.width" height="30" rx="10" fill="#ffffff" stroke="#cfe8ff" stroke-width="3" />
-            <rect :x="layer.x - layer.width / 2 + 8" :y="groundY - index * layerH - 28" :width="Math.max(0, layer.width / 3)" height="6" rx="3" fill="#ffffff" opacity=".9" />
-            <line :x1="layer.x - layer.width / 2" :y1="groundY - index * layerH - 30" :x2="layer.x - layer.width / 2" :y2="groundY - index * layerH - 4" stroke="#9fd8ff" stroke-width="2" />
-            <line :x1="layer.x + layer.width / 2" :y1="groundY - index * layerH - 30" :x2="layer.x + layer.width / 2" :y2="groundY - index * layerH - 4" stroke="#9fd8ff" stroke-width="2" />
+            <image href="/snow-block.png" :x="layer.x - layer.width / 2" :y="groundY - index * layerH - 40" :width="layer.width" height="44" preserveAspectRatio="none" />
           </g>
           <g v-if="layers.length > 2">
             <circle :cx="topLayer.x - 12" :cy="towerTopY - 20" r="4" fill="#263238" />
@@ -178,7 +175,7 @@ onBeforeUnmount(() => { stop(); if (audio) void audio.close().catch(() => undefi
             <path :d="`M${topLayer.x} ${towerTopY - 14} l26 5 l-26 5 z`" fill="#ff8c42" />
           </g>
         </g>
-        <rect :x="ball.x - ball.width / 2" :y="ball.y - 15" :width="ball.width" height="30" rx="10" fill="#ffffff" stroke="#cfe8ff" stroke-width="3" />
+        <image href="/snow-block.png" :x="ball.x - ball.width / 2" :y="ball.y - 22" :width="ball.width" height="44" preserveAspectRatio="none" />
         <text x="400" y="42" text-anchor="middle" class="launch-distance-label">HEIGHT</text>
         <text x="400" y="96" text-anchor="middle" class="launch-distance">{{ height }}</text>
       </svg>

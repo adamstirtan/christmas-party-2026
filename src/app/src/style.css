@@ -159,8 +159,8 @@ img { display: block; max-width: 100%; }
 .arena video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 .cookie-arena { container-type: inline-size; justify-self: center; }
 .cookie, .bomb, .cookie-burst { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
-.cookie { z-index: 2; color: #ffb35c; filter: drop-shadow(0 3px 5px #000c) drop-shadow(0 0 8px #ffb35c99); }
-.bomb { z-index: 2; color: #ff6b6b; filter: drop-shadow(0 3px 5px #000c) drop-shadow(0 0 8px #ff6b6b99); }
+.cookie { z-index: 2; object-fit: contain; filter: drop-shadow(0 3px 5px #000c); }
+.bomb { z-index: 2; object-fit: contain; filter: drop-shadow(0 3px 5px #000c) drop-shadow(0 0 8px #ff6b6b99); }
 .cookie-burst.bomb { border-color: #ff6b6b; }
 .cookie-burst { width: 17%; aspect-ratio: 1; border: .24rem solid #ffd681; border-radius: 50%; animation: cookie-pop .55s ease-out both; }
 .cookie-burst span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-10deg); color: #fff7df; text-shadow: 0 2px 4px #20150b, 0 0 8px #20150b; font-size: clamp(.85rem, 4cqw, 1.5rem); font-weight: 900; }
