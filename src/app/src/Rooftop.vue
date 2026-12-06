@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, Candy, ChevronLeft, ChevronRight, Shield, Zap } fro
 import { api, useAction, type Award } from './api'
 import GameStation from './GameStation.vue'
 
-type ObstacleType = 'chimney' | 'snowbank' | 'lights'
+type ObstacleType = 'snowman' | 'snowbank' | 'lights'
 interface Obstacle { group: THREE.Group; lane: number; type: ObstacleType }
 interface Pickup { group: THREE.Group; lane: number; type: 'candy' | 'present' | 'turbo' }
 
@@ -21,7 +21,7 @@ const boostActive = computed(() => tickNow.value < boostUntil.value)
 const boostFraction = computed(() => boostActive.value ? Math.max(0, Math.min(1, (boostUntil.value - tickNow.value) / 4000)) : 0)
 const result = ref<Award>()
 const score = computed(() => Math.floor(distance.value) + candy.value * 10 + presents.value * 25)
-const verdict = computed(() => score.value >= 1200 ? 'Rooftop royalty!' : score.value >= 700 ? 'Santa could use you on the route.' : score.value >= 300 ? 'Solid dash. The chimneys respect you.' : score.value > 0 ? 'The roof wins this round.' : 'Ready when you are.')
+const verdict = computed(() => score.value >= 1200 ? 'Lane legend!' : score.value >= 700 ? 'Santa could use you on the route.' : score.value >= 300 ? 'Solid dash. The snowmen respect you.' : score.value > 0 ? 'The street wins this round.' : 'Ready when you are.')
 const { busy, error, run } = useAction()
 
 const lanes = [-2.2, 0, 2.2]
@@ -52,6 +52,13 @@ let turboIn = 500
 let resizeObserver: ResizeObserver | undefined
 let pointerStart: { x: number; y: number } | undefined
 let audio: AudioContext | undefined
+let snowPoints: THREE.Points | undefined
+const textureLoader = new THREE.TextureLoader()
+const houseTextures = ['/lane-house-cream.png', '/lane-house-blue.png', '/lane-house-brick.png'].map(url => { const texture = textureLoader.load(url); texture.colorSpace = THREE.SRGBColorSpace; return texture })
+const roadTexture = textureLoader.load('/lane-road.jpg')
+roadTexture.colorSpace = THREE.SRGBColorSpace
+roadTexture.wrapS = THREE.RepeatWrapping
+roadTexture.wrapT = THREE.RepeatWrapping
 
 function mat(color: number) { return new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05 }) }
 function box(w: number, h: number, d: number, color: number, x = 0, y = 0, z = 0) {
@@ -96,48 +103,70 @@ function sound(kind: 'jump' | 'collect' | 'shield' | 'crash') {
 function makeSegment(z: number) {
   const group = new THREE.Group()
   group.position.z = z
-  group.add(box(9, 0.4, 10, 0x5b2d2d, 0, -0.22, 0))
-  group.add(box(9, 0.12, 10, 0xefffff, 0, 0.02, 0))
-  for (const x of [-1.1, 1.1]) group.add(box(0.08, 0.04, 10, 0xffd681, x, 0.1, 0))
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 10), new THREE.MeshStandardMaterial({ map: roadTexture, roughness: 0.9 }))
+  road.rotation.x = -Math.PI / 2
+  road.position.y = 0.01
+  group.add(road)
   for (const side of [-1, 1]) {
-    const house = new THREE.Group()
-    house.position.set(side * 7.2, 0, (Math.random() - 0.5) * 5)
-    house.add(box(3.4, 2.2, 3, side < 0 ? 0x315a7d : 0x6d4c41, 0, 0.8, 0))
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.4, 4), mat(0x8d2f2f))
-    roof.position.y = 2.55
-    roof.rotation.y = Math.PI / 4
-    house.add(roof)
-    house.add(box(0.7, 0.7, 0.08, 0xffd681, -0.7, 0.9, side < 0 ? 1.54 : -1.54))
-    house.add(box(0.7, 0.7, 0.08, 0xffd681, 0.7, 0.9, side < 0 ? 1.54 : -1.54))
+    const houseTexture = houseTextures[Math.floor(Math.random() * houseTextures.length)]
+    const house = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 6.4), new THREE.MeshStandardMaterial({ map: houseTexture, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.85 }))
+    house.position.set(side * 7.6, 3.1, (Math.random() - 0.5) * 4)
+    house.rotation.y = side < 0 ? Math.PI / 2.6 : -Math.PI / 2.6
     group.add(house)
     const tree = new THREE.Group()
-    tree.position.set(side * 5.4, 0, (Math.random() - 0.5) * 8)
+    tree.position.set(side * 5.6, 0, (Math.random() - 0.5) * 8)
     tree.add(box(0.25, 0.7, 0.25, 0x5d4037, 0, 0.35, 0))
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.2, 10), mat(0x1f6b4a))
-    cone.position.y = 1.6
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.4, 10), mat(0x1f6b4a))
+    cone.position.y = 1.7
     tree.add(cone)
+    const snowCone = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.1, 10), mat(0xefffff))
+    snowCone.position.y = 2.45
+    tree.add(snowCone)
+    const lightColors = [0xffd681, 0xff8fab, 0x8ce8c3, 0x9fd8ff]
+    for (let i = 0; i < 7; i++) {
+      const bulb = sphere(0.07, lightColors[i % lightColors.length], Math.sin(i * 2.4) * 0.55, 0.95 + i * 0.24, Math.cos(i * 2.4) * 0.55)
+      ;(bulb.material as THREE.MeshStandardMaterial).emissive = new THREE.Color(lightColors[i % lightColors.length])
+      ;(bulb.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.9
+      tree.add(bulb)
+    }
     group.add(tree)
+    if (Math.random() < 0.75) {
+      const lamp = new THREE.Group()
+      lamp.position.set(side * 4.9, 0, (Math.random() - 0.5) * 8)
+      lamp.add(box(0.09, 2.6, 0.09, 0x263238, 0, 1.3, 0))
+      const globe = sphere(0.19, 0xfff2c4, 0, 2.72, 0)
+      ;(globe.material as THREE.MeshStandardMaterial).emissive = new THREE.Color(0xffd681)
+      ;(globe.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.6
+      lamp.add(globe)
+      group.add(lamp)
+    }
   }
   return group
 }
 
 function makePlayer() {
   const group = new THREE.Group()
-  const body = box(0.62, 0.78, 0.36, 0x1f8a5b, 0, 0.98, 0)
+  const body = box(0.68, 0.82, 0.42, 0xd62828, 0, 0.98, 0)
   const head = sphere(0.31, 0xffc9a3, 0, 1.62, 0)
   const hat = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.55, 16), mat(0xd62828))
   hat.position.y = 1.98
   const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.39, 0.12, 16), mat(0xffffff))
   brim.position.y = 1.78
   const pom = sphere(0.11, 0xffffff, 0, 2.28, 0)
-  const scarf = box(0.68, 0.16, 0.42, 0xffd681, 0, 1.38, 0)
+  const scarf = box(0.7, 0.16, 0.44, 0xffffff, 0, 1.38, 0)
+  const beard = sphere(0.27, 0xffffff, 0, 1.48, -0.16)
+  beard.scale.set(1, 1.25, 0.7)
+  const sack = sphere(0.42, 0x2f7d4f, 0, 1.12, 0.38)
+  sack.scale.set(1, 1.15, 0.8)
+  const trim = box(0.7, 0.12, 0.44, 0xffffff, 0, 0.6, 0)
   const belt = box(0.66, 0.12, 0.4, 0x3e2723, 0, 0.78, 0)
   leftLeg = new THREE.Group(); rightLeg = new THREE.Group(); leftArm = new THREE.Group(); rightArm = new THREE.Group()
   leftLeg.position.set(-0.18, 0.62, 0); rightLeg.position.set(0.18, 0.62, 0)
   leftArm.position.set(-0.38, 1.28, 0); rightArm.position.set(0.38, 1.28, 0)
   leftLeg.add(box(0.18, 0.62, 0.2, 0x263238, 0, -0.3, 0)); rightLeg.add(box(0.18, 0.62, 0.2, 0x263238, 0, -0.3, 0))
-  leftArm.add(box(0.15, 0.58, 0.16, 0x1f8a5b, 0, -0.26, 0)); rightArm.add(box(0.15, 0.58, 0.16, 0x1f8a5b, 0, -0.26, 0))
-  group.add(body, head, hat, brim, pom, scarf, belt, leftLeg, rightLeg, leftArm, rightArm)
+  leftArm.add(box(0.15, 0.58, 0.16, 0xd62828, 0, -0.26, 0)); rightArm.add(box(0.15, 0.58, 0.16, 0xd62828, 0, -0.26, 0))
+  leftArm.add(sphere(0.1, 0xffffff, 0, -0.58, 0)); rightArm.add(sphere(0.1, 0xffffff, 0, -0.58, 0))
+  group.add(body, head, hat, brim, pom, scarf, beard, sack, trim, belt, leftLeg, rightLeg, leftArm, rightArm)
   return group
 }
 
@@ -145,11 +174,19 @@ function makeObstacle(type: ObstacleType, laneIndex: number, z: number): Obstacl
   const group = new THREE.Group()
   group.userData.runObject = true
   group.position.set(lanes[laneIndex], 0, z)
-  if (type === 'chimney') {
-    group.add(box(1.25, 1.9, 1.25, 0x9c3d2e, 0, 0.95, 0))
-    group.add(box(1.45, 0.22, 1.45, 0xefffff, 0, 1.98, 0))
-    group.add(sphere(0.28, 0xdfeeea, 0.2, 2.35, 0))
-    group.add(sphere(0.36, 0xdfeeea, -0.15, 2.65, 0))
+  if (type === 'snowman') {
+    const base = sphere(0.72, 0xefffff, 0, 0.55, 0)
+    base.scale.y = 0.85
+    const middle = sphere(0.52, 0xffffff, 0, 1.35, 0)
+    const headBall = sphere(0.38, 0xffffff, 0, 2.05, 0)
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.42, 10), mat(0xff8c42))
+    nose.position.set(0, 2.05, 0.48)
+    nose.rotation.x = Math.PI / 2
+    const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.42, 14), mat(0x263238))
+    hatTop.position.y = 2.52
+    const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.07, 14), mat(0x263238))
+    hatBrim.position.y = 2.33
+    group.add(base, middle, headBall, nose, hatTop, hatBrim, sphere(0.05, 0x263238, -0.13, 2.16, 0.34), sphere(0.05, 0x263238, 0.13, 2.16, 0.34), box(0.62, 0.14, 0.62, 0xd62828, 0, 1.72, 0))
   } else if (type === 'snowbank') {
     const bank = sphere(0.85, 0xefffff, 0, 0.22, 0)
     bank.scale.set(1.25, 0.55, 0.75)
@@ -203,7 +240,7 @@ function spawnPattern() {
   const safeLane = Math.floor(Math.random() * 3)
   const obstacleLanes = [0, 1, 2].filter(index => index !== safeLane)
   const count = Math.random() < Math.min(0.78, 0.45 + distance.value / 4000) ? 2 : 1
-  const types: ObstacleType[] = ['chimney', 'snowbank', 'lights']
+  const types: ObstacleType[] = ['snowman', 'snowbank', 'lights']
   for (let i = 0; i < count; i++) {
     const laneIndex = obstacleLanes.splice(Math.floor(Math.random() * obstacleLanes.length), 1)[0]
     obstacles.push(makeObstacle(types[Math.floor(Math.random() * types.length)], laneIndex, z - i * 1.5))
@@ -321,7 +358,19 @@ function update(dt: number, now: number) {
       const z = obstacle.group.position.z
       if (z > 8) { scene?.remove(obstacle.group); return false }
       if (Math.abs(z) < 0.75 && obstacle.lane === lane && now > invulnerableUntil) {
-        const ducking = now < duckUntil
+        if (snowPoints) {
+    const positions = snowPoints.geometry.getAttribute('position')
+    for (let i = 0; i < positions.count; i++) {
+      let y = positions.getY(i) - dt * 1.6
+      let z = positions.getZ(i) + worldSpeed * dt * 0.85
+      if (y < 0) y = 13
+      if (z > 9) z = -62
+      positions.setY(i, y)
+      positions.setZ(i, z)
+    }
+    positions.needsUpdate = true
+  }
+  const ducking = now < duckUntil
         const hit = obstacle.type === 'snowbank' ? playerY < 0.72 : obstacle.type === 'lights' ? !ducking && playerY < 1.25 : playerY < 2.05
         if (hit) {
           if (shield.value) {
@@ -350,6 +399,18 @@ function update(dt: number, now: number) {
       }
       return true
     })
+  }
+  if (snowPoints) {
+    const positions = snowPoints.geometry.getAttribute('position')
+    for (let i = 0; i < positions.count; i++) {
+      let y = positions.getY(i) - dt * 1.6
+      let z = positions.getZ(i) + worldSpeed * dt * 0.85
+      if (y < 0) y = 13
+      if (z > 9) z = -62
+      positions.setY(i, y)
+      positions.setZ(i, z)
+    }
+    positions.needsUpdate = true
   }
   const ducking = now < duckUntil
   playerGroup.position.set(playerX, playerY, 0)
@@ -399,7 +460,20 @@ onMounted(() => {
   moon.position.set(-4, 8, 4)
   scene.add(moon)
   const moonBall = sphere(2.2, 0xfff7df, -18, 16, -70)
+  ;(moonBall.material as THREE.MeshStandardMaterial).emissive = new THREE.Color(0xfff2c4)
+  ;(moonBall.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.55
   scene.add(moonBall)
+  const starGeometry = new THREE.BufferGeometry()
+  const starPositions = new Float32Array(240 * 3)
+  for (let i = 0; i < 240; i++) { starPositions[i * 3] = (Math.random() - 0.5) * 90; starPositions[i * 3 + 1] = 9 + Math.random() * 26; starPositions[i * 3 + 2] = -35 - Math.random() * 70 }
+  starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3))
+  scene.add(new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0xffffff, size: 0.14, transparent: true, opacity: 0.85 })))
+  const snowGeometry = new THREE.BufferGeometry()
+  const snowPositions = new Float32Array(500 * 3)
+  for (let i = 0; i < 500; i++) { snowPositions[i * 3] = (Math.random() - 0.5) * 26; snowPositions[i * 3 + 1] = Math.random() * 13; snowPositions[i * 3 + 2] = 8 - Math.random() * 70 }
+  snowGeometry.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3))
+  snowPoints = new THREE.Points(snowGeometry, new THREE.PointsMaterial({ color: 0xffffff, size: 0.11, transparent: true, opacity: 0.9 }))
+  scene.add(snowPoints)
   segments = Array.from({ length: 13 }, (_, index) => makeSegment(5 - index * 10))
   segments.forEach(segment => scene?.add(segment))
   playerGroup = makePlayer()
@@ -431,13 +505,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <GameStation game="rooftop" title="Santa’s Rooftop Dash"
-    description="Sprint across the rooftops. Switch lanes to dodge chimneys, jump snowbanks, duck under lights, and grab candy canes. Presents give you a one-crash shield."
+  <GameStation game="rooftop" title="Santa’s Lane Dash"
+    description="Dash down the snowy lane past the Christmas houses. Switch lanes to dodge snowmen, jump snowbanks, duck under lights, and grab candy canes. Presents give you a one-crash shield."
     :idle="mode === 'idle'" :done="mode === 'done'" :busy="busy" :error="error" :award="result"
     :verdict="verdict" :score="score.toLocaleString()" score-label="run score" @start="start" @retry="save">
 
     <div v-show="mode !== 'done'" class="rooftop-wrap">
-      <div ref="stage" class="rooftop-stage" role="img" aria-label="3D rooftop endless runner game" @pointerdown="onPointerDown" @pointerup="onPointerUp"></div>
+      <div ref="stage" class="rooftop-stage" role="img" aria-label="3D snowy lane endless runner game" @pointerdown="onPointerDown" @pointerup="onPointerUp"></div>
       <div class="rooftop-status" aria-label="Run status">
         <div class="rooftop-plate rooftop-plate--score"><span>Score</span><strong>{{ score.toLocaleString() }}</strong></div>
         <div class="rooftop-plate rooftop-plate--distance"><span>Distance</span><strong>{{ Math.floor(distance) }}m</strong></div>

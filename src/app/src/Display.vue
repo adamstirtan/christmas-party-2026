@@ -69,7 +69,7 @@ onBeforeUnmount(() => { clearInterval(pollTimer) })
     <p v-else class="arcade-empty">No scores yet. Be the first name on the board.</p>
   </section>
   <section class="arcade-board">
-    <header><h2>Santa’s Rooftop Dash</h2><span>Top 10</span></header>
+    <header><h2>Santa’s Lane Dash</h2><span>Top 10</span></header>
     <ol v-if="board?.rooftopHighScores?.length" class="arcade-scores">
       <li v-for="(score, index) in board.rooftopHighScores.slice(0, 10)" :key="`${score.name}-${score.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ score.name }}</strong><span class="arcade-score">{{ score.score.toLocaleString() }}</span></li>
     </ol>
