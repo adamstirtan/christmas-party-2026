@@ -454,3 +454,22 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .tetris-dpad button, .tetris-actions button { min-width: 3.4rem; min-height: 3.4rem; border-radius: 999px; }
 .tetris-actions { display: flex; gap: .45rem; align-items: center; }
 .tetris-dpad button.active, .tetris-actions button.active { filter: brightness(1.35); }
+
+.games-loading {
+  display: flex;
+  justify-content: center;
+  padding: 3rem 1rem;
+}
+.games-loading img {
+  width: min(420px, 82vw);
+  height: auto;
+  animation: power-glove-wobble 1.15s ease-in-out infinite;
+  transform-origin: 50% 55%;
+}
+@keyframes power-glove-wobble {
+  0%, 100% { transform: rotate(-4deg) translateY(0); }
+  50% { transform: rotate(4deg) translateY(-8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .games-loading img { animation: none; }
+}

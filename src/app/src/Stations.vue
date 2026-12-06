@@ -41,7 +41,9 @@ void load()
   <p v-if="error" role="alert" class="error">{{ error }}</p>
   <button v-if="error && !stations.length" @click="load"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry</button>
   <template v-if="!$route.params.slug">
-    <p v-if="busy">Loading games…</p>
+    <div v-if="busy" class="games-loading" role="status" aria-label="Loading games">
+      <img src="/power-glove-loading.png" alt="" />
+    </div>
     <p v-else-if="!error && !visibleStations.length">No games are open yet.</p>
     <section v-if="mainEvent" class="main-event" aria-labelledby="main-event-title">
       <div class="main-event-copy">
