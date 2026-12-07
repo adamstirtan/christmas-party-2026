@@ -3,8 +3,9 @@
   color-scheme: dark; --surface: #10291f; --accent: #ffd681; --muted: #d3dfcd; --mint: var(--accent); --gold: var(--accent); --line: #457060; --glass-bg: rgb(255 247 223 / .09); --glass-bg-strong: rgb(255 247 223 / .14); --glass-border: rgb(255 247 223 / .22); --glass-shadow: 0 1.25rem 3rem rgb(0 0 0 / .22), inset 0 1px 0 rgb(255 255 255 / .12);
 }
 * { box-sizing: border-box; }
+html, body { overscroll-behavior-y: none; }
 body { margin: 0; min-width: 280px; min-height: 100vh; background: var(--surface); text-align: left; }
-.snow { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.snow { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 0; pointer-events: none; }
 .snow--screensaver { z-index: 2; }
 .screensaver-sky { position: fixed; inset: 0; z-index: 1; background: linear-gradient(to top, #16382a 0%, #071a12 48%, #000 100%); cursor: none; }
 .screensaver-effects { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; cursor: none; }
