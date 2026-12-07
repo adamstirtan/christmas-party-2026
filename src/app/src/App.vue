@@ -202,14 +202,20 @@ function resizeSnow() {
   const canvas = snowCanvas.value
   if (!canvas) return
   const ratio = Math.min(2, window.devicePixelRatio || 1)
-  width = window.innerWidth
-  height = Math.max(window.innerHeight, document.documentElement.clientHeight, window.visualViewport?.height ?? 0)
+  const nextWidth = window.innerWidth
+  const nextHeight = Math.max(window.innerHeight, document.documentElement.clientHeight)
+  // iOS overscroll and toolbar movement fire resize with height-only changes.
+  // Keep the existing flakes and pile then, or the snow visibly restarts.
+  const widthChanged = nextWidth !== width
+  width = nextWidth
+  height = nextHeight
   canvas.width = Math.round(width * ratio)
   canvas.height = Math.round(height * ratio)
   canvas.style.width = `${width}px`
   canvas.style.height = `${height}px`
   const context = canvas.getContext('2d')
   context?.setTransform(ratio, 0, 0, ratio, 0, 0)
+  if (!widthChanged && flakes.length) return
   const average = ground.length ? ground.reduce((sum, value) => sum + value, 0) / ground.length : 10
   ground = Array.from({ length: Math.ceil(width / binSize) + 1 }, () => average)
   const count = Math.max(42, Math.min(110, Math.round(width / 14)))
@@ -246,7 +252,6 @@ function tickSnow(now: number) {
 onMounted(() => {
   resizeSnow()
   window.addEventListener('resize', resizeSnow)
-  window.visualViewport?.addEventListener('resize', resizeSnow)
   const canvas = snowCanvas.value
   const context = canvas?.getContext('2d')
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -264,7 +269,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   window.removeEventListener('resize', resizeSnow)
-  window.visualViewport?.removeEventListener('resize', resizeSnow)
 })
 </script>
 
