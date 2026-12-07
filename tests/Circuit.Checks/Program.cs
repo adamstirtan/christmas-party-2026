@@ -12,7 +12,7 @@ var fake = new FakeAirtable();
 fake.Seed("Players", new { });
 fake.Seed("Attempts", new { });
 fake.Seed("Guestbook", new { });
-foreach (var (slug, points) in new[] { ("hidden-1", 20), ("hidden-2", 20), ("cookie", 2), ("eggnog", 2), ("ornament", 2), ("launch", 2), ("rooftop", 2), ("nes", 10), ("snowball", 2), ("tetris", 2) })
+foreach (var (slug, points) in new[] { ("hidden-1", 20), ("hidden-2", 20), ("cookie", 2), ("eggnog", 2), ("ornament", 2), ("launch", 2), ("rooftop", 2), ("nes", 10), ("snowball", 2), ("tetris", 2), ("toss", 2) })
     fake.Seed("Stations", new { Slug = slug, Name = slug, Type = slug.StartsWith("hidden") ? "hidden" : slug, Points = points, Active = true, ConfigJson = slug == "hidden-2" ? "{\"token\":\"second-hidden-qr-code\"}" : "{\"token\":\"secret-hidden-qr-code\"}" });
 
 var settings = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -56,6 +56,8 @@ fake.Seed("Attempts", new { PlayerKey = "twin-1", PlayerName = "Twin", StationSl
 fake.Seed("Attempts", new { PlayerKey = "twin-2", PlayerName = "Twin", StationSlug = "eggnog", Score = 50, PointsAwarded = 15, CompletedAt = "2026-12-04T00:00:00Z" });
 fake.Seed("Attempts", new { PlayerKey = "twin-2", PlayerName = "Twin", StationSlug = "cookie", Score = 5, PointsAwarded = 5, CompletedAt = "2026-12-04T00:00:00Z" });
 Check((await Call(r => endpoints.AdminRead(r, "players"), pin: "host-only")).AsArray().Count == 3, "Starter row appeared in the host's player list.");
+var joinedRank = (await Call(r => endpoints.PublicRead(r, "leaderboard"))).AsArray().Single(row => row!["isYou"]!.GetValue<bool>())!;
+Check(joinedRank["name"]!.GetValue<string>() == "Guest" && joinedRank["score"]!.GetValue<int>() == 1, "The player's starting total was not identified.");
 await Call(endpoints.Players, new { name = " guest " }, 409);
 Check(!(await Call(r => endpoints.PublicRead(r, "stations"))).ToJsonString().Contains("hidden-qr-code"), "Public stations leaked a hidden token.");
 Task<JsonNode> Attempt(object body, int status = 200) => Call(r => endpoints.Submissions(r, "attempts"), body, status);
@@ -104,6 +106,28 @@ Check(guestbook.AsArray().Count == 1 && guestbook[0]!["message"]!.GetValue<strin
 Check(await endpoints.GuestbookImage(Request(), guestbookEntry["id"]!.GetValue<string>()) is FileContentResult { ContentType: "image/jpeg" }, "Guestbook JPEG did not round-trip through Airtable.");
 var display = await Call(r => endpoints.PublicRead(r, "display"));
 Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]!.AsArray().Count == 2 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 75 && display["leaderboard"]![1]!["name"]!.GetValue<string>() == "Twin" && display["leaderboard"]![1]!["score"]!.GetValue<int>() == 20 && display["launchHighScores"]![0]!["distance"]!.GetValue<int>() == 1500 && display["cookieHighScores"]![0]!["score"]!.GetValue<int>() == 13 && display["ornamentHighScores"]![0]!["score"]!.GetValue<int>() == 80 && display["rooftopHighScores"]![0]!["score"]!.GetValue<int>() == 1200 && display["nesHighScores"]![0]!["score"]!.GetValue<int>() == 12300 && display["snowballHighScores"]![0]!["score"]!.GetValue<int>() == 14 && display["eggnogHighScores"]![0]!["score"]!.GetValue<int>() == 100 && display["tetrisHighScores"]![0]!["score"]!.GetValue<int>() == 12_034_560, "Guestbook photo did not update the scoreboard exactly once.");
+await Attempt(new { slug = "toss", score = 42 });
+var guestId = (await Call(r => endpoints.AdminRead(r, "players"), pin: "host-only")).AsArray()
+    .Single(row => row!["name"]!.GetValue<string>() == "Guest")!["id"]!.GetValue<string>();
+await Call(r => endpoints.AdminWrite(r, "points"), new { playerId = guestId, points = -77 }, pin: "host-only");
+var adjustedRank = (await Call(r => endpoints.PublicRead(r, "leaderboard"))).AsArray().Single(row => row!["isYou"]!.GetValue<bool>())!;
+Check(adjustedRank["score"]!.GetValue<int>() == 0, "A host adjustment did not update the player's total to zero.");
+display = await Call(r => endpoints.PublicRead(r, "display"));
+foreach (var boardName in new[] { "leaderboard", "launchHighScores", "cookieHighScores", "ornamentHighScores", "rooftopHighScores", "nesHighScores", "snowballHighScores", "eggnogHighScores", "tetrisHighScores", "tossHighScores" })
+    Check(display[boardName]!.AsArray().Where(row => row!["isYou"]!.GetValue<bool>()).Single()!["name"]!.GetValue<string>() == "Guest", $"Wrong player highlighted on {boardName}.");
+Check(!display.ToJsonString().Contains(key), "The scoreboard exposed the player key.");
+foreach (var slug in new[] { "cookie", "eggnog", "ornament", "launch", "rooftop", "nes", "snowball", "tetris", "toss" })
+{
+    var scores = await Call(r => endpoints.PublicRead(r, $"{slug}-high-scores"));
+    Check(scores.AsArray().Single(row => row!["isYou"]!.GetValue<bool>())!["name"]!.GetValue<string>() == "Guest" &&
+        !scores.ToJsonString().Contains(key), $"Incorrect personalization on the {slug} station.");
+}
+key = new string('0', 48);
+var publicScores = await Call(r => endpoints.PublicRead(r, "cookie-high-scores"));
+Check(publicScores.AsArray().All(row => !row!["isYou"]!.GetValue<bool>()), "An unknown session marked a station score.");
+var publicDisplay = await Call(r => endpoints.PublicRead(r, "display"));
+Check(publicDisplay["leaderboard"]!.AsArray().All(row => !row!["isYou"]!.GetValue<bool>()) &&
+    publicDisplay["cookieHighScores"]!.AsArray().All(row => !row!["isYou"]!.GetValue<bool>()), "An unknown session marked a scoreboard row.");
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "not confirmed" }, 400, "host-only");
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "RESET" }, pin: "host-only");
 Check((await Call(r => endpoints.PublicRead(r, "leaderboard"))).AsArray().Count == 0, "Reset did not clear rankings.");

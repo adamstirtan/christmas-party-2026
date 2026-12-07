@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Pause, Play } from '@lucide/vue'
 import { Controller, NES } from 'jsnes'
-import { api, useAction, type Award, type TetrisHighScore } from './api'
+import { api, useAction, type Award, type Board, type TetrisHighScore } from './api'
 
 type Mode = 'loading' | 'ready' | 'armed' | 'playing' | 'done'
 
@@ -19,7 +19,7 @@ const finalLines = ref(0)
 const finalScore = ref(0)
 const endReason = ref('')
 const result = ref<Award>()
-const highScores = ref<TetrisHighScore[]>([])
+const highScores = ref<Board['tetrisHighScores']>([])
 const stickActive = ref(false)
 const stickOrigin = ref({ x: 0, y: 0 })
 const stickKnob = ref({ x: 0, y: 0 })
@@ -516,7 +516,7 @@ function decode(entry: TetrisHighScore) {
 }
 
 async function loadHighScores() {
-  try { highScores.value = await api<TetrisHighScore[]>('tetris-high-scores') } catch { highScores.value = [] }
+  try { highScores.value = await api<typeof highScores.value>('tetris-high-scores') } catch { highScores.value = [] }
 }
 
 onMounted(() => {
@@ -614,8 +614,8 @@ onBeforeUnmount(() => {
     <section class="launch-high-scores">
       <h2>Tetris Lines high scores</h2>
       <p v-if="!highScores.length">No Tetris Lines high scores yet.</p>
-      <ol v-else class="arcade-scores">
-        <li v-for="(entry, index) in highScores.slice(0, 10)" :key="`${entry.name}-${entry.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ entry.name }}</strong><span class="arcade-score">{{ decode(entry).lines }} lines · {{ decode(entry).points.toLocaleString() }}</span></li>
+      <ol v-else class="arcade-scores" role="list">
+        <li v-for="(entry, index) in highScores.slice(0, 10)" :key="entry.name" :class="{ 'arcade-score--you': entry.isYou }"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ entry.name }} <span v-if="entry.isYou" class="arcade-you">You</span></strong><span class="arcade-score">{{ decode(entry).lines }} lines · {{ decode(entry).points.toLocaleString() }}</span></li>
       </ol>
     </section>
   </section>

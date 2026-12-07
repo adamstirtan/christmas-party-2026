@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { Play, RotateCcw } from '@lucide/vue'
-import { api, message, type Award } from './api'
+import { api, message, type Award, type PersonalRow } from './api'
 
 const props = defineProps<{
   title: string
@@ -32,7 +32,7 @@ async function start() {
   if (playArea.value && !props.idle) reveal(playArea.value)
 }
 
-type Entry = { name: string } & ({ score: number } | { distance: number })
+type Entry = PersonalRow<{ name: string } & ({ score: number } | { distance: number })>
 const scores = ref<Entry[]>([])
 const scoresError = ref('')
 const loadingScores = ref(false)
@@ -79,10 +79,10 @@ watch(() => props.done, done => { if (done && results.value) reveal(results.valu
 
     <section class="arcade-board" aria-label="High scores">
       <header><h2>High scores</h2><span>Top 10</span></header>
-      <ol v-if="scores.length" class="arcade-scores">
-        <li v-for="(entry, index) in scores.slice(0, 10)" :key="index">
+      <ol v-if="scores.length" class="arcade-scores" role="list">
+        <li v-for="(entry, index) in scores.slice(0, 10)" :key="entry.name" :class="{ 'arcade-score--you': entry.isYou }">
           <span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span>
-          <strong>{{ entry.name }}</strong>
+          <strong>{{ entry.name }} <span v-if="entry.isYou" class="arcade-you">You</span></strong>
           <span class="arcade-score">{{ 'distance' in entry ? `${entry.distance}m` : entry.score.toLocaleString() }}</span>
         </li>
       </ol>

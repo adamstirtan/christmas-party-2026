@@ -22,17 +22,11 @@ public sealed class Endpoints(Game game, ILogger<Endpoints> log)
         Run(request, ct => resource switch
         {
             "stations" => game.Stations(ct),
-            "leaderboard" => game.Leaderboard(ct),
-            "display" => game.Display(ct),
-            "launch-high-scores" => game.LaunchHighScores(ct),
-            "cookie-high-scores" => game.CookieHighScores(ct),
-            "ornament-high-scores" => game.OrnamentHighScores(ct),
-            "rooftop-high-scores" => game.RooftopHighScores(ct),
-            "nes-high-scores" => game.NesHighScores(ct),
-            "snowball-high-scores" => game.SnowballHighScores(ct),
-            "tetris-high-scores" => game.TetrisHighScores(ct),
-            "eggnog-high-scores" => game.EggnogHighScores(ct),
-            "toss-high-scores" => game.TossHighScores(ct),
+            "leaderboard" => game.Leaderboard(ct, request.Headers["X-Player-Key"].ToString()),
+            "display" => game.Display(ct, request.Headers["X-Player-Key"].ToString()),
+            "launch-high-scores" or "cookie-high-scores" or "ornament-high-scores" or "rooftop-high-scores" or
+            "nes-high-scores" or "snowball-high-scores" or "eggnog-high-scores" or "tetris-high-scores" or "toss-high-scores"
+                => game.StationHighScores(resource[..^"-high-scores".Length], request.Headers["X-Player-Key"].ToString(), ct),
             "guestbook" => game.Guestbook(ct),
             _ => game.Stations(ct),
         });

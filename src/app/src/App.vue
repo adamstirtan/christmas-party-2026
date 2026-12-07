@@ -1,24 +1,32 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, UserRound } from '@lucide/vue'
-import { player, setPlayer } from './api'
+import { useRoute } from 'vue-router'
+import { ArrowLeft, Menu, X } from '@lucide/vue'
+import { api, player, playerPoints, scoreRevision, updatePlayerPoints, type LeaderboardRow } from './api'
 
 const route = useRoute()
-const router = useRouter()
 const isScreensaver = computed(() => route.path === '/screensaver')
-const playerDialog = ref<HTMLDialogElement>()
+const navigationDrawer = ref<HTMLDialogElement>()
 const changeNameLocation = computed(() => ({
   path: '/',
   query: { editName: '1', next: route.meta.player || route.meta.requiresPlayer ? route.fullPath : route.path === '/' ? route.query.next : undefined },
 }))
 
-watch(() => route.fullPath, () => playerDialog.value?.close())
+watch(() => route.fullPath, closeNavigation)
+watch([player, () => route.path, scoreRevision], async ([session, path], _, onCleanup) => {
+  if (!session || path === '/display' || path === '/screensaver') return
+  let current = true
+  onCleanup(() => { current = false })
+  try {
+    const rows = await api<LeaderboardRow[]>('leaderboard')
+    if (current && player.value === session) updatePlayerPoints(rows)
+  } catch (cause) {
+    if (current) console.error('Could not refresh player points:', cause)
+  }
+}, { immediate: true })
 
-async function logOut() {
-  playerDialog.value?.close()
-  await router.replace('/')
-  setPlayer(null)
+function closeNavigation() {
+  navigationDrawer.value?.close()
 }
 
 const snowCanvas = ref<HTMLCanvasElement>()
@@ -276,33 +284,31 @@ onBeforeUnmount(() => {
   <canvas v-if="$route.path !== '/print-qr'" ref="snowCanvas" class="snow" :class="{ 'snow--screensaver': isScreensaver }" aria-hidden="true"></canvas>
   <RouterView v-if="isScreensaver && player" :key="$route.path" />
   <header v-if="!isScreensaver && player" class="party-header">
-    <div class="nav">
-      <nav aria-label="Party navigation">
-        <RouterLink to="/stations" :class="{ 'nav-current': $route.meta.player || $route.path.startsWith('/station/') }">Games</RouterLink>
-        <RouterLink to="/display">Scoreboard</RouterLink>
-        <RouterLink to="/guestbook">Guestbook</RouterLink>
-        <button class="nav-player" type="button" aria-label="Player options" aria-haspopup="dialog" @click="playerDialog?.showModal()">
-          <UserRound aria-hidden="true" :size="20" />
+    <div class="nav-bar">
+      <div class="nav-bar-start">
+        <button class="nav-icon" type="button" aria-label="Open party menu" aria-haspopup="dialog" aria-controls="party-menu" @click="navigationDrawer?.showModal()">
+          <Menu aria-hidden="true" />
         </button>
-      </nav>
+        <RouterLink v-if="$route.meta.player || $route.meta.backToGames || $route.path.startsWith('/station/')" class="back-link" to="/stations"><ArrowLeft aria-hidden="true" :size="18" :stroke-width="2" /> Back to Games</RouterLink>
+      </div>
+      <span v-if="playerPoints !== undefined" class="nav-player-points">{{ playerPoints.toLocaleString() }} pts</span>
     </div>
-    <dialog ref="playerDialog" class="card player-dialog" aria-labelledby="player-dialog-title">
-      <div class="stack">
-        <h2 id="player-dialog-title">Player options</h2>
-        <p>Playing as <strong>{{ player.name }}</strong></p>
-        <RouterLink class="button" :to="changeNameLocation" @click="playerDialog?.close()">Use a different name</RouterLink>
-        <RouterLink class="button secondary" to="/screensaver" @click="playerDialog?.close()">TV Screensaver</RouterLink>
-        <p>Logging out ends this session. To play again, join with a different name.</p>
-        <div class="actions">
-          <button class="secondary" type="button" autofocus @click="playerDialog?.close()">Cancel</button>
-          <button class="danger" type="button" @click="logOut">Log out</button>
+    <dialog id="party-menu" ref="navigationDrawer" class="nav-drawer" aria-labelledby="party-menu-title" @click.self="closeNavigation">
+      <div class="nav-drawer-content stack">
+        <div class="nav-drawer-heading">
+          <h2 id="party-menu-title">Stirtan Christmas</h2>
+          <button class="nav-icon" type="button" aria-label="Close party menu" autofocus @click="closeNavigation"><X aria-hidden="true" /></button>
+        </div>
+        <div class="nav-player-options stack">
+          <p>Playing as <strong>{{ player.name }}</strong></p>
+          <RouterLink class="button" :to="changeNameLocation" @click="closeNavigation">Use a different name</RouterLink>
+          <RouterLink class="nav-screensaver" to="/screensaver" @click="closeNavigation">TV Screensaver</RouterLink>
         </div>
       </div>
     </dialog>
     <div class="nav-lights" aria-hidden="true"><span v-for="n in 28" :key="n" :style="`--i:${n}`"></span></div>
   </header>
   <main v-if="!isScreensaver" class="page" :class="{ 'page--wide-game': $route.meta.wideGame }">
-    <RouterLink v-if="player && ($route.meta.player || $route.path.startsWith('/station/'))" class="back-link" to="/stations"><ArrowLeft aria-hidden="true" :size="18" :stroke-width="2" /> All games</RouterLink>
     <RouterView v-if="player || !($route.meta.player || $route.meta.requiresPlayer)" :key="$route.path" />
   </main>
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Blocks, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PartyPopper, Play, Rocket, RotateCcw, Search, Snowflake, Sparkles, Target, TreePine } from '@lucide/vue'
+import { Blocks, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PartyPopper, PenLine, Play, Rocket, RotateCcw, Search, Snowflake, Sparkles, Target, TreePine, Trophy } from '@lucide/vue'
 import { api, player, useAction, type Award, type Station } from './api'
 
 const route = useRoute()
@@ -49,6 +49,24 @@ void load()
       </div>
       <Gamepad2 class="main-event-art" aria-hidden="true" :size="140" :stroke-width="1.15" />
     </section>
+    <nav class="cards game-cards" aria-label="Other party activities">
+      <RouterLink class="card station" :to="{ path: '/guestbook', query: { sign: '1' } }">
+        <span class="game-icon"><PenLine aria-hidden="true" :size="24" :stroke-width="1.75" /></span>
+        <span class="game-details">
+          <strong class="game-title">Sign the guestbook</strong>
+          <span class="game-points">Leave a note and take a festive photo.</span>
+        </span>
+        <ChevronRight class="game-chevron" aria-hidden="true" :size="18" />
+      </RouterLink>
+      <RouterLink class="card station" to="/display">
+        <span class="game-icon"><Trophy aria-hidden="true" :size="24" :stroke-width="1.75" /></span>
+        <span class="game-details">
+          <strong class="game-title">View the scoreboard</strong>
+          <span class="game-points">See the live standings and game high scores.</span>
+        </span>
+        <ChevronRight class="game-chevron" aria-hidden="true" :size="18" />
+      </RouterLink>
+    </nav>
     <section v-if="otherStations.length" class="other-games" aria-label="Party games">
       <h2 v-if="mainEvent">Party games</h2>
       <div class="cards game-cards">

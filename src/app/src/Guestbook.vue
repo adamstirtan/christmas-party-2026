@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { Camera, PenLine, X } from '@lucide/vue'
 import { api, message, player, useAction, type GuestbookEntry } from './api'
+
+const route = useRoute()
 
 type Border = 'gold' | 'merry' | 'wreath' | 'snow'
 const borders: { id: Border; name: string; src: string; width: number; height: number }[] = [
@@ -166,7 +169,7 @@ function removePhoto() {
 
 function openSigning() {
   signingOpen.value = true
-  void nextTick(() => signatureInput.value?.focus())
+  void nextTick(() => noteInput.value?.focus())
 }
 
 function closeSigning() {
@@ -191,6 +194,7 @@ function when(value: string) {
 }
 
 onBeforeUnmount(stopCamera)
+onMounted(() => { if (route.query.sign === '1') openSigning() })
 void load()
 </script>
 

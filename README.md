@@ -2,7 +2,7 @@
 
 A mobile-first Christmas party game app with seven challenges, a live projector scoreboard, a guestbook, and a host dashboard. Guests join with just a name and can choose games in any order or scan a QR sign. The browser remembers their player key; use the same browser when scanning each code.
 
-Returning guests can use the player icon in the navigation to log out or choose **Use a different name**. Switching names starts a new player session without moving points from the previous session.
+Use the Games page to play, sign the guestbook, or view the scoreboard. Use **Back to Games** in the header to return. Your total party points appear at the top right. Open the menu at the top left for **Use a different name** and **TV Screensaver**. Switching names starts a new player session without moving points from the previous session. On the scoreboard and station high-score lists, your row is outlined and labeled **You** wherever it appears.
 
 Guests must join by name to open the games, scoreboard, or guestbook in the app. Direct links return guests to the requested page after joining. Join by name on the projector browser before opening the scoreboard or TV screensaver.
 

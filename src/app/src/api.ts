@@ -14,25 +14,34 @@ export interface SnowballHighScore { name: string; score: number }
 export interface TetrisHighScore { name: string; score: number }
 export interface EggnogHighScore { name: string; score: number }
 export interface TossHighScore { name: string; score: number }
+export type PersonalRow<T> = T & { isYou: boolean }
+export type LeaderboardRow = PersonalRow<{ name: string; score: number; completed: number }>
 export interface Board {
-  leaderboard: { name: string; score: number; completed: number }[]
+  leaderboard: LeaderboardRow[]
   events: { name: string; message: string; points: number; at: string }[]
   photos: Photo[]
-  launchHighScores: LaunchHighScore[]
-  cookieHighScores: CookieHighScore[]
-  ornamentHighScores: OrnamentHighScore[]
-  rooftopHighScores: RooftopHighScore[]
-  nesHighScores: NesHighScore[]
-  snowballHighScores: SnowballHighScore[]
-  tetrisHighScores: TetrisHighScore[]
-  eggnogHighScores: EggnogHighScore[]
-  tossHighScores: TossHighScore[]
+  launchHighScores: PersonalRow<LaunchHighScore>[]
+  cookieHighScores: PersonalRow<CookieHighScore>[]
+  ornamentHighScores: PersonalRow<OrnamentHighScore>[]
+  rooftopHighScores: PersonalRow<RooftopHighScore>[]
+  nesHighScores: PersonalRow<NesHighScore>[]
+  snowballHighScores: PersonalRow<SnowballHighScore>[]
+  tetrisHighScores: PersonalRow<TetrisHighScore>[]
+  eggnogHighScores: PersonalRow<EggnogHighScore>[]
+  tossHighScores: PersonalRow<TossHighScore>[]
 }
 
 const stored = localStorage.getItem('circuit-player')
 export const player = ref<Player | null>(stored ? JSON.parse(stored) : null)
+export const playerPoints = ref<number>()
+export const scoreRevision = ref(0)
+
+export function updatePlayerPoints(rows: LeaderboardRow[]) {
+  playerPoints.value = rows.find(row => row.isYou)?.score
+}
 
 export function setPlayer(value: Player | null) {
+  playerPoints.value = undefined
   player.value = value
   if (value) localStorage.setItem('circuit-player', JSON.stringify(value))
   else localStorage.removeItem('circuit-player')
@@ -53,7 +62,10 @@ export async function request(path: string, body?: object, pin?: string, method 
 }
 
 export async function api<T>(path: string, body?: object, pin?: string, method?: string): Promise<T> {
-  return (await request(path, body, pin, method)).json()
+  const session = player.value
+  const result: T = await (await request(path, body, pin, method)).json()
+  if (path === 'attempts' && body && player.value === session) scoreRevision.value++
+  return result
 }
 
 export function message(error: unknown) { return error instanceof Error ? error.message : String(error) }

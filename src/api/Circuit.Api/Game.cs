@@ -150,77 +150,25 @@ public sealed class Game(Airtable db, IConfiguration settings)
         return new { score = bestScore, points, added = station.Number("Points"), unchanged };
     }
 
-    public async Task<object> NesHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
-        .Where(a => a.Text("StationSlug") == "nes")
+    record GameRank(string Name, int Score, bool IsYou);
+
+    static GameRank[] HighScores(IEnumerable<Row> attempts, string slug, string? playerKey = null) => attempts
+        .Where(a => a.Text("StationSlug") == slug)
         .GroupBy(a => NameKey(a.Text("PlayerName")))
-        .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
-        .OrderByDescending(a => a.score)
+        .Select(group => new GameRank(group.First().Text("PlayerName"), group.Max(a => a.Number("Score")),
+            playerKey is not null && group.Any(a => a.Text("PlayerKey") == playerKey)))
+        .OrderByDescending(a => a.Score)
         .Take(10)
         .ToArray();
 
-    public async Task<object> RooftopHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
-        .Where(a => a.Text("StationSlug") == "rooftop")
-        .GroupBy(a => NameKey(a.Text("PlayerName")))
-        .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
-        .OrderByDescending(a => a.score)
-        .Take(10)
-        .ToArray();
-
-    public async Task<object> OrnamentHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
-        .Where(a => a.Text("StationSlug") == "ornament")
-        .GroupBy(a => NameKey(a.Text("PlayerName")))
-        .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
-        .OrderByDescending(a => a.score)
-        .Take(10)
-        .ToArray();
-
-    public async Task<object> CookieHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
-        .Where(a => a.Text("StationSlug") == "cookie")
-        .GroupBy(a => NameKey(a.Text("PlayerName")))
-        .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
-        .OrderByDescending(a => a.score)
-        .Take(10)
-        .ToArray();
-
-    public async Task<object> EggnogHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
-        .Where(a => a.Text("StationSlug") == "eggnog")
-        .GroupBy(a => NameKey(a.Text("PlayerName")))
-        .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
-        .OrderByDescending(a => a.score)
-        .Take(10)
-        .ToArray();
-
-    public async Task<object> SnowballHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
-        .Where(a => a.Text("StationSlug") == "snowball")
-        .GroupBy(a => NameKey(a.Text("PlayerName")))
-        .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
-        .OrderByDescending(a => a.score)
-        .Take(10)
-        .ToArray();
-
-    public async Task<object> TetrisHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
-        .Where(a => a.Text("StationSlug") == "tetris")
-        .GroupBy(a => NameKey(a.Text("PlayerName")))
-        .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
-        .OrderByDescending(a => a.score)
-        .Take(10)
-        .ToArray();
-
-    public async Task<object> TossHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
-        .Where(a => a.Text("StationSlug") == "toss")
-        .GroupBy(a => NameKey(a.Text("PlayerName")))
-        .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
-        .OrderByDescending(a => a.score)
-        .Take(10)
-        .ToArray();
-
-    public async Task<object> LaunchHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
-        .Where(a => a.Text("StationSlug") == "launch")
-        .GroupBy(a => NameKey(a.Text("PlayerName")))
-        .Select(group => new { name = group.First().Text("PlayerName"), distance = group.Max(a => a.Number("Score")) })
-        .OrderByDescending(a => a.distance)
-        .Take(10)
-        .ToArray();
+    public async Task<object> StationHighScores(string slug, string requestedKey, CancellationToken ct)
+    {
+        var playerKey = requestedKey.Length == 48 && requestedKey.All(Uri.IsHexDigit) &&
+            (await Guests(ct)).Any(player => player.Text("PlayerKey") == requestedKey) ? requestedKey : null;
+        var scores = HighScores(await db.List("Attempts", ct), slug, playerKey);
+        if (slug == "launch") return scores.Select(a => new { a.Name, distance = a.Score, a.IsYou }).ToArray();
+        return scores;
+    }
 
     const string JpegPrefix = "data:image/jpeg;base64,";
     static byte[] DecodeJpeg(string data)
@@ -296,18 +244,20 @@ public sealed class Game(Airtable db, IConfiguration settings)
         return new { points };
     }
 
-    record Rank(string Name, int Score, int Completed);
+    record Rank(string Name, int Score, int Completed, bool IsYou);
     record Activity(string Name, string Message, int Points, string At);
 
     async Task<Row[]> Guests(CancellationToken ct) => (await db.List("Players", ct))
         .Where(p => !string.IsNullOrWhiteSpace(p.Text("PlayerKey")) && !string.IsNullOrWhiteSpace(p.Text("Name")))
         .OrderBy(p => p.Text("Name"), StringComparer.OrdinalIgnoreCase).ToArray();
 
-    async Task<(Rank[] Rankings, Row[] Players, List<Row> Attempts, List<Row> Manual)> Standings(CancellationToken ct)
+    async Task<(Rank[] Rankings, Row[] Players, List<Row> Attempts, List<Row> Manual, List<Row> AllAttempts, string? PlayerKey)> Standings(CancellationToken ct, string requestedKey)
     {
         var players = await Guests(ct);
         var keys = players.Select(p => p.Text("PlayerKey")).ToHashSet(StringComparer.Ordinal);
-        var attempts = (await db.List("Attempts", ct))
+        var playerKey = keys.Contains(requestedKey) ? requestedKey : null;
+        var allAttempts = await db.List("Attempts", ct);
+        var attempts = allAttempts
             .Where(a => keys.Contains(a.Text("PlayerKey")) && !string.IsNullOrWhiteSpace(a.Text("StationSlug"))).ToList();
         var manual = (await db.List("Events", ct))
             .Where(e => (e.Text("Type") == "Manual" || e.Text("Type") == "Join") && keys.Contains(e.Text("PlayerKey"))).ToList();
@@ -318,19 +268,19 @@ public sealed class Game(Airtable db, IConfiguration settings)
             var stationPoints = groupAttempts.GroupBy(a => a.Text("StationSlug")).Select(station => station.Max(a => a.Number("PointsAwarded"))).Sum();
             var manualPoints = manual.Where(e => groupKeys.Contains(e.Text("PlayerKey"))).Sum(e => e.Number("Points"));
             var completed = groupAttempts.Select(a => a.Text("StationSlug")).Distinct(StringComparer.Ordinal).Count();
-            return new Rank(group.First().Text("Name"), stationPoints + manualPoints, completed);
+            return new Rank(group.First().Text("Name"), stationPoints + manualPoints, completed, playerKey is not null && groupKeys.Contains(playerKey));
         }).OrderByDescending(p => p.Score).ThenByDescending(p => p.Completed).ToArray();
-        return (rankings, players, attempts, manual);
+        return (rankings, players, attempts, manual, allAttempts, playerKey);
     }
 
-    public async Task<object> Leaderboard(CancellationToken ct) => (await Standings(ct)).Rankings;
+    public async Task<object> Leaderboard(CancellationToken ct, string requestedKey) => (await Standings(ct, requestedKey)).Rankings;
 
     public async Task<object> AdminPlayers(CancellationToken ct) => (await Guests(ct))
         .Select(p => new { id = p.Id, name = p.Text("Name") }).ToArray();
 
-    public async Task<object> Display(CancellationToken ct)
+    public async Task<object> Display(CancellationToken ct, string requestedKey)
     {
-        var (leaderboard, players, attempts, manual) = await Standings(ct);
+        var (leaderboard, players, attempts, manual, allAttempts, playerKey) = await Standings(ct, requestedKey);
         var stations = await db.List("Stations", ct);
         var stationNames = stations.ToDictionary(s => s.Text("Slug"), s => s.Text("Name"));
         var events = attempts.Select(a => new Activity(a.Text("PlayerName"), "posted a score at " + stationNames.GetValueOrDefault(a.Text("StationSlug"), "a station"), a.Number("PointsAwarded"), a.Text("CompletedAt")))
@@ -349,15 +299,16 @@ public sealed class Game(Airtable db, IConfiguration settings)
             .OrderBy(p => p.sort)
             .Select(p => new { p.name, p.completed, p.total })
             .ToArray();
-        var launchHighScores = await LaunchHighScores(ct);
-        var cookieHighScores = await CookieHighScores(ct);
-        var ornamentHighScores = await OrnamentHighScores(ct);
-        var rooftopHighScores = await RooftopHighScores(ct);
-        var nesHighScores = await NesHighScores(ct);
-        var snowballHighScores = await SnowballHighScores(ct);
-        var eggnogHighScores = await EggnogHighScores(ct);
-        var tetrisHighScores = await TetrisHighScores(ct);
-        var tossHighScores = await TossHighScores(ct);
+        GameRank[] Scores(string slug) => HighScores(allAttempts, slug, playerKey);
+        var launchHighScores = Scores("launch").Select(a => new { a.Name, distance = a.Score, a.IsYou }).ToArray();
+        var cookieHighScores = Scores("cookie");
+        var ornamentHighScores = Scores("ornament");
+        var rooftopHighScores = Scores("rooftop");
+        var nesHighScores = Scores("nes");
+        var snowballHighScores = Scores("snowball");
+        var eggnogHighScores = Scores("eggnog");
+        var tetrisHighScores = Scores("tetris");
+        var tossHighScores = Scores("toss");
         return new { leaderboard, events, photos, progress, launchHighScores, cookieHighScores, ornamentHighScores, rooftopHighScores, nesHighScores, snowballHighScores, eggnogHighScores, tetrisHighScores, tossHighScores };
     }
 

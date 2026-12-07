@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Pause, Play } from '@lucide/vue'
 import { Controller, NES } from 'jsnes'
-import { api, useAction, type Award, type NesHighScore } from './api'
+import { api, useAction, type Award, type Board } from './api'
 
 type Mode = 'no-rom' | 'ready' | 'armed' | 'playing' | 'done'
 
@@ -20,7 +20,7 @@ const lives = ref(0)
 const timer = ref(0)
 const scoreValid = ref(true)
 const result = ref<Award>()
-const highScores = ref<NesHighScore[]>([])
+const highScores = ref<Board['nesHighScores']>([])
 const audioState = ref('off')
 const stickActive = ref(false)
 const stickOrigin = ref({ x: 0, y: 0 })
@@ -520,7 +520,7 @@ function onKeyUp(event: KeyboardEvent) {
 }
 
 async function loadHighScores() {
-  try { highScores.value = await api<NesHighScore[]>('nes-high-scores') } catch { highScores.value = [] }
+  try { highScores.value = await api<typeof highScores.value>('nes-high-scores') } catch { highScores.value = [] }
 }
 
 onMounted(() => {
@@ -632,8 +632,8 @@ onBeforeUnmount(() => {
     <section class="launch-high-scores">
       <h2>Video Armageddon high scores</h2>
       <p v-if="!highScores.length">No Video Armageddon high scores yet.</p>
-      <ol v-else class="arcade-scores">
-        <li v-for="(entry, index) in highScores.slice(0, 10)" :key="`${entry.name}-${entry.score}`"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ entry.name }}</strong><span class="arcade-score">{{ entry.score.toLocaleString() }}</span></li>
+      <ol v-else class="arcade-scores" role="list">
+        <li v-for="(entry, index) in highScores.slice(0, 10)" :key="entry.name" :class="{ 'arcade-score--you': entry.isYou }"><span class="arcade-rank">{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ entry.name }} <span v-if="entry.isYou" class="arcade-you">You</span></strong><span class="arcade-score">{{ entry.score.toLocaleString() }}</span></li>
       </ol>
     </section>
   </section>
