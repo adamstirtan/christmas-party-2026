@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import Qr from './Qr.vue'
 import { api, type Board } from './api'
 
 const router = useRouter()
-const joinUrl = `${location.origin}/`
 
 type ShootingStar = { id: number; top: number; left: number; duration: number }
 type SleighPass = { id: number; top: number; duration: number; reverse: boolean }
@@ -108,7 +106,7 @@ onBeforeUnmount(() => {
   <div class="nav-lights screensaver-lights" aria-hidden="true"><span v-for="n in 32" :key="n" :style="`--i:${n}`"></span></div>
   <div class="screensaver-dock">
     <section class="screensaver-qr" aria-label="Join the party">
-      <Qr :url="joinUrl" label="Scan to join the party" />
+      <img class="qr" src="/join-qr.png" alt="Scan to join the party" width="400" height="400">
       <strong>Scan to join</strong>
     </section>
     <section class="screensaver-highlights" aria-labelledby="screensaver-highlights-title">

@@ -36,6 +36,7 @@ void load()
     <button :disabled="!base || busy" @click="print"><Printer aria-hidden="true" :size="20" :stroke-width="2" /> Print signs</button>
   </div>
   <div v-if="base" class="signs">
-    <section v-for="code in [{name: 'Join the party', url: base + '/'}, ...codes]" :key="code.url" class="card sign"><p class="eyebrow">{{ partyName }}</p><h2>{{ code.name }}</h2><Qr :url="code.url" :label="`Scan for ${code.name}`" /><p>Scan with your phone camera</p></section>
+    <section class="card sign"><p class="eyebrow">{{ partyName }}</p><h2>Join the party</h2><img class="qr" src="/join-qr.png" alt="Scan for Join the party" width="400" height="400"><p>Scan with your phone camera</p></section>
+    <section v-for="code in codes" :key="code.url" class="card sign"><p class="eyebrow">{{ partyName }}</p><h2>{{ code.name }}</h2><Qr :url="code.url" :label="`Scan for ${code.name}`" /><p>Scan with your phone camera</p></section>
   </div>
 </template>
