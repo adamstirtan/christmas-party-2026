@@ -10,6 +10,7 @@ const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/', component: Join },
   { path: '/stations', component: Stations, meta: { requiresPlayer: true } },
   { path: '/station/:slug', component: Stations, meta: { requiresPlayer: true } },
+  { path: '/hidden/:slug', component: () => import('./Hidden.vue'), meta: { requiresPlayer: true } },
   { path: '/selfie', redirect: '/guestbook' },
   { path: '/cookie', component: () => import('./Cookie.vue'), meta: { player: true, wideGame: true } },
   { path: '/eggnog', component: () => import('./Eggnog.vue'), meta: { player: true, wideGame: true } },

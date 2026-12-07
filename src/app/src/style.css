@@ -511,3 +511,18 @@ progress { width: 100%; height: 1.5rem; accent-color: var(--gold); }
 .main-event--scores h2 { font-size: clamp(2.4rem, 8vw, 5rem); }
 .main-event-glove { position: absolute; z-index: -1; top: .4rem; right: clamp(.25rem, 3vw, 1.6rem); width: clamp(9rem, 30vw, 19rem); height: auto; opacity: .92; filter: drop-shadow(.3rem .35rem 0 rgb(255 101 203 / .65)); transform: rotate(-8deg); pointer-events: none; }
 
+
+.hidden-splash { position: relative; overflow: hidden; text-align: center; padding: clamp(2.5rem, 8vw, 4.5rem) clamp(1rem, 5vw, 3rem); border: 3px solid #63fff2; border-radius: 1rem; background: repeating-linear-gradient(180deg, rgb(255 255 255 / .03) 0 2px, transparent 2px 4px), linear-gradient(160deg, #123524, #211336 70%); box-shadow: .45rem .45rem 0 #ff65cb, 0 0 2.2rem rgb(99 255 242 / .35); color: #f4e7ff; }
+.hidden-splash h1 { margin: .4rem 0 1rem; color: #fff17d; font-size: clamp(2.6rem, 10vw, 5rem); letter-spacing: -.035em; text-shadow: .045em .065em 0 #b72082; animation: power-glove-wobble 1.15s ease-in-out 2; }
+.hidden-splash-kicker { display: flex; justify-content: center; align-items: center; gap: .5rem; color: #93fff5; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; }
+.hidden-splash-points { display: flex; justify-content: center; align-items: center; gap: .6rem; color: #8ef0c1; font-size: clamp(1.4rem, 5vw, 2.2rem); font-weight: 800; }
+.hidden-splash-sub, .hidden-splash-status { color: #f4e7ff; }
+.hidden-splash-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; margin-top: 1.6rem; }
+.hidden-splash-actions .button { background: #63fff2; color: #211336; box-shadow: .18rem .18rem 0 #ff65cb; }
+.hidden-splash-actions .button.secondary { background: #fff17d; }
+.hidden-splash-tree { position: absolute; bottom: .8rem; color: #2f9e63; opacity: .8; pointer-events: none; }
+.hidden-splash-tree--left { left: .8rem; transform: rotate(-6deg); }
+.hidden-splash-tree--right { right: .8rem; transform: rotate(6deg); }
+.hidden-splash-lights { position: absolute; top: .7rem; left: 0; right: 0; display: flex; justify-content: space-around; pointer-events: none; }
+.hidden-splash-lights span { width: .55rem; height: .55rem; border-radius: 999px; background: hsl(calc(var(--i) * 47) 95% 65%); box-shadow: 0 0 .7rem hsl(calc(var(--i) * 47) 95% 65%); }
+@media (prefers-reduced-motion: reduce) { .hidden-splash h1 { animation: none; } }
