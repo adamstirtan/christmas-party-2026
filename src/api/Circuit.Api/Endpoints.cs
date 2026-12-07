@@ -18,7 +18,7 @@ public sealed class Endpoints(Game game, ILogger<Endpoints> log)
         Run(request, async ct => await game.Join(await Body(request, ct), ct));
 
     [Function("PublicRead")]
-    public Task<IActionResult> PublicRead([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "{resource:regex(^(stations|leaderboard|display|launch-high-scores|cookie-high-scores|ornament-high-scores|rooftop-high-scores|nes-high-scores|snowball-high-scores|eggnog-high-scores|tetris-high-scores|guestbook)$)}")] HttpRequest request, string resource) =>
+    public Task<IActionResult> PublicRead([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "{resource:regex(^(stations|leaderboard|display|launch-high-scores|cookie-high-scores|ornament-high-scores|rooftop-high-scores|nes-high-scores|snowball-high-scores|eggnog-high-scores|tetris-high-scores|toss-high-scores|guestbook)$)}")] HttpRequest request, string resource) =>
         Run(request, ct => resource switch
         {
             "stations" => game.Stations(ct),
@@ -32,6 +32,7 @@ public sealed class Endpoints(Game game, ILogger<Endpoints> log)
             "snowball-high-scores" => game.SnowballHighScores(ct),
             "tetris-high-scores" => game.TetrisHighScores(ct),
             "eggnog-high-scores" => game.EggnogHighScores(ct),
+            "toss-high-scores" => game.TossHighScores(ct),
             "guestbook" => game.Guestbook(ct),
             _ => game.Stations(ct),
         });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Blocks, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PartyPopper, Play, Rocket, RotateCcw, Search, Snowflake, Sparkles, TreePine } from '@lucide/vue'
+import { Blocks, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PartyPopper, Play, Rocket, RotateCcw, Search, Snowflake, Sparkles, Target, TreePine } from '@lucide/vue'
 import { api, player, useAction, type Award, type Station } from './api'
 
 const route = useRoute()
@@ -14,10 +14,10 @@ const visibleStations = computed(() => stations.value
   .sort((a, b) => b.points - a.points))
 const mainEvent = computed(() => visibleStations.value.find(item => item.type === 'nes'))
 const otherStations = computed(() => visibleStations.value.filter(item => item !== mainEvent.value))
-const games = ['cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'nes', 'snowball', 'tetris']
+const games = ['cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'nes', 'snowball', 'tetris', 'toss']
 const displayNames: Record<string, string> = { rooftop: 'Santa’s Lane Dash' }
 function stationName(item: Station) { return displayNames[item.slug] ?? item.name }
-const icons = { cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2, snowball: Snowflake, tetris: Blocks }
+const icons = { cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2, snowball: Snowflake, tetris: Blocks, toss: Target }
 function load() { return run(async () => { stations.value = (await api<Station[]>('stations')).filter(item => item.type !== 'selfie' && item.slug !== 'selfie') }) }
 function claim() {
   if (!station.value || typeof route.query.token !== 'string') return

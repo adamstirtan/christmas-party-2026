@@ -99,6 +99,11 @@ public sealed class Game(Airtable db, IConfiguration settings)
             var tetrisScore = Number(body, "score", 0, 999_999_999);
             return await AwardBestScore(player, station, tetrisScore, ct);
         }
+        if (station.Text("Type") == "toss")
+        {
+            var tossScore = Number(body, "score", 0, 1_000_000);
+            return await AwardBestScore(player, station, tossScore, ct);
+        }
         if (station.Text("Type") == "eggnog")
         {
             var score = Number(body, "score", 1, 100);
@@ -195,6 +200,14 @@ public sealed class Game(Airtable db, IConfiguration settings)
 
     public async Task<object> TetrisHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
         .Where(a => a.Text("StationSlug") == "tetris")
+        .GroupBy(a => NameKey(a.Text("PlayerName")))
+        .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
+        .OrderByDescending(a => a.score)
+        .Take(10)
+        .ToArray();
+
+    public async Task<object> TossHighScores(CancellationToken ct) => (await db.List("Attempts", ct))
+        .Where(a => a.Text("StationSlug") == "toss")
         .GroupBy(a => NameKey(a.Text("PlayerName")))
         .Select(group => new { name = group.First().Text("PlayerName"), score = group.Max(a => a.Number("Score")) })
         .OrderByDescending(a => a.score)
@@ -344,7 +357,8 @@ public sealed class Game(Airtable db, IConfiguration settings)
         var snowballHighScores = await SnowballHighScores(ct);
         var eggnogHighScores = await EggnogHighScores(ct);
         var tetrisHighScores = await TetrisHighScores(ct);
-        return new { leaderboard, events, photos, progress, launchHighScores, cookieHighScores, ornamentHighScores, rooftopHighScores, nesHighScores, snowballHighScores, eggnogHighScores, tetrisHighScores };
+        var tossHighScores = await TossHighScores(ct);
+        return new { leaderboard, events, photos, progress, launchHighScores, cookieHighScores, ornamentHighScores, rooftopHighScores, nesHighScores, snowballHighScores, eggnogHighScores, tetrisHighScores, tossHighScores };
     }
 
     public async Task<object> Reset(JsonObject body, CancellationToken ct)

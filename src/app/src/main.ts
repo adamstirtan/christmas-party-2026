@@ -18,6 +18,7 @@ const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/rooftop', component: () => import('./Rooftop.vue'), meta: { player: true, wideGame: true } },
   { path: '/nes', component: () => import('./Nes.vue'), meta: { player: true } },
   { path: '/snowball', component: () => import('./Snowball.vue'), meta: { player: true, wideGame: true } },
+  { path: '/toss', component: () => import('./Toss.vue'), meta: { player: true, wideGame: true } },
   { path: '/tetris', component: () => import('./Tetris.vue'), meta: { player: true } },
   { path: '/display', component: () => import('./Display.vue'), meta: { requiresPlayer: true } },
   { path: '/screensaver', component: () => import('./Screensaver.vue'), meta: { requiresPlayer: true } },

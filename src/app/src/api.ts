@@ -13,6 +13,7 @@ export interface NesHighScore { name: string; score: number }
 export interface SnowballHighScore { name: string; score: number }
 export interface TetrisHighScore { name: string; score: number }
 export interface EggnogHighScore { name: string; score: number }
+export interface TossHighScore { name: string; score: number }
 export interface Board {
   leaderboard: { name: string; score: number; completed: number }[]
   events: { name: string; message: string; points: number; at: string }[]
@@ -25,6 +26,7 @@ export interface Board {
   snowballHighScores: SnowballHighScore[]
   tetrisHighScores: TetrisHighScore[]
   eggnogHighScores: EggnogHighScore[]
+  tossHighScores: TossHighScore[]
 }
 
 const stored = localStorage.getItem('circuit-player')

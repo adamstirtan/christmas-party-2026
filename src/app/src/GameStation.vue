@@ -6,7 +6,7 @@ import { api, message, type Award } from './api'
 const props = defineProps<{
   title: string
   description: string
-  game: 'cookie' | 'eggnog' | 'ornament' | 'launch' | 'rooftop' | 'snowball'
+  game: 'cookie' | 'eggnog' | 'ornament' | 'launch' | 'rooftop' | 'snowball' | 'toss'
   idle: boolean
   done: boolean
   busy: boolean
