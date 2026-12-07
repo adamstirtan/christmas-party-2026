@@ -47,6 +47,10 @@ export function setPlayer(value: Player | null) {
   else localStorage.removeItem('circuit-player')
 }
 
+export class ApiRequestError extends Error {
+  constructor(message: string, readonly status: number) { super(message) }
+}
+
 export async function request(path: string, body?: object, pin?: string, method = body ? 'POST' : 'GET') {
   const headers = new Headers()
   if (player.value) headers.set('X-Player-Key', player.value.playerKey)
@@ -56,7 +60,7 @@ export async function request(path: string, body?: object, pin?: string, method 
   if (!response.ok) {
     if (response.status === 401) setPlayer(null)
     const error = response.headers.get('content-type')?.includes('application/json') ? (await response.json()).error : null
-    throw new Error(error || `Request failed (${response.status}). Try again.`)
+    throw new ApiRequestError(error || `Request failed (${response.status}). Try again.`, response.status)
   }
   return response
 }

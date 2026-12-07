@@ -4,7 +4,7 @@ Build a Christmas scavenger hunt party game web app.
 
 Context:
 - Guests arrive at a house and see a projector outside showing a live high score board.
-- Around the house are QR codes for little Christmas games and challenges.
+- The projector shows a join QR code. Guests open games from the station list.
 - Guests join by entering only their name. No real authentication. Trust the guests, but prevent accidental duplicate scoring.
 - The app should feel like a Christmas scavenger hunt that keeps people busy and mingling.
 - Build it similar to the adamstirtan.net repository: Vue frontend, C# Azure Functions API, Airtable backend, Azure Static Web Apps hosting.
@@ -12,12 +12,11 @@ Context:
 - First inspect the repo structure and follow existing patterns for Vue, Azure Functions, Airtable access, environment variables, routing, and deployment.
 
 Goal:
-Create a mobile-first party game with a projector display page, QR-code stations, live leaderboard, photo submissions, and five stations:
+Create a mobile-first party game with a projector display page, live leaderboard, photo submissions, and four stations:
 1. Selfie Booth
 2. Cookie Mouth Game
-3. Hidden QR Code
-4. Virtual Eggnog Chug
-5. Christmas Trivia
+3. Virtual Eggnog Chug
+4. Christmas Trivia
 
 Tech stack:
 - Frontend: Vue 3 + TypeScript + Vite.
@@ -29,7 +28,7 @@ Tech stack:
 
 Airtable schema:
 Players: Name, PlayerKey, CreatedAt, LastSeenAt.
-Stations: Slug, Name, Type, Points, Active, SortOrder, ConfigJson.
+Stations: Slug, Name, Type, Points, Active, SortOrder.
 Attempts: PlayerKey, PlayerName, StationSlug, Score, PointsAwarded, CompletedAt, MetadataJson.
 Photos: PlayerKey, PlayerName, StationSlug, ImageUrl, Status, CreatedAt.
 Questions: Question, ChoicesJson, CorrectIndex, Category, Active.
@@ -58,19 +57,17 @@ API endpoints:
 Frontend routes:
 - / join page, name only
 - /stations station list
-- /station/:slug QR station landing page
+- /station/:slug station landing page
 - /selfie Selfie Booth
 - /cookie Cookie Mouth Game
 - /eggnog Virtual Eggnog Chug
 - /trivia Christmas Trivia
 - /display projector high score board
 - /admin photo approval, station toggles, manual points, reset
-- /print-qr printable QR codes
 
 Station details:
 - Selfie Booth: camera or upload, preview, compress, submit. Approved photos appear on the projector slideshow.
 - Cookie Mouth Game: use browser computer vision, preferably MediaPipe Tasks Vision FaceLandmarker, to detect mouth landmarks without drawing a marker. Large cookies travel across the frame from different edges. Collision is mouth center/radius overlap with the cookie; catches trigger a crunch and crumb burst. Process video locally only. Show retry guidance if camera or face detection fails.
-- Hidden QR Code: QR URL includes station slug and token. Scanning awards points once per player.
 - Virtual Eggnog Chug: use accelerometer/device orientation where available. Tilt in the sweet spot fills the meter. Spill penalty for too much tilt or shake. Fallback to press-and-hold.
 - Christmas Trivia: 5 random active questions, 4 choices, short timer, server-side validation where practical.
 
@@ -92,11 +89,10 @@ Deployment:
 
 Acceptance criteria:
 - A guest can join with only a name.
-- QR station links work on phones.
+- The projector join QR works on phones.
 - Selfie photos can be submitted, approved, and shown on /display.
 - Cookie game detects mouth position and cookie collisions in the browser and shows a score with a replay option.
 - Eggnog game uses motion sensors where available, with fallback.
-- Hidden QR awards points once per player.
 - Trivia awards points once per player.
 - Leaderboard updates on the projector display within a few seconds.
 - Airtable secrets are never exposed to the frontend.

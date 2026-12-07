@@ -10,7 +10,7 @@ const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/', component: Join },
   { path: '/stations', component: Stations, meta: { requiresPlayer: true } },
   { path: '/station/:slug', component: Stations, meta: { requiresPlayer: true } },
-  { path: '/hidden/:slug', component: () => import('./Hidden.vue'), meta: { requiresPlayer: true } },
+  { path: '/hidden/:slug', redirect: () => ({ path: '/', query: {} }) },
   { path: '/selfie', redirect: '/guestbook' },
   { path: '/cookie', component: () => import('./Cookie.vue'), meta: { player: true, wideGame: true } },
   { path: '/eggnog', component: () => import('./Eggnog.vue'), meta: { player: true, wideGame: true } },
@@ -25,7 +25,6 @@ const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/screensaver', component: () => import('./Screensaver.vue'), meta: { requiresPlayer: true } },
   { path: '/guestbook', component: () => import('./Guestbook.vue'), meta: { requiresPlayer: true, backToGames: true } },
   { path: '/admin', component: () => import('./Admin.vue') },
-  { path: '/print-qr', component: () => import('./Print.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ], scrollBehavior: () => ({ top: 0 }) })
 

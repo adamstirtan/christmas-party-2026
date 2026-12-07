@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Pencil, UserRound } from '@lucide/vue'
-import { api, player, setPlayer, useAction, type Player } from './api'
+import { ArrowRight, LogOut, UserRound } from '@lucide/vue'
+import { api, ApiRequestError, player, setPlayer, useAction, type Player } from './api'
 import { partyName } from './party'
 
 const name = ref('')
-const switchingName = ref(false)
+const duplicateName = ref('')
 const nameInput = ref<HTMLInputElement>()
-const switchButton = ref<HTMLButtonElement>()
 const route = useRoute()
 const router = useRouter()
 const { busy, error, run } = useAction()
@@ -23,40 +22,36 @@ const playLabel = computed(() => {
   if (!returnRoute.value || returnRoute.value.path === '/stations') return 'Explore games'
   return returnRoute.value.meta.player || returnRoute.value.path.startsWith('/station/') ? 'Continue to game' : 'Continue'
 })
-const heading = computed(() => !player.value ? 'Join the party' : switchingName.value ? 'Use a different name' : undefined)
-
-async function startSwitch() {
+async function logout() {
+  setPlayer(null)
   name.value = ''
-  switchingName.value = true
+  error.value = ''
   await nextTick()
   nameInput.value?.focus()
 }
 
-async function cancelSwitch() {
-  if (route.query.editName === '1') {
-    const { editName, ...query } = route.query
-    await router.replace({ path: '/', query })
-  }
-  name.value = ''
-  error.value = ''
-  switchingName.value = false
+async function chooseAnotherName() {
+  duplicateName.value = ''
   await nextTick()
-  switchButton.value?.focus()
+  nameInput.value?.focus()
 }
 
-watch(() => route.query.editName, (editName, previous) => {
-  if (editName === '1' && player.value) void startSwitch()
-  else if (previous === '1') switchingName.value = false
-}, { immediate: true })
-
-function join() {
+function join(confirmDuplicateName = false) {
+  const submittedName = name.value.trim()
+  if (!submittedName || confirmDuplicateName !== (duplicateName.value === submittedName)) return
   return run(async () => {
     const previousPlayer = player.value
-    const joinedPlayer = await api<Player>('players', { name: name.value.trim() })
+    let joinedPlayer: Player
+    try {
+      joinedPlayer = await api<Player>('players', { name: submittedName, confirmDuplicateName })
+    } catch (cause) {
+      if (confirmDuplicateName || !(cause instanceof ApiRequestError) || cause.status !== 409) throw cause
+      duplicateName.value = submittedName
+      return
+    }
     // Do not restore a session if the guest logged out while joining.
     if (player.value !== previousPlayer) return
     setPlayer(joinedPlayer)
-    switchingName.value = false
     await router.replace(destination.value)
   })
 }
@@ -87,9 +82,9 @@ function join() {
       <h1 id="party-title" class="welcome-title">{{ partyName }}</h1>
     </header>
 
-    <section class="welcome-panel" :aria-labelledby="heading ? 'welcome-heading' : undefined" :aria-label="heading ? undefined : 'Player actions'">
-      <h2 v-if="heading" id="welcome-heading">{{ heading }}</h2>
-      <template v-if="player && !switchingName">
+    <section class="welcome-panel" :aria-labelledby="player ? undefined : 'welcome-heading'" :aria-label="player ? 'Player actions' : undefined">
+      <h2 v-if="!player" id="welcome-heading">Join the party</h2>
+      <template v-if="player">
         <div class="welcome-player">
           <span class="welcome-avatar"><UserRound aria-hidden="true" :size="20" /></span>
           <p>Playing as <strong>{{ player.name }}</strong></p>
@@ -98,19 +93,22 @@ function join() {
           {{ playLabel }}
           <ArrowRight aria-hidden="true" :size="20" />
         </RouterLink>
-        <button ref="switchButton" class="welcome-quiet" type="button" @click="startSwitch">
-          <Pencil aria-hidden="true" :size="16" /> Use a different name
+        <button class="welcome-quiet" type="button" @click="logout">
+          <LogOut aria-hidden="true" :size="16" /> Log out
         </button>
       </template>
-      <form v-else class="welcome-form" :class="{ 'welcome-form--join': !player }" @submit.prevent="join">
-        <p v-if="player">This starts a new player session. Points from this session won't move to the new name.</p>
-        <input id="name" ref="nameInput" v-model="name" required maxlength="40" autocomplete="given-name" aria-label="First name or nickname" placeholder="First name or nickname" :readonly="busy">
+      <form v-else class="welcome-form welcome-form--join" @submit.prevent="join()">
+        <input id="name" ref="nameInput" v-model="name" required maxlength="40" autocomplete="given-name" aria-label="First name or nickname" placeholder="First name or nickname" :readonly="busy" @input="duplicateName = ''; error = ''">
         <p v-if="error" class="error" role="alert">{{ error }}</p>
-        <button class="welcome-primary" :disabled="busy || !name.trim()">
+        <template v-if="duplicateName">
+          <p role="status">Someone is already playing as {{ duplicateName }}. If you continue, you'll share their leaderboard entry.</p>
+          <button class="welcome-primary" type="button" :disabled="busy" @click="join(true)">{{ busy ? 'Joining…' : 'Continue with this name' }}</button>
+          <button class="welcome-quiet" type="button" :disabled="busy" @click="chooseAnotherName">Choose another name</button>
+        </template>
+        <button v-else class="welcome-primary" :disabled="busy || !name.trim()">
           {{ busy ? 'Joining…' : `Join & ${playLabel.toLowerCase()}` }}
           <ArrowRight aria-hidden="true" :size="20" />
         </button>
-        <button v-if="player" class="welcome-quiet" type="button" :disabled="busy" @click="cancelSwitch">Cancel</button>
       </form>
     </section>
 

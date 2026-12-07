@@ -45,12 +45,8 @@ public sealed class Endpoints(Game game, ILogger<Endpoints> log)
         Run(request, async ct => new FileContentResult(await game.GuestbookImage(id, ct), "image/jpeg"));
 
     [Function("ManageRead")]
-    public Task<IActionResult> AdminRead([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "manage/{resource:regex(^(players|hidden-codes)$)}")] HttpRequest request, string resource) =>
-        Run(request, ct => resource switch
-        {
-            "players" => game.AdminPlayers(ct),
-            _ => game.HiddenCodes(ct),
-        }, admin: true);
+    public Task<IActionResult> AdminRead([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "manage/players")] HttpRequest request) =>
+        Run(request, game.AdminPlayers, admin: true);
 
     [Function("StationToggle")]
     public Task<IActionResult> Toggle([HttpTrigger(AuthorizationLevel.Anonymous, "patch", Route = "manage/stations/{slug}")] HttpRequest request, string slug) =>

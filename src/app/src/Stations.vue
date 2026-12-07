@@ -1,30 +1,23 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { Blocks, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PartyPopper, PenLine, Play, Rocket, RotateCcw, Search, Snowflake, Sparkles, Target, TreePine, Trophy } from '@lucide/vue'
-import { api, player, useAction, type Award, type Station } from './api'
+import { Blocks, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PenLine, Play, Rocket, RotateCcw, Snowflake, Sparkles, Target, TreePine, Trophy } from '@lucide/vue'
+import { api, player, useAction, type Station } from './api'
 
 const route = useRoute()
 const stations = ref<Station[]>([])
-const result = ref<Award>()
 const { busy, error, run } = useAction()
 const station = computed(() => stations.value.find(item => item.slug === route.params.slug && item.active))
 const visibleStations = computed(() => stations.value
-  .filter(item => item.active && item.type !== 'hidden')
+  .filter(item => item.active)
   .sort((a, b) => b.points - a.points))
 const mainEvent = computed(() => visibleStations.value.find(item => item.type === 'nes'))
 const otherStations = computed(() => visibleStations.value.filter(item => item !== mainEvent.value))
 const games = ['cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'nes', 'snowball', 'tetris', 'toss']
 const displayNames: Record<string, string> = { rooftop: 'Santa’s Lane Dash' }
 function stationName(item: Station) { return displayNames[item.slug] ?? item.name }
-const icons = { cookie: Cookie, hidden: Search, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2, snowball: Snowflake, tetris: Blocks, toss: Target }
+const icons = { cookie: Cookie, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2, snowball: Snowflake, tetris: Blocks, toss: Target }
 function load() { return run(async () => { stations.value = (await api<Station[]>('stations')).filter(item => item.type !== 'selfie' && item.slug !== 'selfie') }) }
-function claim() {
-  if (!station.value || typeof route.query.token !== 'string') return
-  const payload = { slug: station.value.slug, token: route.query.token }
-  return run(async () => { result.value = await api<Award>('attempts', payload) })
-}
-watch(() => route.query.token, () => { result.value = undefined })
 void load()
 </script>
 
@@ -83,15 +76,9 @@ void load()
   </template>
   <section v-else class="card stack">
     <template v-if="station">
-      <p class="eyebrow"><component :is="icons[station.type as keyof typeof icons] || Sparkles" class="inline-icon" aria-hidden="true" :size="16" :stroke-width="2" /> {{ station.type === 'hidden' ? 'Bonus' : 'Party game' }} · {{ station.points }} pts</p>
+      <p class="eyebrow"><component :is="icons[station.type as keyof typeof icons] || Sparkles" class="inline-icon" aria-hidden="true" :size="16" :stroke-width="2" /> Party game · {{ station.points }} pts</p>
       <h1>{{ stationName(station) }}</h1>
-      <template v-if="station.type === 'hidden'">
-        <p v-if="result" role="status">{{ result.unchanged ? 'You already collected these points.' : `Found it! +${result.added} points.` }}</p>
-        <p v-else-if="!$route.query.token">Find and scan one of the secret QR codes somewhere in the house.</p>
-        <RouterLink v-else-if="!player" class="button" :to="{ path: '/', query: { next: $route.fullPath } }"><PartyPopper aria-hidden="true" :size="20" :stroke-width="2" /> Join to claim points</RouterLink>
-        <button v-else :disabled="busy" @click="claim"><Sparkles aria-hidden="true" :size="20" :stroke-width="2" /> Claim points</button>
-      </template>
-      <RouterLink v-else-if="games.includes(station.type)" class="button" :to="`/${station.type}`"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play now</RouterLink>
+      <RouterLink v-if="games.includes(station.type)" class="button" :to="`/${station.type}`"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play now</RouterLink>
       <p v-else>This station type is not supported.</p>
     </template>
     <p v-else-if="busy">Loading station…</p>

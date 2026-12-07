@@ -12,8 +12,9 @@ var fake = new FakeAirtable();
 fake.Seed("Players", new { });
 fake.Seed("Attempts", new { });
 fake.Seed("Guestbook", new { });
-foreach (var (slug, points) in new[] { ("hidden-1", 20), ("hidden-2", 20), ("cookie", 2), ("eggnog", 2), ("ornament", 2), ("launch", 2), ("rooftop", 2), ("nes", 10), ("snowball", 2), ("tetris", 2), ("toss", 2) })
-    fake.Seed("Stations", new { Slug = slug, Name = slug, Type = slug.StartsWith("hidden") ? "hidden" : slug, Points = points, Active = true, ConfigJson = slug == "hidden-2" ? "{\"token\":\"second-hidden-qr-code\"}" : "{\"token\":\"secret-hidden-qr-code\"}" });
+foreach (var (slug, points) in new[] { ("cookie", 2), ("eggnog", 2), ("ornament", 2), ("launch", 2), ("rooftop", 2), ("nes", 10), ("snowball", 2), ("tetris", 2), ("toss", 2) })
+    fake.Seed("Stations", new { Slug = slug, Name = slug, Type = slug, Points = points, Active = true });
+fake.Seed("Stations", new { Slug = "hidden-1", Name = "Retired QR", Type = "hidden", Points = 40, Active = true, ConfigJson = "{\"token\":\"retired-test-token\"}" });
 
 var settings = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
 {
@@ -47,6 +48,7 @@ await Call(endpoints.Players, new { name = "   " }, 400);
 var empty = await Call(r => endpoints.PublicRead(r, "display"));
 Check(empty["leaderboard"]!.AsArray().Count == 0 && empty["events"]!.AsArray().Count == 0 &&
     empty["progress"]!.AsArray().All(p => p!["total"]!.GetValue<int>() == 0), "Starter rows appeared on the empty scoreboard.");
+Check(empty["progress"]!.AsArray().Count == 9, "Retired QR station appeared in scoreboard progress.");
 var join = await Call(endpoints.Players, new { name = "  Guest " });
 key = join["playerKey"]!.GetValue<string>();
 Check(key.Length == 48 && join["name"]!.GetValue<string>() == "Guest" && join["points"]!.GetValue<int>() == 1, "Name-only join failed or did not award the join point.");
@@ -55,18 +57,15 @@ fake.Seed("Players", new { Name = "Twin", PlayerKey = "twin-2", CreatedAt = "202
 fake.Seed("Attempts", new { PlayerKey = "twin-1", PlayerName = "Twin", StationSlug = "eggnog", Score = 50, PointsAwarded = 15, CompletedAt = "2026-12-04T00:00:00Z" });
 fake.Seed("Attempts", new { PlayerKey = "twin-2", PlayerName = "Twin", StationSlug = "eggnog", Score = 50, PointsAwarded = 15, CompletedAt = "2026-12-04T00:00:00Z" });
 fake.Seed("Attempts", new { PlayerKey = "twin-2", PlayerName = "Twin", StationSlug = "cookie", Score = 5, PointsAwarded = 5, CompletedAt = "2026-12-04T00:00:00Z" });
-Check((await Call(r => endpoints.AdminRead(r, "players"), pin: "host-only")).AsArray().Count == 3, "Starter row appeared in the host's player list.");
+Check((await Call(endpoints.AdminRead, pin: "host-only")).AsArray().Count == 3, "Starter row appeared in the host's player list.");
 var joinedRank = (await Call(r => endpoints.PublicRead(r, "leaderboard"))).AsArray().Single(row => row!["isYou"]!.GetValue<bool>())!;
 Check(joinedRank["name"]!.GetValue<string>() == "Guest" && joinedRank["score"]!.GetValue<int>() == 1, "The player's starting total was not identified.");
 await Call(endpoints.Players, new { name = " guest " }, 409);
-Check(!(await Call(r => endpoints.PublicRead(r, "stations"))).ToJsonString().Contains("hidden-qr-code"), "Public stations leaked a hidden token.");
+Check((await Call(r => endpoints.PublicRead(r, "stations"))).AsArray().All(s => s!["type"]!.GetValue<string>() != "hidden"), "Retired QR station appeared in the station list.");
+await Call(r => endpoints.Toggle(r, "hidden-1"), new { active = false }, status: 404, pin: "host-only");
 Task<JsonNode> Attempt(object body, int status = 200) => Call(r => endpoints.Submissions(r, "attempts"), body, status);
-await Attempt(new { slug = "hidden-1", token = "wrong" }, 403);
-var hidden = new { slug = "hidden-1", token = "secret-hidden-qr-code" };
-var duplicate = await Task.WhenAll(Attempt(hidden), Attempt(hidden));
-Check(duplicate.Sum(a => a["added"]!.GetValue<int>()) == 20, "Duplicate QR awarded points twice.");
-var secondHidden = await Attempt(new { slug = "hidden-2", token = "second-hidden-qr-code" });
-Check(secondHidden["added"]!.GetValue<int>() == 20, "Second hidden QR did not award its own points.");
+await Attempt(new { slug = "hidden-1", token = "retired-test-token" }, 404);
+fake.Seed("Attempts", new { PlayerKey = key, PlayerName = "Guest", StationSlug = "hidden-1", Score = 1, PointsAwarded = 40, CompletedAt = "2026-12-04T00:00:00Z" });
 await Attempt(new { slug = "eggnog", score = 50 });
 var eggnogBest = await Attempt(new { slug = "eggnog", score = 100 });
 var eggnogLower = await Attempt(new { slug = "eggnog", score = 25 });
@@ -107,7 +106,7 @@ Check(await endpoints.GuestbookImage(Request(), guestbookEntry["id"]!.GetValue<s
 var display = await Call(r => endpoints.PublicRead(r, "display"));
 Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]!.AsArray().Count == 2 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 75 && display["leaderboard"]![1]!["name"]!.GetValue<string>() == "Twin" && display["leaderboard"]![1]!["score"]!.GetValue<int>() == 20 && display["launchHighScores"]![0]!["distance"]!.GetValue<int>() == 1500 && display["cookieHighScores"]![0]!["score"]!.GetValue<int>() == 13 && display["ornamentHighScores"]![0]!["score"]!.GetValue<int>() == 80 && display["rooftopHighScores"]![0]!["score"]!.GetValue<int>() == 1200 && display["nesHighScores"]![0]!["score"]!.GetValue<int>() == 12300 && display["snowballHighScores"]![0]!["score"]!.GetValue<int>() == 14 && display["eggnogHighScores"]![0]!["score"]!.GetValue<int>() == 100 && display["tetrisHighScores"]![0]!["score"]!.GetValue<int>() == 12_034_560, "Guestbook photo did not update the scoreboard exactly once.");
 await Attempt(new { slug = "toss", score = 42 });
-var guestId = (await Call(r => endpoints.AdminRead(r, "players"), pin: "host-only")).AsArray()
+var guestId = (await Call(endpoints.AdminRead, pin: "host-only")).AsArray()
     .Single(row => row!["name"]!.GetValue<string>() == "Guest")!["id"]!.GetValue<string>();
 await Call(r => endpoints.AdminWrite(r, "points"), new { playerId = guestId, points = -77 }, pin: "host-only");
 var adjustedRank = (await Call(r => endpoints.PublicRead(r, "leaderboard"))).AsArray().Single(row => row!["isYou"]!.GetValue<bool>())!;
@@ -128,6 +127,13 @@ Check(publicScores.AsArray().All(row => !row!["isYou"]!.GetValue<bool>()), "An u
 var publicDisplay = await Call(r => endpoints.PublicRead(r, "display"));
 Check(publicDisplay["leaderboard"]!.AsArray().All(row => !row!["isYou"]!.GetValue<bool>()) &&
     publicDisplay["cookieHighScores"]!.AsArray().All(row => !row!["isYou"]!.GetValue<bool>()), "An unknown session marked a scoreboard row.");
+var confirmedJoin = await Call(endpoints.Players, new { name = " guest ", confirmDuplicateName = true });
+key = confirmedJoin["playerKey"]!.GetValue<string>();
+Check(key.Length == 48 && key != join["playerKey"]!.GetValue<string>() && confirmedJoin["points"]!.GetValue<int>() == 0,
+    "Confirming a duplicate name must start a separate session without another join point.");
+var sharedRank = (await Call(r => endpoints.PublicRead(r, "leaderboard"))).AsArray().Single(row => row!["isYou"]!.GetValue<bool>())!;
+Check(sharedRank["name"]!.GetValue<string>() == "Guest" && sharedRank["score"]!.GetValue<int>() == 0,
+    "The new session did not share the original leaderboard entry without changing its points.");
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "not confirmed" }, 400, "host-only");
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "RESET" }, pin: "host-only");
 Check((await Call(r => endpoints.PublicRead(r, "leaderboard"))).AsArray().Count == 0, "Reset did not clear rankings.");

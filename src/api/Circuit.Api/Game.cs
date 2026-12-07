@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
 
@@ -9,16 +8,10 @@ namespace Circuit.Api;
 public sealed class Game(Airtable db, IConfiguration settings)
 {
     public readonly SemaphoreSlim Gate = new(1);
-    static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     static DateTimeOffset Now => DateTimeOffset.UtcNow;
     static string Timestamp => Now.ToString("O");
     static string Key() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
     static bool Matches(string a, string b) => CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b));
-    static T Parse<T>(string value)
-    {
-        try { return JsonSerializer.Deserialize<T>(value, Json) ?? throw new ApiError(502, "An Airtable configuration value is missing."); }
-        catch (JsonException) { throw new ApiError(502, "An Airtable configuration field contains invalid JSON."); }
-    }
     static string Text(JsonObject body, string field, int max) => body[field] is JsonValue value && value.TryGetValue<string>(out var text) && text.Length <= max
         ? text : throw new ApiError(400, $"Invalid {field}.");
     static int Number(JsonObject body, string field, int min, int max) => body[field] is JsonValue value && value.TryGetValue<int>(out var n) && n >= min && n <= max
@@ -37,25 +30,29 @@ public sealed class Game(Airtable db, IConfiguration settings)
     {
         var name = Text(body, "name", 40).Trim();
         if (name.Length == 0 || name.Any(char.IsControl)) throw new ApiError(400, "Enter a name of 1–40 characters.");
-        if ((await Guests(ct)).Any(player => NameKey(player.Text("Name")) == NameKey(name)))
-            throw new ApiError(409, "That name is taken. Choose another name.");
+        var nameTaken = (await Guests(ct)).Any(player => NameKey(player.Text("Name")) == NameKey(name));
+        if (nameTaken && !(body["confirmDuplicateName"] is JsonValue confirmation && confirmation.TryGetValue<bool>(out var confirmed) && confirmed))
+            throw new ApiError(409, "Someone is already playing with that name.");
         var playerKey = Key();
         await db.Create("Players", new { Name = name, PlayerKey = playerKey, CreatedAt = Timestamp, LastSeenAt = Timestamp }, ct);
-        await db.Create("Events", new { PlayerKey = playerKey, PlayerName = name, Type = "Join", Message = "joined the party", Points = 1, CreatedAt = Timestamp }, ct);
-        return new { name, playerKey, points = 1 };
+        var points = nameTaken ? 0 : 1;
+        await db.Create("Events", new { PlayerKey = playerKey, PlayerName = name, Type = "Join", Message = "joined the party", Points = points, CreatedAt = Timestamp }, ct);
+        return new { name, playerKey, points };
     }
 
     async Task<Row> Player(string key, CancellationToken ct) => (await db.List("Players", ct)).FirstOrDefault(p => p.Text("PlayerKey") == key)
         ?? throw new ApiError(401, "This player session has expired. Join again.");
 
+    static bool IsGameStation(Row station) => station.Text("Type") != "hidden";
+
     async Task<Row> Station(string slug, CancellationToken ct, bool active = true)
     {
-        var station = (await db.List("Stations", ct)).FirstOrDefault(s => s.Text("Slug") == slug);
+        var station = (await db.List("Stations", ct)).FirstOrDefault(s => s.Text("Slug") == slug && IsGameStation(s));
         if (station is null || active && !station.Flag("Active")) throw new ApiError(404, "This station is not available.");
         return station;
     }
 
-    public async Task<object> Stations(CancellationToken ct) => (await db.List("Stations", ct)).OrderBy(s => s.Number("SortOrder")).Select(s => new
+    public async Task<object> Stations(CancellationToken ct) => (await db.List("Stations", ct)).Where(IsGameStation).OrderBy(s => s.Number("SortOrder")).Select(s => new
     {
         slug = s.Text("Slug"), name = s.Text("Name"), type = s.Text("Type"), points = s.Number("Points"), active = s.Flag("Active"),
     }).ToArray();
@@ -109,31 +106,7 @@ public sealed class Game(Airtable db, IConfiguration settings)
             var score = Number(body, "score", 1, 100);
             return await AwardBestScore(player, station, score, ct);
         }
-        if (station.Text("Type") != "hidden") throw new ApiError(400, "Use the station's submission form.");
-        if (!Matches(HiddenToken(station), Text(body, "token", 256))) throw new ApiError(403, "This hidden QR code is invalid.");
-        return await Award(player, station, 1, 1, false, ct);
-    }
-
-    static string HiddenToken(Row station)
-    {
-        var config = Parse<JsonObject>(station.Text("ConfigJson"));
-        return config["token"] is JsonValue value && value.TryGetValue<string>(out var token) && token.Length is >= 16 and <= 256
-            ? token : throw new ApiError(503, "The host must configure each hidden station token.");
-    }
-
-    async Task<object> Award(Row player, Row station, int score, int max, bool replayable, CancellationToken ct)
-    {
-        // Read the current score before comparing; the REST upsert keeps one record per player/station.
-        db.Invalidate("Attempts");
-        var key = player.Text("PlayerKey");
-        var slug = station.Text("Slug");
-        var old = (await db.List("Attempts", ct)).FirstOrDefault(a => a.Text("PlayerKey") == key && a.Text("StationSlug") == slug);
-        var previous = old?.Number("PointsAwarded") ?? 0;
-        if (old is not null && (!replayable || old.Number("Score") >= score))
-            return new { score = old.Number("Score"), points = previous, added = 0, unchanged = true };
-        var points = Math.Max(previous, (int)((long)station.Number("Points") * score / max));
-        await db.UpsertAttempt(new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = slug, Score = score, PointsAwarded = points, CompletedAt = Timestamp }, ct);
-        return new { score, points, added = points - previous, unchanged = false };
+        throw new ApiError(400, "Use the station's submission form.");
     }
 
     async Task<object> AwardBestScore(Row player, Row station, int score, CancellationToken ct)
@@ -231,9 +204,6 @@ public sealed class Game(Airtable db, IConfiguration settings)
         return new { active };
     }
 
-    public async Task<object> HiddenCodes(CancellationToken ct) => (await db.List("Stations", ct)).Where(s => s.Text("Type") == "hidden")
-        .Select(s => new { slug = s.Text("Slug"), token = HiddenToken(s) }).ToArray();
-
     public async Task<object> ManualPoints(JsonObject body, CancellationToken ct)
     {
         var id = Text(body, "playerId", 80);
@@ -287,8 +257,8 @@ public sealed class Game(Airtable db, IConfiguration settings)
             .Concat(manual.Select(a => new Activity(a.Text("PlayerName"), a.Text("Message"), a.Number("Points"), a.Text("CreatedAt"))))
             .OrderByDescending(a => a.At, StringComparer.Ordinal).Take(12).ToArray();
         var photos = (await db.List("Guestbook", ct)).Where(entry => !string.IsNullOrWhiteSpace(entry.Text("ImageUrl"))).OrderBy(entry => entry.Text("CreatedAt"), StringComparer.Ordinal).Select(GuestbookPhotoInfo).ToArray();
-        var progress = stations.Where(s => s.Flag("Active"))
-            .GroupBy(s => s.Text("Type") == "hidden" ? "Hidden QR codes" : s.Text("Name"))
+        var progress = stations.Where(s => s.Flag("Active") && IsGameStation(s))
+            .GroupBy(s => s.Text("Name"))
             .Select(group => new
             {
                 sort = group.Min(s => s.Number("SortOrder")),

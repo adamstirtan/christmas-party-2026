@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Menu, X } from '@lucide/vue'
-import { api, player, playerPoints, scoreRevision, updatePlayerPoints, type LeaderboardRow } from './api'
+import { api, player, playerPoints, scoreRevision, setPlayer, updatePlayerPoints, type LeaderboardRow } from './api'
 
 const route = useRoute()
+const router = useRouter()
 const isScreensaver = computed(() => route.path === '/screensaver')
 const navigationDrawer = ref<HTMLDialogElement>()
-const changeNameLocation = computed(() => ({
-  path: '/',
-  query: { editName: '1', next: route.meta.player || route.meta.requiresPlayer ? route.fullPath : route.path === '/' ? route.query.next : undefined },
-}))
 
 watch(() => route.fullPath, closeNavigation)
 watch([player, () => route.path, scoreRevision], async ([session, path], _, onCleanup) => {
@@ -27,6 +24,12 @@ watch([player, () => route.path, scoreRevision], async ([session, path], _, onCl
 
 function closeNavigation() {
   navigationDrawer.value?.close()
+}
+
+function logout() {
+  closeNavigation()
+  setPlayer(null)
+  if (route.path !== '/' && !route.meta.player && !route.meta.requiresPlayer) return router.replace('/')
 }
 
 const snowCanvas = ref<HTMLCanvasElement>()
@@ -281,7 +284,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <canvas v-if="$route.path !== '/print-qr'" ref="snowCanvas" class="snow" :class="{ 'snow--screensaver': isScreensaver }" aria-hidden="true"></canvas>
+  <canvas ref="snowCanvas" class="snow" :class="{ 'snow--screensaver': isScreensaver }" aria-hidden="true"></canvas>
   <RouterView v-if="isScreensaver && player" :key="$route.path" />
   <header v-if="!isScreensaver && player" class="party-header">
     <div class="nav-bar">
@@ -304,7 +307,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="nav-player-options stack">
           <p>Playing as <strong>{{ player.name }}</strong></p>
-          <RouterLink class="button" :to="changeNameLocation" @click="closeNavigation">Use a different name</RouterLink>
+          <button type="button" @click="logout">Log out</button>
           <RouterLink class="nav-screensaver" to="/screensaver" @click="closeNavigation">TV Screensaver</RouterLink>
         </div>
       </div>
