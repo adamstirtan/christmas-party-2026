@@ -12,7 +12,7 @@ Create these tables in a dedicated party base. Field names are case-sensitive. *
 
 | Table | Fields |
 | --- | --- |
-| Players | `Name`, `PlayerKey` (text); `CreatedAt`, `LastSeenAt` (date); `TotalScore` (number) |
+| Players | `Name`, `PlayerKey` (text); `CreatedAt`, `LastSeenAt` (date) |
 | Stations | `Slug`, `Name`, `Type` (text); `Points`, `SortOrder` (number); `Active` (checkbox); `ConfigJson` (long text) |
 | Attempts | `PlayerKey`, `PlayerName`, `StationSlug` (text); `Score`, `PointsAwarded` (number); `CompletedAt` (date); `MetadataJson` (long text) |
 | Photos | `PlayerKey`, `PlayerName`, `StationSlug`, `Status` (text); `ImageUrl` (**long text**, not a URL field); `CreatedAt` (date) |
@@ -24,7 +24,7 @@ Import the sample CSV in [`data/`](./data/) into an **existing** Stations table,
 
 The app reads station points from Airtable. To apply the updated sample values to an existing party, set `Points` to `5` on the `cookie` and `ornament` rows without reimporting the CSV.
 
-Scores are calculated from the Airtable Attempts and Events records, not `Players.TotalScore`. The scoreboard ticker combines current station records with host adjustments. Cookie and eggnog keep the best score in normal party operation, with writes serialized per Functions worker and Airtable upserts keyed on player/station. Airtable does not provide a compare-and-swap for simultaneous best-score writes across worker instances, and another worker can serve cached standings for up to 15 seconds. This is designed for a small, trust-based house party, not a high-concurrency competition. A new browser or clearing browser data creates a new player; names are not identities. Monitor the Airtable request quota, especially if using a free plan.
+Scores are calculated from the Airtable Attempts and Events records. The scoreboard ticker combines current station records with host adjustments. Cookie and eggnog keep the best score in normal party operation, with writes serialized per Functions worker and Airtable upserts keyed on player/station. Airtable does not provide a compare-and-swap for simultaneous best-score writes across worker instances, and another worker can serve cached standings for up to 15 seconds. This is designed for a small, trust-based house party, not a high-concurrency competition. A new browser or clearing browser data creates a new player; names are not identities. Monitor the Airtable request quota, especially if using a free plan.
 
 ## Configure the API
 

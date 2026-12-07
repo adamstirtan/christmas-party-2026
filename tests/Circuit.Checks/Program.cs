@@ -50,8 +50,8 @@ Check(empty["leaderboard"]!.AsArray().Count == 0 && empty["events"]!.AsArray().C
 var join = await Call(endpoints.Players, new { name = "  Guest " });
 key = join["playerKey"]!.GetValue<string>();
 Check(key.Length == 48 && join["name"]!.GetValue<string>() == "Guest" && join["points"]!.GetValue<int>() == 1, "Name-only join failed or did not award the join point.");
-fake.Seed("Players", new { Name = "Twin", PlayerKey = "twin-1", CreatedAt = "2026-12-04T00:00:00Z", LastSeenAt = "2026-12-04T00:00:00Z", TotalScore = 0 });
-fake.Seed("Players", new { Name = "Twin", PlayerKey = "twin-2", CreatedAt = "2026-12-04T00:00:00Z", LastSeenAt = "2026-12-04T00:00:00Z", TotalScore = 0 });
+fake.Seed("Players", new { Name = "Twin", PlayerKey = "twin-1", CreatedAt = "2026-12-04T00:00:00Z", LastSeenAt = "2026-12-04T00:00:00Z" });
+fake.Seed("Players", new { Name = "Twin", PlayerKey = "twin-2", CreatedAt = "2026-12-04T00:00:00Z", LastSeenAt = "2026-12-04T00:00:00Z" });
 fake.Seed("Attempts", new { PlayerKey = "twin-1", PlayerName = "Twin", StationSlug = "eggnog", Score = 50, PointsAwarded = 15, CompletedAt = "2026-12-04T00:00:00Z" });
 fake.Seed("Attempts", new { PlayerKey = "twin-2", PlayerName = "Twin", StationSlug = "eggnog", Score = 50, PointsAwarded = 15, CompletedAt = "2026-12-04T00:00:00Z" });
 fake.Seed("Attempts", new { PlayerKey = "twin-2", PlayerName = "Twin", StationSlug = "cookie", Score = 5, PointsAwarded = 5, CompletedAt = "2026-12-04T00:00:00Z" });

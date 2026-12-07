@@ -28,7 +28,7 @@ Tech stack:
 - Use environment variables such as AIRTABLE_API_KEY, AIRTABLE_BASE_ID, AIRTABLE_PLAYERS_TABLE, AIRTABLE_STATIONS_TABLE, AIRTABLE_ATTEMPTS_TABLE, AIRTABLE_PHOTOS_TABLE, AIRTABLE_QUESTIONS_TABLE, AIRTABLE_EVENTS_TABLE, and ADMIN_PIN.
 
 Airtable schema:
-Players: Name, PlayerKey, CreatedAt, LastSeenAt, TotalScore.
+Players: Name, PlayerKey, CreatedAt, LastSeenAt.
 Stations: Slug, Name, Type, Points, Active, SortOrder, ConfigJson.
 Attempts: PlayerKey, PlayerName, StationSlug, Score, PointsAwarded, CompletedAt, MetadataJson.
 Photos: PlayerKey, PlayerName, StationSlug, ImageUrl, Status, CreatedAt.

@@ -40,7 +40,7 @@ public sealed class Game(Airtable db, IConfiguration settings)
         if ((await Guests(ct)).Any(player => NameKey(player.Text("Name")) == NameKey(name)))
             throw new ApiError(409, "That name is taken. Choose another name.");
         var playerKey = Key();
-        await db.Create("Players", new { Name = name, PlayerKey = playerKey, CreatedAt = Timestamp, LastSeenAt = Timestamp, TotalScore = 0 }, ct);
+        await db.Create("Players", new { Name = name, PlayerKey = playerKey, CreatedAt = Timestamp, LastSeenAt = Timestamp }, ct);
         await db.Create("Events", new { PlayerKey = playerKey, PlayerName = name, Type = "Join", Message = "joined the party", Points = 1, CreatedAt = Timestamp }, ct);
         return new { name, playerKey, points = 1 };
     }
