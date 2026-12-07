@@ -34,6 +34,11 @@ let audio: AudioContext | undefined
 const particles: { x: number; y: number; vx: number; vy: number; life: number; color: string; size: number }[] = []
 const floaters: { x: number; y: number; text: string; life: number }[] = []
 const sprites: Record<string, HTMLImageElement> = {}
+const stars = Array.from({ length: 170 }, (_, i) => {
+  const seed = Math.sin(i * 127.1 + 311.7) * 43758.5453
+  const seed2 = Math.sin(i * 269.5 + 183.3) * 28001.8384
+  return { x: (seed - Math.floor(seed)) * W, y: (seed2 - Math.floor(seed2)) * (GROUND - 30), r: 0.8 + ((i * 37) % 10) / 6 }
+})
 for (const name of ['toss-snowman', 'toss-elf', 'toss-slingshot', 'toss-gift']) {
   const image = new Image()
   image.src = `/${name}.png`
@@ -120,7 +125,7 @@ function buildLevel() {
   addBlock('ice', 782, GROUND - 165, 16, 74)
   addBlock('ice', 868, GROUND - 165, 16, 74)
   addBlock('wood', 825, GROUND - 210, 140, 16)
-  addBlock('ice', 825, GROUND - 232, 16, 30)
+  addBlock('ice', 825, GROUND - 232, 44, 30)
   addTarget('toss-snowman', 825, GROUND - 34, 30)
   addTarget('toss-elf', 825, GROUND - 245, 25)
   addGift(825, GROUND - 149)
@@ -138,6 +143,9 @@ function buildLevel() {
       if (speed > 5) sound('hit')
     }
   })
+  for (const body of Matter.Composite.allBodies(engine.world)) {
+    if (!body.isStatic) Matter.Sleeping.set(body, true)
+  }
   targetsLeft.value = 4
   loadBall()
 }
@@ -351,10 +359,8 @@ function draw() {
   sky.addColorStop(1, '#1d5c46')
   ctx.fillStyle = sky
   ctx.fillRect(0, 0, W, H)
-  ctx.fillStyle = '#fff7df'
-  ctx.beginPath(); ctx.arc(82, 66, 27, 0, Math.PI * 2); ctx.fill()
   ctx.fillStyle = 'rgba(255,255,255,.85)'
-  for (let i = 0; i < 70; i++) ctx.fillRect((i * 137) % W, 18 + (i * 53) % 170, 2, 2)
+  for (const star of stars) { ctx.beginPath(); ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2); ctx.fill() }
   ctx.fillStyle = '#dcefff'
   ctx.beginPath()
   ctx.moveTo(0, GROUND)
@@ -372,15 +378,18 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(ANCHOR.x - 24, ANCHOR.y - 48); ctx.lineTo(ball.position.x, ball.position.y); ctx.stroke()
     ctx.beginPath(); ctx.moveTo(ANCHOR.x + 24, ANCHOR.y - 48); ctx.lineTo(ball.position.x, ball.position.y); ctx.stroke()
     if (dragging) {
-      const vx = (ANCHOR.x - dragPos.x) * 0.21
-      const vy = (ANCHOR.y - dragPos.y) * 0.21
+      let vx = (ANCHOR.x - dragPos.x) * 0.21
+      let vy = (ANCHOR.y - dragPos.y) * 0.21
+      let px = dragPos.x
+      let py = dragPos.y
       ctx.fillStyle = 'rgba(255,255,255,.9)'
-      for (let i = 1; i <= 14; i++) {
-        const t = i * 4.2
-        const px = dragPos.x + vx * t
-        const py = dragPos.y + vy * t + 0.5 * 0.001 * 16.666 * t * t / 2.2
+      for (let step = 1; step <= 85; step++) {
+        vx *= 1 - 0.006
+        vy = vy * (1 - 0.006) + 0.001 * 16.666 * 16.666
+        px += vx
+        py += vy
         if (py > GROUND) break
-        ctx.beginPath(); ctx.arc(px, py, 4.5 - i * 0.18, 0, Math.PI * 2); ctx.fill()
+        if (step % 5 === 0) { ctx.beginPath(); ctx.arc(px, py, Math.max(2, 4.5 - step * 0.025), 0, Math.PI * 2); ctx.fill() }
       }
     }
   }
