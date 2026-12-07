@@ -115,7 +115,8 @@ function buildLevel() {
   addBlock('wood', 650, GROUND - 145, 16, 76)
   addBlock('ice', 625, GROUND - 191, 110, 16)
   addGift(625, GROUND - 21)
-  addTarget('toss-elf', 625, GROUND - 226, 26)
+  addBlock('ice', 625, GROUND - 211, 44, 24)
+  addTarget('toss-elf', 625, GROUND - 249, 26)
   addBlock('wood', 540, GROUND - 8, 84, 16)
 
   // Right fortress: stone base, ice upper works, snowman and elf inside.
@@ -127,7 +128,7 @@ function buildLevel() {
   addBlock('wood', 825, GROUND - 210, 140, 16)
   addBlock('ice', 825, GROUND - 232, 44, 30)
   addTarget('toss-snowman', 825, GROUND - 34, 30)
-  addTarget('toss-elf', 825, GROUND - 245, 25)
+  addTarget('toss-elf', 825, GROUND - 272, 25)
   addGift(825, GROUND - 149)
   addTarget('toss-snowman', 930, GROUND - 30, 29)
 
