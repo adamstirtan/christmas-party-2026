@@ -125,6 +125,14 @@ img { display: block; max-width: 100%; }
 .main-event-actions .button { background: #63fff2; color: #211336; box-shadow: .18rem .18rem 0 #ff65cb; }
 .main-event-actions .button:hover { background: #a4fff8; }
 .main-event-actions span { color: #fff17d; font-weight: 750; }
+@media (prefers-reduced-motion: no-preference) {
+  .main-event-actions .button:not(:hover, :focus-within) { animation: play-button-wobble 1.25s ease-in-out 2; }
+}
+@keyframes play-button-wobble {
+  0%, 60%, 100% { transform: rotate(0); }
+  15%, 45% { transform: rotate(-3deg); }
+  30% { transform: rotate(3deg); }
+}
 .main-event--scores .arcade-scores { margin: 0; }
 .main-event--scores .arcade-scores li { grid-template-columns: 2ch minmax(0, 1fr) auto; gap: .65rem; background: rgb(8 17 32 / .72); }
 .main-event--scores .arcade-scores li:first-child { background: #4a205e; border-color: #ff86d9; }

@@ -39,11 +39,11 @@ void load()
     <p v-else-if="!error && !visibleStations.length">No games are open yet.</p>
     <section v-if="mainEvent" class="main-event" aria-labelledby="main-event-title">
       <div class="main-event-copy">
-        <p class="eyebrow">The main event</p>
+        <p class="eyebrow">Featured arcade game</p>
         <h2 id="main-event-title">{{ mainEvent.name }}</h2>
-        <p>One controller. One high score to beat. Are you The Wizard?</p>
+        <p>You've got 2:30 to rack up as many points as you can. Go for the high score!</p>
         <div class="main-event-actions">
-          <RouterLink class="button" to="/nes">Play Video Armageddon <ChevronRight aria-hidden="true" :size="18" /></RouterLink>
+          <RouterLink class="button" to="/nes"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play now</RouterLink>
           <span>{{ mainEvent.points }} {{ mainEvent.points === 1 ? 'point' : 'points' }}</span>
         </div>
       </div>
