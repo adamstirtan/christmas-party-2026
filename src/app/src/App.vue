@@ -291,7 +291,10 @@ onBeforeUnmount(() => {
         </button>
         <RouterLink v-if="$route.meta.player || $route.meta.backToGames || $route.path.startsWith('/station/')" class="back-link" to="/stations"><ArrowLeft aria-hidden="true" :size="18" :stroke-width="2" /> Back to Games</RouterLink>
       </div>
-      <span v-if="playerPoints !== undefined" class="nav-player-points">{{ playerPoints.toLocaleString() }} pts</span>
+      <span v-if="playerPoints !== undefined" class="nav-player-points">
+        <span class="nav-points-value">{{ playerPoints.toLocaleString() }}</span>
+        <span class="nav-points-unit">pts</span>
+      </span>
     </div>
     <dialog id="party-menu" ref="navigationDrawer" class="nav-drawer" aria-labelledby="party-menu-title" @click.self="closeNavigation">
       <div class="nav-drawer-content stack">
