@@ -14,11 +14,12 @@ const base = computed(() => {
   try { const url = new URL(origin.value); return ['http:', 'https:'].includes(url.protocol) ? url.origin : '' }
   catch { return '' }
 })
-const codes = computed(() => stations.value.filter(s => s.active).flatMap(station => {
+const displayNames: Record<string, string> = { rooftop: 'Santa’s Lane Dash' }
+const codes = computed(() => stations.value.filter(s => s.active && s.type !== 'selfie' && s.slug !== 'selfie').flatMap(station => {
   const token = tokens.value.find(item => item.slug === station.slug)?.token
   if (station.type === 'hidden' && !token) return []
   const path = `/station/${encodeURIComponent(station.slug)}`
-  return [{ name: station.name, url: base.value + path + (token ? `?token=${encodeURIComponent(token)}` : '') }]
+  return [{ name: displayNames[station.slug] ?? station.name, url: base.value + path + (token ? `?token=${encodeURIComponent(token)}` : '') }]
 }))
 function load() { return run(async () => { stations.value = await api<Station[]>('stations') }) }
 function unlock() { return run(async () => { tokens.value = await api('manage/hidden-codes', undefined, pin.value); pin.value = '' }) }
