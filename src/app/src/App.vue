@@ -203,7 +203,7 @@ function resizeSnow() {
   if (!canvas) return
   const ratio = Math.min(2, window.devicePixelRatio || 1)
   width = window.innerWidth
-  height = window.innerHeight
+  height = Math.max(window.innerHeight, document.documentElement.clientHeight, window.visualViewport?.height ?? 0)
   canvas.width = Math.round(width * ratio)
   canvas.height = Math.round(height * ratio)
   canvas.style.width = `${width}px`
@@ -246,6 +246,7 @@ function tickSnow(now: number) {
 onMounted(() => {
   resizeSnow()
   window.addEventListener('resize', resizeSnow)
+  window.visualViewport?.addEventListener('resize', resizeSnow)
   const canvas = snowCanvas.value
   const context = canvas?.getContext('2d')
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -263,6 +264,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   window.removeEventListener('resize', resizeSnow)
+  window.visualViewport?.removeEventListener('resize', resizeSnow)
 })
 </script>
 
