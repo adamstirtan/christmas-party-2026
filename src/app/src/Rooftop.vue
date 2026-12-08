@@ -163,8 +163,6 @@ function makePlayer() {
   const scarf = box(0.7, 0.16, 0.44, 0xffffff, 0, 1.38, 0)
   const beard = sphere(0.27, 0xffffff, 0, 1.48, -0.16)
   beard.scale.set(1, 1.25, 0.7)
-  const sack = sphere(0.42, 0x2f7d4f, 0, 1.12, 0.38)
-  sack.scale.set(1, 1.15, 0.8)
   const trim = box(0.7, 0.12, 0.44, 0xffffff, 0, 0.6, 0)
   const belt = box(0.66, 0.12, 0.4, 0x3e2723, 0, 0.78, 0)
   leftLeg = new THREE.Group(); rightLeg = new THREE.Group(); leftArm = new THREE.Group(); rightArm = new THREE.Group()
@@ -173,7 +171,7 @@ function makePlayer() {
   leftLeg.add(box(0.18, 0.62, 0.2, 0x263238, 0, -0.3, 0)); rightLeg.add(box(0.18, 0.62, 0.2, 0x263238, 0, -0.3, 0))
   leftArm.add(box(0.15, 0.58, 0.16, 0xd62828, 0, -0.26, 0)); rightArm.add(box(0.15, 0.58, 0.16, 0xd62828, 0, -0.26, 0))
   leftArm.add(sphere(0.1, 0xffffff, 0, -0.58, 0)); rightArm.add(sphere(0.1, 0xffffff, 0, -0.58, 0))
-  group.add(body, head, hat, brim, pom, scarf, beard, sack, trim, belt, leftLeg, rightLeg, leftArm, rightArm)
+  group.add(body, head, hat, brim, pom, scarf, beard, trim, belt, leftLeg, rightLeg, leftArm, rightArm)
   return group
 }
 
