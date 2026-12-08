@@ -20,7 +20,8 @@ function formatScore(key: ScoreboardKey, row: Board[ScoreboardKey][number]) {
   if ('distance' in row) return `${row.distance}m`
   if (key === 'leaderboard') return `${row.score} pts`
   if (key === 'tetrisHighScores') return `${Math.floor(row.score / 1000000)} lines`
-  if (key === 'rooftopHighScores' || key === 'tossHighScores') return row.score.toLocaleString()
+  if (key === 'rooftopHighScores') return `${row.score.toLocaleString()}m`
+  if (key === 'tossHighScores') return row.score.toLocaleString()
   return row.score
 }
 
