@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Blocks, CandyCane, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PenLine, Play, Rocket, RotateCcw, Snowflake, Sparkles, Target, TreePine, Trophy } from '@lucide/vue'
-import { api, player, useAction, type Station } from './api'
+import { api, player, useAction, type Board, type Station } from './api'
 
 const route = useRoute()
 const stations = ref<Station[]>([])
@@ -18,7 +18,12 @@ const displayNames: Record<string, string> = { rooftop: 'Santa’s Lane Dash' }
 function stationName(item: Station) { return displayNames[item.slug] ?? item.name }
 const icons = { cookie: Cookie, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2, snowball: Snowflake, tetris: Blocks, toss: Target }
 function load() { return run(async () => { stations.value = (await api<Station[]>('stations')).filter(item => item.type !== 'selfie' && item.slug !== 'selfie') }) }
+const board = ref<Board>()
+const topThree = computed(() => board.value?.leaderboard?.slice(0, 3) ?? [])
+const movieLeader = computed(() => board.value?.movieTop3?.[0])
+const posterSlugs = ['muppet-christmas-carol', 'elf', 'die-hard', 'home-alone', 'scrooged']
 void load()
+void api<Board>('display').then(next => { board.value = next }).catch(() => {})
 </script>
 
 <template>
@@ -51,33 +56,40 @@ void load()
       </div>
       <Gamepad2 class="main-event-art" aria-hidden="true" :size="140" :stroke-width="1.15" />
     </section>
-    <section class="other-games" aria-labelledby="activities-title">
+    <section class="activities" aria-labelledby="activities-title">
       <h2 id="activities-title">Activities</h2>
-      <nav class="cards game-cards" aria-label="Other party activities">
-      <RouterLink class="card station" :to="{ path: '/guestbook', query: { sign: '1' } }">
-        <span class="game-icon"><PenLine aria-hidden="true" :size="24" :stroke-width="1.75" /></span>
-        <span class="game-details">
-          <strong class="game-title">Sign the guestbook</strong>
-          <span class="game-points">Leave a note and take a festive photo.</span>
-        </span>
-        <ChevronRight class="game-chevron" aria-hidden="true" :size="18" />
-      </RouterLink>
-      <RouterLink class="card station" to="/display">
-        <span class="game-icon"><Trophy aria-hidden="true" :size="24" :stroke-width="1.75" /></span>
-        <span class="game-details">
-          <strong class="game-title">View the scoreboard</strong>
-          <span class="game-points">See the live standings and game high scores.</span>
-        </span>
-        <ChevronRight class="game-chevron" aria-hidden="true" :size="18" />
-      </RouterLink>
-      <RouterLink class="card station" to="/movies">
-        <span class="game-icon"><CandyCane aria-hidden="true" :size="24" :stroke-width="1.75" /></span>
-        <span class="game-details">
-          <strong class="game-title">Christmas Movie Showdown</strong>
-          <span class="game-points">Give candy canes to your favourite Christmas movies.</span>
-        </span>
-        <ChevronRight class="game-chevron" aria-hidden="true" :size="18" />
-      </RouterLink>
+      <nav class="activity-bands" aria-label="Other party activities">
+        <RouterLink class="activity-band band-guestbook" :to="{ path: '/guestbook', query: { sign: '1' } }">
+          <span class="band-copy">
+            <span class="band-kicker">Before you do anything else</span>
+            <strong>Sign the guestbook</strong>
+            <span>Leave a note and take a festive photo for the book.</span>
+            <span class="band-cta">Sign now <ChevronRight aria-hidden="true" :size="18" /></span>
+          </span>
+          <span class="band-polaroid" aria-hidden="true"><PenLine :size="34" :stroke-width="1.5" /></span>
+        </RouterLink>
+        <RouterLink class="activity-band band-scoreboard" to="/display">
+          <span class="band-copy">
+            <span class="band-kicker">Live standings</span>
+            <strong>View the scoreboard</strong>
+            <span v-if="topThree.length" class="band-top3">
+              <span v-for="(row, index) in topThree" :key="row.name">{{ index + 1 }}. {{ row.name }} · {{ row.score }} pts</span>
+            </span>
+            <span v-else>See who is winning and every game high score.</span>
+          </span>
+          <Trophy class="band-art" aria-hidden="true" :size="72" :stroke-width="1.25" />
+        </RouterLink>
+        <RouterLink class="activity-band band-movies" to="/movies">
+          <span class="band-copy">
+            <span class="band-kicker">Ten movies enter. One winner.</span>
+            <strong>Christmas Movie Showdown</strong>
+            <span v-if="movieLeader">Leading now: {{ movieLeader.title }} with {{ movieLeader.canes }} candy {{ movieLeader.canes === 1 ? 'cane' : 'canes' }}.</span>
+            <span v-else>Give candy canes to your favourite Christmas movies.</span>
+          </span>
+          <span class="band-posters" aria-hidden="true">
+            <img v-for="slug in posterSlugs" :key="slug" :src="`/movies/${slug}.jpg`" alt="" loading="lazy" />
+          </span>
+        </RouterLink>
       </nav>
     </section>
     <section v-if="busy && !stations.length" class="other-games" aria-hidden="true">
