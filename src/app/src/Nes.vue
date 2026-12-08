@@ -432,7 +432,7 @@ function startChallenge() {
 function saveScore(score: number) {
   return run(async () => {
     result.value = await api<Award>('attempts', { slug: 'nes', score })
-    if (result.value.candyCaneAllowance !== undefined) playerCandyCanes.value = result.value.candyCaneAllowance
+    if (result.value.candyCanes && playerCandyCanes.value !== undefined) playerCandyCanes.value += result.value.candyCanes
     await loadHighScores()
   })
 }
@@ -617,7 +617,7 @@ onBeforeUnmount(() => {
           <p>{{ verdict }}</p>
           <p>Final place: <strong>{{ playerRank }} of 4</strong></p>
           <p v-if="result">{{ `Saved. +${result.added} party points.${result.unchanged ? ' Your best NES score stands.' : ''}` }}</p>
-          <p v-if="result?.candyCanes">You earned a candy cane for the Christmas Movie Vote. You now have {{ result.candyCaneAllowance }} to spend.</p>
+          <p v-if="result?.candyCanes">You earned a candy cane for the Christmas Movie Showdown.</p>
           <div class="actions rooftop-modal-actions">
             <button type="button" :disabled="!canStart || busy" @pointerdown.prevent="startChallenge"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play again</button>
             <button class="secondary" type="button" @pointerdown.prevent="exitFullscreen">Done</button>

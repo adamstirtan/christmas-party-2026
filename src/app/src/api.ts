@@ -46,7 +46,8 @@ export function updatePlayerPoints(rows: LeaderboardRow[]) {
 }
 
 export function updatePlayerCandyCanes(state: MovieVoteState) {
-  playerCandyCanes.value = state.allowance
+  // The nav counter shows candy canes left to spend.
+  playerCandyCanes.value = state.remaining
 }
 
 export function setPlayer(value: Player | null) {

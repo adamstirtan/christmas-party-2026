@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
       <strong>Scan to join</strong>
     </section>
     <section class="screensaver-movies" aria-labelledby="screensaver-movies-title">
-      <h2 id="screensaver-movies-title" class="eyebrow">Christmas Movie Vote</h2>
+      <h2 id="screensaver-movies-title" class="eyebrow">Christmas Movie Showdown</h2>
       <ol v-if="board?.movieTop3?.length">
         <li v-for="(movie, index) in board.movieTop3" :key="movie.slug">
           <span class="screensaver-movie-rank">{{ index + 1 }}</span>

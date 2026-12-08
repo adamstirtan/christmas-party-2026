@@ -59,6 +59,7 @@ function adjust(slug: string, delta: number) {
   if (next < 0 || (delta > 0 && remaining.value <= 0)) return
   movie.myCanes = next
   state.value.spent += delta
+  updatePlayerCandyCanes({ ...state.value, remaining: remaining.value })
   void save()
 }
 
@@ -70,17 +71,13 @@ onBeforeUnmount(() => { active = false; clearInterval(pollTimer) })
 <template>
   <section class="movies stack" aria-labelledby="movies-title">
     <header class="movies-header">
-      <p class="eyebrow">Candy cane cinema</p>
-      <h1 id="movies-title">Christmas Movie Vote</h1>
+      <p class="eyebrow">Ten movies enter. One winner.</p>
+      <h1 id="movies-title">Christmas Movie Showdown</h1>
       <p>
         Give your candy canes to your favourite Christmas movies. You start with
         3, and every Video Armageddon play earns you one more. Split them up or
-        put them all on one movie, and change your mind any time.
-      </p>
-      <p v-if="state" class="movies-wallet" role="status">
-        <CandyCane aria-hidden="true" :size="20" />
-        <strong>{{ remaining }} of {{ state.allowance }} candy canes left</strong>
-        <span v-if="state.bonusCanes">({{ state.bonusCanes }} earned from Video Armageddon)</span>
+        put them all on one movie, and change your mind any time. Your candy
+        cane counter up top shows how many you have left.
       </p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <p v-else-if="!state">Loading the movies…</p>
@@ -128,7 +125,6 @@ onBeforeUnmount(() => { active = false; clearInterval(pollTimer) })
 <style scoped>
 .movies { display: grid; gap: 1.25rem; }
 .movies-header { display: grid; gap: .6rem; }
-.movies-wallet { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; color: #ffd681; }
 .movies-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
 @media (min-width: 760px) { .movies-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .movie-card {

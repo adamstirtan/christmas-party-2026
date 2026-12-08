@@ -302,8 +302,8 @@ onBeforeUnmount(() => {
       </div>
       <span class="nav-player-stats">
         <RouterLink v-if="playerCandyCanes !== undefined" class="nav-player-canes" to="/movies"
-          :aria-label="`${playerCandyCanes} candy canes for the Christmas Movie Vote`"
-          :title="`${playerCandyCanes} candy canes for the Christmas Movie Vote`">
+          :aria-label="`${playerCandyCanes} candy canes left for the Christmas Movie Showdown`"
+          :title="`${playerCandyCanes} candy canes left for the Christmas Movie Showdown`">
           <CandyCane aria-hidden="true" :size="16" />
           <span class="nav-canes-value">{{ playerCandyCanes.toLocaleString() }}</span>
         </RouterLink>

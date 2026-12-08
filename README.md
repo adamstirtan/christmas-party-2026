@@ -21,7 +21,7 @@ Create these tables in a dedicated party base. Field names are case-sensitive. *
 | Guestbook | `Name` (text); `Message`, `ImageUrl` (long text); `CreatedAt` (date) |
 | MovieVotes | `PlayerName`, `PlayerKey`, `UpdatedAt` (text); `Allocations` (long text); `BonusCanes` (number) |
 
-The Christmas Movie Vote at `/movies` awards no party points. Each guest
+The Christmas Movie Showdown at `/movies` awards no party points. Each guest
 starts with 3 candy canes to allocate across ten movies, can split them or
 stack them on one movie, spend only some of them, and change votes any time.
 Every completed Video Armageddon play earns one more candy cane. Votes are
