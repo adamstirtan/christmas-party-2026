@@ -55,10 +55,17 @@ let audio: AudioContext | undefined
 let snowPoints: THREE.Points | undefined
 const textureLoader = new THREE.TextureLoader()
 const houseTextures = ['/lane-house-cream.png', '/lane-house-blue.png', '/lane-house-brick.png'].map(url => { const texture = textureLoader.load(url); texture.colorSpace = THREE.SRGBColorSpace; return texture })
-const roadTexture = textureLoader.load('/lane-road.jpg')
-roadTexture.colorSpace = THREE.SRGBColorSpace
-roadTexture.wrapS = THREE.RepeatWrapping
-roadTexture.wrapT = THREE.RepeatWrapping
+// The road art is 512x1024 but each segment is roughly square, so show
+// half the texture per segment and alternate halves to keep it unstretched.
+const roadTextures = [0, 0.5].map(offsetY => {
+  const texture = textureLoader.load('/lane-road.jpg')
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.wrapS = THREE.RepeatWrapping
+  texture.wrapT = THREE.RepeatWrapping
+  texture.repeat.set(1, 0.5)
+  texture.offset.y = offsetY
+  return texture
+})
 
 function mat(color: number) { return new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05 }) }
 function box(w: number, h: number, d: number, color: number, x = 0, y = 0, z = 0) {
@@ -100,10 +107,10 @@ function sound(kind: 'jump' | 'collect' | 'shield' | 'crash') {
   } catch { /* Sound is optional. */ }
 }
 
-function makeSegment(z: number) {
+function makeSegment(z: number, index: number) {
   const group = new THREE.Group()
   group.position.z = z
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 10), new THREE.MeshStandardMaterial({ map: roadTexture, roughness: 0.9 }))
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 10), new THREE.MeshStandardMaterial({ map: roadTextures[index % 2], roughness: 0.9 }))
   road.rotation.x = -Math.PI / 2
   road.position.y = 0.01
   group.add(road)
@@ -340,7 +347,7 @@ function update(dt: number, now: number) {
   runTime += dt * (playing ? 1 : 0.25)
   for (const segment of segments) {
     segment.position.z += worldSpeed * dt
-    if (segment.position.z > 15) segment.position.z -= 130
+    if (segment.position.z > 15) segment.position.z -= 140
   }
   tickNow.value = now
   if (playing) {
@@ -474,7 +481,7 @@ onMounted(() => {
   snowGeometry.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3))
   snowPoints = new THREE.Points(snowGeometry, new THREE.PointsMaterial({ color: 0xffffff, size: 0.11, transparent: true, opacity: 0.9 }))
   scene.add(snowPoints)
-  segments = Array.from({ length: 13 }, (_, index) => makeSegment(5 - index * 10))
+  segments = Array.from({ length: 14 }, (_, index) => makeSegment(5 - index * 10, index))
   segments.forEach(segment => scene?.add(segment))
   playerGroup = makePlayer()
   scene.add(playerGroup)
