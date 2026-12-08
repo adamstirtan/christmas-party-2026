@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Pause, Play } from '@lucide/vue'
 import { Controller, NES } from 'jsnes'
-import { api, useAction, type Award, type Board } from './api'
+import { api, playerCandyCanes, useAction, type Award, type Board } from './api'
 
 type Mode = 'no-rom' | 'ready' | 'armed' | 'playing' | 'done'
 
@@ -432,6 +432,7 @@ function startChallenge() {
 function saveScore(score: number) {
   return run(async () => {
     result.value = await api<Award>('attempts', { slug: 'nes', score })
+    if (result.value.candyCaneAllowance !== undefined) playerCandyCanes.value = result.value.candyCaneAllowance
     await loadHighScores()
   })
 }

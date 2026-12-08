@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { CandyCane, Film, Minus, Plus, Trophy } from '@lucide/vue'
-import { api, message, type MovieVoteState } from './api'
+import { api, message, updatePlayerCandyCanes, type MovieVoteState } from './api'
 
 const state = ref<MovieVoteState>()
 const error = ref('')
@@ -26,6 +26,7 @@ async function load() {
     const next = await api<MovieVoteState>('movie-votes')
     if (!active || saving.value) return
     state.value = next
+    updatePlayerCandyCanes(next)
     error.value = ''
   } catch (cause) {
     if (active) error.value = message(cause)
@@ -39,6 +40,7 @@ async function save() {
   try {
     const allocations = Object.fromEntries(state.value.movies.map(m => [m.slug, m.myCanes]))
     state.value = await api<MovieVoteState>('movie-votes', { allocations })
+    updatePlayerCandyCanes(state.value)
     error.value = ''
   } catch (cause) {
     error.value = message(cause)

@@ -38,14 +38,20 @@ export interface Board {
 const stored = localStorage.getItem('circuit-player')
 export const player = ref<Player | null>(stored ? JSON.parse(stored) : null)
 export const playerPoints = ref<number>()
+export const playerCandyCanes = ref<number>()
 export const scoreRevision = ref(0)
 
 export function updatePlayerPoints(rows: LeaderboardRow[]) {
   playerPoints.value = rows.find(row => row.isYou)?.score
 }
 
+export function updatePlayerCandyCanes(state: MovieVoteState) {
+  playerCandyCanes.value = state.allowance
+}
+
 export function setPlayer(value: Player | null) {
   playerPoints.value = undefined
+  playerCandyCanes.value = undefined
   player.value = value
   if (value) localStorage.setItem('circuit-player', JSON.stringify(value))
   else localStorage.removeItem('circuit-player')

@@ -100,6 +100,15 @@ img { display: block; max-width: 100%; }
 }
 .nav-points-value { color: #fff17d; }
 .nav-points-unit { color: #93fff5; font-size: .65rem; letter-spacing: .08em; text-transform: uppercase; }
+.nav-player-stats { display: inline-flex; align-items: center; gap: .55rem; }
+.nav-player-canes {
+  display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .5rem;
+  border: 1px solid #ff8fab; background: repeating-linear-gradient(0deg, #33101f 0 2px, #47182c 2px 3px);
+  box-shadow: .18rem .18rem 0 #63fff2; white-space: nowrap; color: #ff8fab; text-decoration: none;
+  font: 800 1rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.nav-canes-value { color: #ffd7e2; }
 .nav-drawer { position: fixed; inset: 0 auto 0 0; margin: 0; width: min(22rem, calc(100% - 2rem)); max-width: none; height: 100%; max-height: none; padding: 0; border: 0; border-right: 1px solid var(--line); overflow: auto; overscroll-behavior: contain; background: var(--surface); color: inherit; }
 .nav-drawer[open] { animation: nav-drawer-enter .22s ease-out both; }
 .nav-drawer::backdrop { background: rgb(0 0 0 / .55); }

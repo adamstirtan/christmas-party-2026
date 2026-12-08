@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Menu, X } from '@lucide/vue'
-import { api, player, playerPoints, scoreRevision, setPlayer, updatePlayerPoints, type LeaderboardRow } from './api'
+import { ArrowLeft, CandyCane, Menu, X } from '@lucide/vue'
+import { api, player, playerCandyCanes, playerPoints, scoreRevision, setPlayer, updatePlayerCandyCanes, updatePlayerPoints, type LeaderboardRow, type MovieVoteState } from './api'
 
 const route = useRoute()
 const router = useRouter()
@@ -15,8 +15,14 @@ watch([player, () => route.path, scoreRevision], async ([session, path], _, onCl
   let current = true
   onCleanup(() => { current = false })
   try {
-    const rows = await api<LeaderboardRow[]>('leaderboard')
-    if (current && player.value === session) updatePlayerPoints(rows)
+    const [rows, votes] = await Promise.all([
+      api<LeaderboardRow[]>('leaderboard'),
+      api<MovieVoteState>('movie-votes'),
+    ])
+    if (current && player.value === session) {
+      updatePlayerPoints(rows)
+      updatePlayerCandyCanes(votes)
+    }
   } catch (cause) {
     if (current) console.error('Could not refresh player points:', cause)
   }
@@ -294,9 +300,17 @@ onBeforeUnmount(() => {
         </button>
         <RouterLink v-if="$route.meta.player || $route.meta.backToGames || $route.path.startsWith('/station/')" class="back-link" to="/stations"><ArrowLeft aria-hidden="true" :size="18" :stroke-width="2" /> Back to Games</RouterLink>
       </div>
-      <span v-if="playerPoints !== undefined" class="nav-player-points">
-        <span class="nav-points-value">{{ playerPoints.toLocaleString() }}</span>
-        <span class="nav-points-unit">pts</span>
+      <span class="nav-player-stats">
+        <RouterLink v-if="playerCandyCanes !== undefined" class="nav-player-canes" to="/movies"
+          :aria-label="`${playerCandyCanes} candy canes for the Christmas Movie Vote`"
+          :title="`${playerCandyCanes} candy canes for the Christmas Movie Vote`">
+          <CandyCane aria-hidden="true" :size="16" />
+          <span class="nav-canes-value">{{ playerCandyCanes.toLocaleString() }}</span>
+        </RouterLink>
+        <span v-if="playerPoints !== undefined" class="nav-player-points">
+          <span class="nav-points-value">{{ playerPoints.toLocaleString() }}</span>
+          <span class="nav-points-unit">pts</span>
+        </span>
       </span>
     </div>
     <dialog id="party-menu" ref="navigationDrawer" class="nav-drawer" aria-labelledby="party-menu-title" @click.self="closeNavigation">
