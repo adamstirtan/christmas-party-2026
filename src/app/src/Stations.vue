@@ -42,7 +42,9 @@ void load()
       </div>
       <Gamepad2 class="main-event-art" aria-hidden="true" :size="140" :stroke-width="1.15" />
     </section>
-    <nav class="cards game-cards" aria-label="Other party activities">
+    <section class="other-games" aria-labelledby="activities-title">
+      <h2 id="activities-title">Activities</h2>
+      <nav class="cards game-cards" aria-label="Other party activities">
       <RouterLink class="card station" :to="{ path: '/guestbook', query: { sign: '1' } }">
         <span class="game-icon"><PenLine aria-hidden="true" :size="24" :stroke-width="1.75" /></span>
         <span class="game-details">
@@ -67,9 +69,10 @@ void load()
         </span>
         <ChevronRight class="game-chevron" aria-hidden="true" :size="18" />
       </RouterLink>
-    </nav>
-    <section v-if="otherStations.length" class="other-games" aria-label="Party games">
-      <h2 v-if="mainEvent">Party games</h2>
+      </nav>
+    </section>
+    <section v-if="otherStations.length" class="other-games" aria-label="Games">
+      <h2 v-if="mainEvent">Games</h2>
       <div class="cards game-cards">
         <RouterLink v-for="item in otherStations" :key="item.slug" :class="['card', 'station', `station--${item.type}`]" :to="games.includes(item.type) ? `/${item.type}` : `/station/${encodeURIComponent(item.slug)}`">
           <span class="game-icon"><component :is="icons[item.type as keyof typeof icons] || Sparkles" aria-hidden="true" :size="24" :stroke-width="1.75" /></span>
