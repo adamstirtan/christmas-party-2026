@@ -26,10 +26,19 @@ void load()
   <p v-if="error" role="alert" class="error">{{ error }}</p>
   <button v-if="error && !stations.length" @click="load"><RotateCcw aria-hidden="true" :size="20" :stroke-width="2" /> Retry</button>
   <template v-if="!$route.params.slug">
-    <div v-if="busy" class="games-loading" role="status" aria-label="Loading games">
-      <img src="/power-glove-loading.png" alt="" />
-    </div>
-    <p v-else-if="!error && !visibleStations.length">No games are open yet.</p>
+    <p v-if="!busy && !error && !visibleStations.length">No games are open yet.</p>
+    <section v-if="busy && !stations.length" class="main-event skeleton" role="status" aria-label="Loading games">
+      <div class="main-event-copy">
+        <span class="shimmer shimmer-eyebrow" />
+        <span class="shimmer shimmer-title" />
+        <span class="shimmer shimmer-line" />
+        <span class="shimmer shimmer-line shimmer-line-short" />
+        <div class="main-event-actions">
+          <span class="shimmer shimmer-button" />
+          <span class="shimmer shimmer-points" />
+        </div>
+      </div>
+    </section>
     <section v-if="mainEvent" class="main-event" aria-labelledby="main-event-title">
       <div class="main-event-copy">
         <p class="eyebrow">Featured arcade game</p>
@@ -70,6 +79,18 @@ void load()
         <ChevronRight class="game-chevron" aria-hidden="true" :size="18" />
       </RouterLink>
       </nav>
+    </section>
+    <section v-if="busy && !stations.length" class="other-games" aria-hidden="true">
+      <h2>Games</h2>
+      <div class="cards game-cards">
+        <div v-for="n in 8" :key="n" class="card station skeleton">
+          <span class="game-icon shimmer" />
+          <span class="game-details">
+            <span class="shimmer shimmer-game-title" />
+            <span class="shimmer shimmer-game-points" />
+          </span>
+        </div>
+      </div>
     </section>
     <section v-if="otherStations.length" class="other-games" aria-label="Games">
       <h2 v-if="mainEvent">Games</h2>
