@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Blocks, CandyCane, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PenLine, Play, Rocket, RotateCcw, Snowflake, Sparkles, Target, TreePine, Trophy } from '@lucide/vue'
 import { api, player, useAction, type Board, type Station } from './api'
+import SigningSheet from './SigningSheet.vue'
 
 const route = useRoute()
 const stations = ref<Station[]>([])
@@ -21,6 +22,8 @@ function load() { return run(async () => { stations.value = (await api<Station[]
 const board = ref<Board>()
 const topThree = computed(() => board.value?.leaderboard?.slice(0, 3) ?? [])
 const movieLeader = computed(() => board.value?.movieTop3?.[0])
+const signingOpen = ref(false)
+const signed = ref(false)
 const posterSlugs = ['muppet-christmas-carol', 'elf', 'die-hard', 'home-alone', 'scrooged']
 void load()
 void api<Board>('display').then(next => { board.value = next }).catch(() => {})
@@ -59,15 +62,19 @@ void api<Board>('display').then(next => { board.value = next }).catch(() => {})
     <section class="activities" aria-labelledby="activities-title">
       <h2 id="activities-title">Activities</h2>
       <nav class="activity-bands" aria-label="Other party activities">
-        <RouterLink class="activity-band band-guestbook" :to="{ path: '/guestbook', query: { sign: '1' } }">
+        <div class="activity-band band-guestbook">
           <span class="band-copy">
             <span class="band-kicker">Before you do anything else</span>
             <strong>Sign the guestbook</strong>
-            <span>Leave a note and take a festive photo for the book.</span>
-            <span class="band-cta">Sign now <ChevronRight aria-hidden="true" :size="18" /></span>
+            <span v-if="signed">Signed. Thanks for leaving a note.</span>
+            <span v-else>Leave a note and take a festive photo for the book.</span>
+            <span class="band-actions">
+              <button type="button" class="band-cta" @click="signingOpen = true">Sign now <ChevronRight aria-hidden="true" :size="18" /></button>
+              <RouterLink class="band-view" to="/guestbook">See who has signed</RouterLink>
+            </span>
           </span>
           <span class="band-polaroid" aria-hidden="true"><PenLine :size="34" :stroke-width="1.5" /></span>
-        </RouterLink>
+        </div>
         <RouterLink class="activity-band band-scoreboard" to="/display">
           <span class="band-copy">
             <span class="band-kicker">Live standings</span>
@@ -118,7 +125,8 @@ void api<Board>('display').then(next => { board.value = next }).catch(() => {})
       </div>
     </section>
   </template>
-  <section v-else class="card stack">
+  <SigningSheet v-if="signingOpen" @close="signingOpen = false" @signed="signingOpen = false; signed = true" />
+  <section v-if="$route.params.slug" class="card stack">
     <template v-if="station">
       <p class="eyebrow"><component :is="icons[station.type as keyof typeof icons] || Sparkles" class="inline-icon" aria-hidden="true" :size="16" :stroke-width="2" /> Party game · {{ station.points }} pts</p>
       <h1>{{ stationName(station) }}</h1>

@@ -184,7 +184,9 @@ img { display: block; max-width: 100%; }
 .band-kicker { text-transform: uppercase; font-size: .72rem; font-weight: 800; letter-spacing: .12em; }
 .band-guestbook { background: repeating-linear-gradient(0deg, #fdf6e3 0 1.7rem, #f3e5c3 1.7rem calc(1.7rem + 1px)); color: #43351f; border: 1px solid #e3cf9f; box-shadow: var(--glass-shadow); }
 .band-guestbook .band-kicker { color: #a33b3b; }
-.band-guestbook .band-cta { display: inline-flex; align-items: center; gap: .15rem; margin-top: .35rem; padding: .5rem .9rem; border-radius: 999px; background: #a33b3b; color: #fff7e6; font-weight: 800; }
+.band-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-top: .35rem; }
+.band-view { color: #a33b3b; font-weight: 750; text-underline-offset: .2em; }
+.band-guestbook .band-cta { border: 0; cursor: pointer; font: inherit; display: inline-flex; align-items: center; gap: .15rem; padding: .5rem .9rem; border-radius: 999px; background: #a33b3b; color: #fff7e6; font-weight: 800; }
 .band-polaroid { flex: none; display: grid; place-items: center; width: 5.2rem; height: 6.2rem; padding-bottom: 1.1rem; background: #fffdf6; color: #a33b3b; border-radius: .25rem; box-shadow: 0 .4rem 1rem rgb(67 53 31 / .25); transform: rotate(5deg); }
 .band-scoreboard { background: radial-gradient(ellipse at 100% 0%, #3d2a6e, transparent 65%), linear-gradient(125deg, #141033, #1d2a52); border: 2px solid #ffe763; box-shadow: 0 0 1.4rem rgb(255 231 99 / .18), var(--glass-shadow); color: #f4e7ff; }
 .band-scoreboard .band-kicker { color: #ffe763; }
