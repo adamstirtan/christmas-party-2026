@@ -26,9 +26,9 @@ starts with 3 candy canes to allocate across ten movies, can split them or
 stack them on one movie, spend only some of them, and change votes any time.
 Every completed Video Armageddon play earns one more candy cane. Votes are
 keyed by player name, so rejoining with the same name keeps them. The
-scoreboard and TV screensaver show the top 3 movies. Movie box art goes in
-`src/app/public/movies/<slug>.jpg`; until it is supplied the page shows
-styled title-card placeholders.
+scoreboard and TV screensaver show the top 3 movies. Movie box art lives in
+`src/app/public/movies/<slug>.jpg`, normalized to 600x900 so every card is
+the same height.
 
 Import the sample CSV in [`data/`](./data/) into an **existing** Stations table, or add the rows by hand. Mark all desired rows `Active`, preserve the provided slugs/types, and enter nonnegative point values. Avoid editing score tables while the game is running.
 

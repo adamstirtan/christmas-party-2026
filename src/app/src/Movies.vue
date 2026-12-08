@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { CandyCane, Film, Minus, Plus, Trophy } from '@lucide/vue'
+import { CandyCane, Minus, Plus, Trophy } from '@lucide/vue'
 import { api, message, updatePlayerCandyCanes, type MovieVoteState } from './api'
 
 const state = ref<MovieVoteState>()
@@ -13,14 +13,7 @@ const standings = computed(() => [...(state.value?.movies ?? [])]
   .sort((a, b) => b.canes - a.canes || a.title.localeCompare(b.title)))
 const remaining = computed(() => state.value ? state.value.allowance - state.value.spent : 0)
 
-// Placeholder poster colours until Adam supplies box art. Art will live at
-// /movies/<slug>.jpg in public/ and replace the title card below.
-const posterHues: Record<string, number> = {
-  'muppet-christmas-carol': 150, scrooged: 210, 'a-christmas-story': 35,
-  rudolph: 0, elf: 110, 'home-alone': 45, 'christmas-vacation': 80,
-  'its-a-wonderful-life': 220, 'the-grinch': 130, 'die-hard': 255,
-}
-
+// Box art lives at /movies/<slug>.jpg in public/, normalized to 600x900.
 async function load() {
   try {
     const next = await api<MovieVoteState>('movie-votes')
@@ -85,11 +78,7 @@ onBeforeUnmount(() => { active = false; clearInterval(pollTimer) })
 
     <div v-if="state" class="movies-grid">
       <article v-for="movie in state.movies" :key="movie.slug" class="movie-card" :class="{ 'movie-card--voted': movie.myCanes > 0 }">
-        <div class="movie-poster" :style="{ '--poster-hue': posterHues[movie.slug] ?? 150 }" aria-hidden="true">
-          <Film :size="34" :stroke-width="1.5" />
-          <strong>{{ movie.title }}</strong>
-          <span>{{ movie.year }}</span>
-        </div>
+        <img class="movie-poster" :src="`/movies/${movie.slug}.jpg`" :alt="`${movie.title} poster`" width="600" height="900" loading="lazy" />
         <div class="movie-meta">
           <h2>{{ movie.title }}</h2>
           <p>{{ movie.year }} · {{ movie.canes }} {{ movie.canes === 1 ? 'candy cane' : 'candy canes' }}</p>
@@ -125,24 +114,18 @@ onBeforeUnmount(() => { active = false; clearInterval(pollTimer) })
 <style scoped>
 .movies { display: grid; gap: 1.25rem; }
 .movies-header { display: grid; gap: .6rem; }
-.movies-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+.movies-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: .85rem; }
 @media (min-width: 760px) { .movies-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .movie-card {
-  display: grid; gap: .65rem; padding: .8rem; border-radius: 1rem;
+  display: grid; grid-template-rows: auto 1fr auto; gap: .65rem; padding: .8rem; border-radius: 1rem;
   background: var(--glass-bg); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
 }
 .movie-card--voted { border-color: #ffd681; box-shadow: 0 0 1.2rem rgb(255 214 129 / .35), var(--glass-shadow); }
 .movie-poster {
-  aspect-ratio: 2 / 3; display: grid; place-items: center; align-content: center; gap: .5rem;
-  padding: .8rem; text-align: center; border-radius: .65rem; color: #fff7df;
-  background:
-    radial-gradient(circle at 50% 18%, hsl(var(--poster-hue) 80% 72% / .55), transparent 55%),
-    linear-gradient(165deg, hsl(var(--poster-hue) 55% 34%), hsl(var(--poster-hue) 65% 16%));
-  border: 1px solid rgb(255 247 223 / .25);
+  width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; display: block;
+  border-radius: .65rem; border: 1px solid rgb(255 247 223 / .25);
 }
-.movie-poster strong { font-family: Georgia, serif; font-size: clamp(1rem, 3.4vw, 1.35rem); line-height: 1.15; text-wrap: balance; }
-.movie-poster span { color: #ffd681; font-weight: 750; letter-spacing: .14em; }
-.movie-meta h2 { font-size: 1.05rem; }
+.movie-meta h2 { font-size: 1.05rem; line-height: 1.2; min-height: 2.4em; }
 .movie-meta p { font-size: .85rem; }
 .movie-vote { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: .4rem; }
 .movie-vote button { padding: 0; }
