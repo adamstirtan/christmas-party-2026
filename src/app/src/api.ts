@@ -2,7 +2,10 @@ import { ref } from 'vue'
 
 export interface Player { name: string; playerKey: string }
 export interface Station { slug: string; name: string; type: string; points: number; active: boolean }
-export interface Award { score: number; points: number; added: number; unchanged: boolean }
+export interface Award { score: number; points: number; added: number; unchanged: boolean; candyCanes?: number; bonusCanes?: number; candyCaneAllowance?: number }
+export interface MovieVoteMovie { slug: string; title: string; year: number; canes: number; myCanes: number }
+export interface MovieVoteState { movies: MovieVoteMovie[]; allowance: number; bonusCanes: number; spent: number; remaining: number }
+export interface MovieTop3 { slug: string; title: string; year: number; canes: number }
 export interface Photo { id: string; name: string; image: string }
 export interface GuestbookEntry { id: string; name: string; message: string; image: string; createdAt: string }
 export interface LaunchHighScore { name: string; distance: number }
@@ -29,6 +32,7 @@ export interface Board {
   tetrisHighScores: PersonalRow<TetrisHighScore>[]
   eggnogHighScores: PersonalRow<EggnogHighScore>[]
   tossHighScores: PersonalRow<TossHighScore>[]
+  movieTop3: MovieTop3[]
 }
 
 const stored = localStorage.getItem('circuit-player')

@@ -19,6 +19,16 @@ Create these tables in a dedicated party base. Field names are case-sensitive. *
 | Events | `PlayerKey`, `PlayerName`, `Type`, `Message` (text); `Points` (number); `CreatedAt` (date) |
 | Settings (reserved) | `Key` (text); `Value` (long text) |
 | Guestbook | `Name` (text); `Message`, `ImageUrl` (long text); `CreatedAt` (date) |
+| MovieVotes | `PlayerName`, `PlayerKey`, `UpdatedAt` (text); `Allocations` (long text); `BonusCanes` (number) |
+
+The Christmas Movie Vote at `/movies` awards no party points. Each guest
+starts with 3 candy canes to allocate across ten movies, can split them or
+stack them on one movie, spend only some of them, and change votes any time.
+Every completed Video Armageddon play earns one more candy cane. Votes are
+keyed by player name, so rejoining with the same name keeps them. The
+scoreboard and TV screensaver show the top 3 movies. Movie box art goes in
+`src/app/public/movies/<slug>.jpg`; until it is supplied the page shows
+styled title-card placeholders.
 
 Import the sample CSV in [`data/`](./data/) into an **existing** Stations table, or add the rows by hand. Mark all desired rows `Active`, preserve the provided slugs/types, and enter nonnegative point values. Avoid editing score tables while the game is running.
 

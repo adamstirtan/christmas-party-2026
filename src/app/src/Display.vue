@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { CandyCane } from '@lucide/vue'
 import { api, message, player, updatePlayerPoints, type Board } from './api'
 
 const scoreboards = [
@@ -74,6 +75,17 @@ onBeforeUnmount(() => {
       </li>
     </ol>
     <p v-else>{{ board ? 'No scores yet. Who will be The Wizard?' : 'Waiting for main event scores…' }}</p>
+  </section>
+  <section class="arcade-board movie-board" aria-labelledby="movie-vote-title">
+    <header><h2 id="movie-vote-title">Christmas Movie Vote</h2><span>Top 3</span></header>
+    <ol v-if="board?.movieTop3?.length" class="arcade-scores" role="list">
+      <li v-for="(movie, index) in board.movieTop3" :key="movie.slug">
+        <span class="arcade-rank" :aria-label="`Rank ${index + 1}`">{{ String(index + 1).padStart(2, '0') }}</span>
+        <strong>{{ movie.title }}</strong>
+        <span class="arcade-score movie-canes">{{ movie.canes }} <CandyCane aria-hidden="true" :size="16" /></span>
+      </li>
+    </ol>
+    <p v-else class="arcade-empty">No candy canes yet. Vote for your favourite Christmas movie.</p>
   </section>
   <section v-for="{ key, title } in scoreboards" :key="key" class="arcade-board" :aria-labelledby="`${key}-title`">
     <header><h2 :id="`${key}-title`">{{ title }}</h2></header>

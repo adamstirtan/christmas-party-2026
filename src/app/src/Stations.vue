@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { Blocks, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PenLine, Play, Rocket, RotateCcw, Snowflake, Sparkles, Target, TreePine, Trophy } from '@lucide/vue'
+import { Blocks, CandyCane, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PenLine, Play, Rocket, RotateCcw, Snowflake, Sparkles, Target, TreePine, Trophy } from '@lucide/vue'
 import { api, player, useAction, type Station } from './api'
 
 const route = useRoute()
@@ -34,7 +34,7 @@ void load()
       <div class="main-event-copy">
         <p class="eyebrow">Featured arcade game</p>
         <h2 id="main-event-title">{{ mainEvent.name }}</h2>
-        <p>You've got 2:30 to rack up as many points as you can. Go for the high score!</p>
+        <p>You've got 2:30 to rack up as many points as you can. Go for the high score! Every play also earns a candy cane for the Christmas Movie Vote.</p>
         <div class="main-event-actions">
           <RouterLink class="button" to="/nes"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play now</RouterLink>
           <span>{{ mainEvent.points }} {{ mainEvent.points === 1 ? 'point' : 'points' }}</span>
@@ -56,6 +56,14 @@ void load()
         <span class="game-details">
           <strong class="game-title">View the scoreboard</strong>
           <span class="game-points">See the live standings and game high scores.</span>
+        </span>
+        <ChevronRight class="game-chevron" aria-hidden="true" :size="18" />
+      </RouterLink>
+      <RouterLink class="card station" to="/movies">
+        <span class="game-icon"><CandyCane aria-hidden="true" :size="24" :stroke-width="1.75" /></span>
+        <span class="game-details">
+          <strong class="game-title">Christmas Movie Vote</strong>
+          <span class="game-points">Give candy canes to your favourite Christmas movies.</span>
         </span>
         <ChevronRight class="game-chevron" aria-hidden="true" :size="18" />
       </RouterLink>

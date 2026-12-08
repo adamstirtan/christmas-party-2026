@@ -12,6 +12,7 @@ var fake = new FakeAirtable();
 fake.Seed("Players", new { });
 fake.Seed("Attempts", new { });
 fake.Seed("Guestbook", new { });
+fake.Seed("MovieVotes", new { });
 foreach (var (slug, points) in new[] { ("cookie", 2), ("eggnog", 2), ("ornament", 2), ("launch", 2), ("rooftop", 2), ("nes", 10), ("snowball", 2), ("tetris", 2), ("toss", 2) })
     fake.Seed("Stations", new { Slug = slug, Name = slug, Type = slug, Points = points, Active = true });
 fake.Seed("Stations", new { Slug = "hidden-1", Name = "Retired QR", Type = "hidden", Points = 40, Active = true, ConfigJson = "{\"token\":\"retired-test-token\"}" });
@@ -79,6 +80,23 @@ Check(rooftopAward["added"]!.GetValue<int>() == 2 && rooftopAward["score"]!.GetV
 var nesAward = await Attempt(new { slug = "nes", score = 12300 });
 var nesHighScores = await Call(r => endpoints.PublicRead(r, "nes-high-scores"));
 Check(nesAward["added"]!.GetValue<int>() == 10 && nesAward["score"]!.GetValue<int>() == 12300 && nesHighScores[0]!["score"]!.GetValue<int>() == 12300, "NES high score was not recorded.");
+Check(nesAward["candyCanes"]!.GetValue<int>() == 1 && nesAward["bonusCanes"]!.GetValue<int>() == 1 && nesAward["candyCaneAllowance"]!.GetValue<int>() == 4,
+    "Video Armageddon did not award a bonus candy cane.");
+var movieVotes = await Call(r => endpoints.PublicRead(r, "movie-votes"));
+Check(movieVotes["movies"]!.AsArray().Count == 10 && movieVotes["allowance"]!.GetValue<int>() == 4 && movieVotes["remaining"]!.GetValue<int>() == 4,
+    "Movie vote did not start with 3 base canes plus the Video Armageddon bonus.");
+await Call(r => endpoints.Submissions(r, "movie-votes"), new { allocations = new Dictionary<string, int> { ["die-hard"] = 5 } }, 400);
+await Call(r => endpoints.Submissions(r, "movie-votes"), new { allocations = new Dictionary<string, int> { ["not-a-movie"] = 1 } }, 400);
+var savedVotes = await Call(r => endpoints.Submissions(r, "movie-votes"),
+    new { allocations = new Dictionary<string, int> { ["die-hard"] = 3, ["muppet-christmas-carol"] = 1 } });
+Check(savedVotes["spent"]!.GetValue<int>() == 4 && savedVotes["remaining"]!.GetValue<int>() == 0 &&
+    savedVotes["movies"]!.AsArray().Single(m => m!["slug"]!.GetValue<string>() == "die-hard")!["canes"]!.GetValue<int>() == 3,
+    "Candy cane allocations were not saved.");
+// Partial spending and changing votes are allowed.
+savedVotes = await Call(r => endpoints.Submissions(r, "movie-votes"),
+    new { allocations = new Dictionary<string, int> { ["die-hard"] = 2, ["scrooged"] = 1 } });
+Check(savedVotes["spent"]!.GetValue<int>() == 3 && savedVotes["remaining"]!.GetValue<int>() == 1,
+    "Partial candy cane spending or changing votes failed.");
 var tetrisAward = await Attempt(new { slug = "tetris", score = 12_034_560 });
 var tetrisHighScores = await Call(r => endpoints.PublicRead(r, "tetris-high-scores"));
 Check(tetrisAward["added"]!.GetValue<int>() == 2 && tetrisAward["score"]!.GetValue<int>() == 12_034_560 && tetrisHighScores[0]!["score"]!.GetValue<int>() == 12_034_560, "Tetris high score was not recorded.");
@@ -105,6 +123,11 @@ Check(guestbook.AsArray().Count == 1 && guestbook[0]!["message"]!.GetValue<strin
 Check(await endpoints.GuestbookImage(Request(), guestbookEntry["id"]!.GetValue<string>()) is FileContentResult { ContentType: "image/jpeg" }, "Guestbook JPEG did not round-trip through Airtable.");
 var display = await Call(r => endpoints.PublicRead(r, "display"));
 Check(display["photos"]!.AsArray().Count == 1 && display["leaderboard"]!.AsArray().Count == 2 && display["leaderboard"]![0]!["score"]!.GetValue<int>() == 75 && display["leaderboard"]![1]!["name"]!.GetValue<string>() == "Twin" && display["leaderboard"]![1]!["score"]!.GetValue<int>() == 20 && display["launchHighScores"]![0]!["distance"]!.GetValue<int>() == 1500 && display["cookieHighScores"]![0]!["score"]!.GetValue<int>() == 13 && display["ornamentHighScores"]![0]!["score"]!.GetValue<int>() == 80 && display["rooftopHighScores"]![0]!["score"]!.GetValue<int>() == 1200 && display["nesHighScores"]![0]!["score"]!.GetValue<int>() == 12300 && display["snowballHighScores"]![0]!["score"]!.GetValue<int>() == 14 && display["eggnogHighScores"]![0]!["score"]!.GetValue<int>() == 100 && display["tetrisHighScores"]![0]!["score"]!.GetValue<int>() == 12_034_560, "Guestbook photo did not update the scoreboard exactly once.");
+Check(display["movieTop3"]!.AsArray().Count == 2 &&
+    display["movieTop3"]![0]!["slug"]!.GetValue<string>() == "die-hard" &&
+    display["movieTop3"]![0]!["canes"]!.GetValue<int>() == 2 &&
+    display["movieTop3"]![1]!["slug"]!.GetValue<string>() == "scrooged",
+    "Scoreboard movie top 3 was wrong.");
 await Attempt(new { slug = "toss", score = 42 });
 var guestId = (await Call(endpoints.AdminRead, pin: "host-only")).AsArray()
     .Single(row => row!["name"]!.GetValue<string>() == "Guest")!["id"]!.GetValue<string>();
@@ -138,6 +161,9 @@ await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "not confirmed
 await Call(r => endpoints.AdminWrite(r, "reset"), new { confirm = "RESET" }, pin: "host-only");
 Check((await Call(r => endpoints.PublicRead(r, "leaderboard"))).AsArray().Count == 0, "Reset did not clear rankings.");
 Check((await Call(r => endpoints.PublicRead(r, "guestbook"))).AsArray().Count == 0, "Reset did not clear guestbook signings.");
+var resetVotes = await Call(r => endpoints.PublicRead(r, "movie-votes"));
+Check(resetVotes["movies"]!.AsArray().All(m => m!["canes"]!.GetValue<int>() == 0) && resetVotes["allowance"]!.GetValue<int>() == 3,
+    "Reset did not clear movie votes and bonus canes.");
 Console.WriteLine("Circuit API checks passed.");
 
 sealed class FakeAirtable : HttpMessageHandler, IHttpClientFactory

@@ -616,6 +616,7 @@ onBeforeUnmount(() => {
           <p>{{ verdict }}</p>
           <p>Final place: <strong>{{ playerRank }} of 4</strong></p>
           <p v-if="result">{{ `Saved. +${result.added} party points.${result.unchanged ? ' Your best NES score stands.' : ''}` }}</p>
+          <p v-if="result?.candyCanes">You earned a candy cane for the Christmas Movie Vote. You now have {{ result.candyCaneAllowance }} to spend.</p>
           <div class="actions rooftop-modal-actions">
             <button type="button" :disabled="!canStart || busy" @pointerdown.prevent="startChallenge"><Play aria-hidden="true" :size="20" :stroke-width="2" /> Play again</button>
             <button class="secondary" type="button" @pointerdown.prevent="exitFullscreen">Done</button>

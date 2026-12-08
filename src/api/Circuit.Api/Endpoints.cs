@@ -18,10 +18,11 @@ public sealed class Endpoints(Game game, ILogger<Endpoints> log)
         Run(request, async ct => await game.Join(await Body(request, ct), ct));
 
     [Function("PublicRead")]
-    public Task<IActionResult> PublicRead([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "{resource:regex(^(stations|leaderboard|display|launch-high-scores|cookie-high-scores|ornament-high-scores|rooftop-high-scores|nes-high-scores|snowball-high-scores|eggnog-high-scores|tetris-high-scores|toss-high-scores|guestbook)$)}")] HttpRequest request, string resource) =>
+    public Task<IActionResult> PublicRead([HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "{resource:regex(^(stations|leaderboard|display|movie-votes|launch-high-scores|cookie-high-scores|ornament-high-scores|rooftop-high-scores|nes-high-scores|snowball-high-scores|eggnog-high-scores|tetris-high-scores|toss-high-scores|guestbook)$)}")] HttpRequest request, string resource) =>
         Run(request, ct => resource switch
         {
             "stations" => game.Stations(ct),
+            "movie-votes" => game.MovieVotes(request.Headers["X-Player-Key"].ToString(), ct),
             "leaderboard" => game.Leaderboard(ct, request.Headers["X-Player-Key"].ToString()),
             "display" => game.Display(ct, request.Headers["X-Player-Key"].ToString()),
             "launch-high-scores" or "cookie-high-scores" or "ornament-high-scores" or "rooftop-high-scores" or
@@ -32,11 +33,12 @@ public sealed class Endpoints(Game game, ILogger<Endpoints> log)
         });
 
     [Function("Submissions")]
-    public Task<IActionResult> Submissions([HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "{resource:regex(^(attempts|guestbook)$)}")] HttpRequest request, string resource) =>
+    public Task<IActionResult> Submissions([HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "{resource:regex(^(attempts|guestbook|movie-votes)$)}")] HttpRequest request, string resource) =>
         Run(request, async ct =>
         {
             var body = await Body(request, ct);
             if (resource == "guestbook") return await game.SignGuestbook(body, ct);
+            if (resource == "movie-votes") return await game.SaveMovieVotes(Player(request), body, ct);
             return await game.Attempt(Player(request), body, ct);
         });
 

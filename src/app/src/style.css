@@ -24,11 +24,11 @@ body { margin: 0; min-width: 280px; min-height: 100vh; background: var(--surface
   bottom: clamp(6.5rem, 17vh, 11rem);
   z-index: 4;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1.1fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(.8rem, 2.5vw, 2rem);
   width: auto;
-  max-width: 56rem;
+  max-width: 68rem;
   margin-inline: auto;
   padding: clamp(.65rem, 2vmin, 1.25rem);
   border: 1px solid var(--glass-border);
@@ -42,6 +42,18 @@ body { margin: 0; min-width: 280px; min-height: 100vh; background: var(--surface
 .screensaver-qr .qr { width: clamp(4.5rem, 16vmin, 10rem); height: auto; border-radius: .35rem; }
 .screensaver-highlights { min-width: 0; border-left: 1px solid var(--glass-border); padding-left: clamp(.8rem, 2.5vw, 2rem); }
 .screensaver-highlights h2 { margin-bottom: .6rem; font-family: inherit; }
+.screensaver-movies { min-width: 0; border-left: 1px solid var(--glass-border); padding-left: clamp(.8rem, 2.5vw, 2rem); }
+.screensaver-movies h2 { margin-bottom: .6rem; font-family: inherit; }
+.screensaver-movies ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.screensaver-movies li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: .55rem; align-items: center; font-size: clamp(.85rem, 2.1vmin, 1.2rem); }
+.screensaver-movies li strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.screensaver-movie-rank { color: #ffd681; font-weight: 900; text-align: center; }
+.screensaver-movie-canes { display: inline-flex; align-items: center; gap: .25rem; color: #ff8fab; font-weight: 800; }
+@media (max-width: 760px) {
+  .screensaver-dock { grid-template-columns: auto minmax(0, 1fr); }
+  .screensaver-highlights { display: none; }
+}
+.movie-canes { display: inline-flex; align-items: center; gap: .3rem; color: #ff8fab; }
 .screensaver-highlights .marquee-window { mask-image: linear-gradient(90deg, #000 94%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 94%, transparent); }
 .screensaver-highlights .marquee-track, .screensaver-highlights .marquee-empty { padding: 0; }
 .screensaver-highlights .marquee-item { font-size: clamp(.875rem, 2.3vmin, 1.35rem); }

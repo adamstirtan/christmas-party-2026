@@ -24,6 +24,7 @@ const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/display', component: () => import('./Display.vue'), meta: { requiresPlayer: true, backToGames: true } },
   { path: '/screensaver', component: () => import('./Screensaver.vue'), meta: { requiresPlayer: true } },
   { path: '/guestbook', component: () => import('./Guestbook.vue'), meta: { requiresPlayer: true, backToGames: true } },
+  { path: '/movies', component: () => import('./Movies.vue'), meta: { requiresPlayer: true, backToGames: true } },
   { path: '/admin', component: () => import('./Admin.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ], scrollBehavior: () => ({ top: 0 }) })

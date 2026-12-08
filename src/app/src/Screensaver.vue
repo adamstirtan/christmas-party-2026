@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { CandyCane } from '@lucide/vue'
 import { api, type Board } from './api'
 
 const router = useRouter()
@@ -108,6 +109,17 @@ onBeforeUnmount(() => {
     <section class="screensaver-qr" aria-label="Join the party">
       <img class="qr" src="/join-qr.png" alt="Scan to join the party" width="400" height="400">
       <strong>Scan to join</strong>
+    </section>
+    <section class="screensaver-movies" aria-labelledby="screensaver-movies-title">
+      <h2 id="screensaver-movies-title" class="eyebrow">Christmas Movie Vote</h2>
+      <ol v-if="board?.movieTop3?.length">
+        <li v-for="(movie, index) in board.movieTop3" :key="movie.slug">
+          <span class="screensaver-movie-rank">{{ index + 1 }}</span>
+          <strong>{{ movie.title }}</strong>
+          <span class="screensaver-movie-canes">{{ movie.canes }} <CandyCane aria-hidden="true" :size="15" /></span>
+        </li>
+      </ol>
+      <p v-else class="marquee-empty">No candy canes yet…</p>
     </section>
     <section class="screensaver-highlights" aria-labelledby="screensaver-highlights-title">
       <h2 id="screensaver-highlights-title" class="eyebrow">Party highlights</h2>

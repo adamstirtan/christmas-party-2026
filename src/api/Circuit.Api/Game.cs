@@ -26,6 +26,152 @@ public sealed class Game(Airtable db, IConfiguration settings)
 
     static string NameKey(string name) => string.Join(' ', name.Trim().Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
 
+    // Christmas movie vote. Everyone starts with 3 candy canes to allocate
+    // across these ten movies, and each completed Video Armageddon play
+    // earns one more. No party points are involved.
+    static readonly (string Slug, string Title, int Year)[] Movies =
+    [
+        ("muppet-christmas-carol", "The Muppet Christmas Carol", 1992),
+        ("scrooged", "Scrooged", 1988),
+        ("a-christmas-story", "A Christmas Story", 1983),
+        ("rudolph", "Rudolph the Red-Nosed Reindeer", 1964),
+        ("elf", "Elf", 2003),
+        ("home-alone", "Home Alone", 1990),
+        ("christmas-vacation", "National Lampoon's Christmas Vacation", 1989),
+        ("its-a-wonderful-life", "It's a Wonderful Life", 1946),
+        ("the-grinch", "How the Grinch Stole Christmas", 1966),
+        ("die-hard", "Die Hard", 1988),
+    ];
+    const int BaseCandyCanes = 3;
+
+    static Dictionary<string, int> ParseAllocations(string json)
+    {
+        var result = Movies.ToDictionary(m => m.Slug, _ => 0);
+        if (string.IsNullOrWhiteSpace(json)) return result;
+        try
+        {
+            if (JsonNode.Parse(json) is JsonObject obj)
+                foreach (var movie in Movies)
+                    if (obj[movie.Slug] is JsonValue value && value.TryGetValue<int>(out var canes))
+                        result[movie.Slug] = Math.Max(0, canes);
+        }
+        catch (System.Text.Json.JsonException) { /* Treat a damaged row as no votes. */ }
+        return result;
+    }
+
+    // One MovieVotes row per player name, so logging out and rejoining with
+    // the same name keeps the same votes and bonus canes.
+    async Task<Row?> MovieVoteRow(string playerName, CancellationToken ct) =>
+        (await db.List("MovieVotes", ct))
+            .Where(r => NameKey(r.Text("PlayerName")) == NameKey(playerName))
+            .OrderByDescending(r => r.Text("UpdatedAt"), StringComparer.Ordinal)
+            .FirstOrDefault();
+
+    async Task<object> MovieVoteState(Row? player, CancellationToken ct)
+    {
+        var rows = (await db.List("MovieVotes", ct))
+            .Where(r => !string.IsNullOrWhiteSpace(r.Text("PlayerName")))
+            .GroupBy(r => NameKey(r.Text("PlayerName")))
+            .Select(g => g.OrderByDescending(r => r.Text("UpdatedAt"), StringComparer.Ordinal).First())
+            .ToArray();
+        var totals = Movies.ToDictionary(m => m.Slug, _ => 0);
+        foreach (var row in rows)
+            foreach (var (slug, canes) in ParseAllocations(row.Text("Allocations")))
+                totals[slug] += canes;
+        var mine = player is null ? null : rows.FirstOrDefault(r => NameKey(r.Text("PlayerName")) == NameKey(player.Text("Name")));
+        var myAllocations = ParseAllocations(mine?.Text("Allocations") ?? "");
+        var bonusCanes = mine?.Number("BonusCanes") ?? 0;
+        var allowance = BaseCandyCanes + bonusCanes;
+        var spent = myAllocations.Values.Sum();
+        return new
+        {
+            movies = Movies.Select(m => new
+            {
+                slug = m.Slug, title = m.Title, year = m.Year,
+                canes = totals[m.Slug], myCanes = myAllocations[m.Slug],
+            }).ToArray(),
+            allowance,
+            bonusCanes,
+            spent,
+            remaining = Math.Max(0, allowance - spent),
+        };
+    }
+
+    public async Task<object> MovieVotes(string requestedKey, CancellationToken ct)
+    {
+        var player = (await Guests(ct)).FirstOrDefault(p => p.Text("PlayerKey") == requestedKey);
+        return await MovieVoteState(player, ct);
+    }
+
+    public async Task<object> SaveMovieVotes(string key, JsonObject body, CancellationToken ct)
+    {
+        var player = await Player(key, ct);
+        if (body["allocations"] is not JsonObject allocations) throw new ApiError(400, "Invalid allocations.");
+        var row = await MovieVoteRow(player.Text("Name"), ct);
+        var allowance = BaseCandyCanes + (row?.Number("BonusCanes") ?? 0);
+        var clean = Movies.ToDictionary(m => m.Slug, _ => 0);
+        foreach (var (slug, node) in allocations)
+        {
+            if (!clean.ContainsKey(slug)) throw new ApiError(400, "Unknown movie.");
+            if (node is not JsonValue value || !value.TryGetValue<int>(out var canes) || canes < 0 || canes > allowance)
+                throw new ApiError(400, "Invalid candy cane count.");
+            clean[slug] = canes;
+        }
+        if (clean.Values.Sum() > allowance)
+            throw new ApiError(400, $"You have {allowance} candy canes to spend.");
+        var fields = new
+        {
+            PlayerName = player.Text("Name"),
+            PlayerKey = key,
+            Allocations = System.Text.Json.JsonSerializer.Serialize(clean),
+            BonusCanes = row?.Number("BonusCanes") ?? 0,
+            UpdatedAt = Timestamp,
+        };
+        if (row is null) await db.Create("MovieVotes", fields, ct);
+        else await db.Update("MovieVotes", row.Id, fields, ct);
+        db.Invalidate("MovieVotes");
+        return await MovieVoteState(player, ct);
+    }
+
+    async Task<int> AwardBonusCandyCane(Row player, CancellationToken ct)
+    {
+        var row = await MovieVoteRow(player.Text("Name"), ct);
+        var bonusCanes = (row?.Number("BonusCanes") ?? 0) + 1;
+        var fields = new
+        {
+            PlayerName = player.Text("Name"),
+            PlayerKey = player.Text("PlayerKey"),
+            Allocations = row?.Text("Allocations") ?? "{}",
+            BonusCanes = bonusCanes,
+            UpdatedAt = Timestamp,
+        };
+        if (row is null) await db.Create("MovieVotes", fields, ct);
+        else await db.Update("MovieVotes", row.Id, fields, ct);
+        db.Invalidate("MovieVotes");
+        return bonusCanes;
+    }
+
+    async Task<object[]> MovieTop3(CancellationToken ct)
+    {
+        var rows = (await db.List("MovieVotes", ct))
+            .Where(r => !string.IsNullOrWhiteSpace(r.Text("PlayerName")))
+            .GroupBy(r => NameKey(r.Text("PlayerName")))
+            .Select(g => g.OrderByDescending(r => r.Text("UpdatedAt"), StringComparer.Ordinal).First())
+            .ToArray();
+        var totals = Movies.ToDictionary(m => m.Slug, _ => 0);
+        foreach (var row in rows)
+            foreach (var (slug, canes) in ParseAllocations(row.Text("Allocations")))
+                totals[slug] += canes;
+        // Exactly three, ties broken by title so the board is stable.
+        return Movies
+            .Select(m => new { slug = m.Slug, title = m.Title, year = m.Year, canes = totals[m.Slug] })
+            .Where(m => m.canes > 0)
+            .OrderByDescending(m => m.canes).ThenBy(m => m.title, StringComparer.OrdinalIgnoreCase)
+            .Take(3)
+            .Cast<object>()
+            .ToArray();
+    }
+
     public async Task<object> Join(JsonObject body, CancellationToken ct)
     {
         var name = Text(body, "name", 40).Trim();
@@ -84,7 +230,15 @@ public sealed class Game(Airtable db, IConfiguration settings)
         if (station.Text("Type") == "nes")
         {
             var nesScore = Number(body, "score", 0, 999_999);
-            return await AwardBestScore(player, station, nesScore, ct);
+            var award = await AwardBestScore(player, station, nesScore, ct);
+            // Every completed Video Armageddon play also earns a candy cane
+            // for the Christmas movie vote.
+            var bonusCanes = await AwardBonusCandyCane(player, ct);
+            return new
+            {
+                award.score, award.points, award.added, award.unchanged,
+                candyCanes = 1, bonusCanes, candyCaneAllowance = BaseCandyCanes + bonusCanes,
+            };
         }
         if (station.Text("Type") == "snowball")
         {
@@ -109,7 +263,9 @@ public sealed class Game(Airtable db, IConfiguration settings)
         throw new ApiError(400, "Use the station's submission form.");
     }
 
-    async Task<object> AwardBestScore(Row player, Row station, int score, CancellationToken ct)
+    record AwardResult(int score, int points, int added, bool unchanged);
+
+    async Task<AwardResult> AwardBestScore(Row player, Row station, int score, CancellationToken ct)
     {
         db.Invalidate("Attempts");
         var key = player.Text("PlayerKey");
@@ -120,7 +276,7 @@ public sealed class Game(Airtable db, IConfiguration settings)
         var points = previousPoints + station.Number("Points");
         var unchanged = old is not null && score <= old.Number("Score");
         await db.UpsertAttempt(new { PlayerKey = key, PlayerName = player.Text("Name"), StationSlug = slug, Score = bestScore, PointsAwarded = points, CompletedAt = Timestamp }, ct);
-        return new { score = bestScore, points, added = station.Number("Points"), unchanged };
+        return new AwardResult(bestScore, points, station.Number("Points"), unchanged);
     }
 
     record GameRank(string Name, int Score, bool IsYou);
@@ -279,14 +435,15 @@ public sealed class Game(Airtable db, IConfiguration settings)
         var eggnogHighScores = Scores("eggnog");
         var tetrisHighScores = Scores("tetris");
         var tossHighScores = Scores("toss");
-        return new { leaderboard, events, photos, progress, launchHighScores, cookieHighScores, ornamentHighScores, rooftopHighScores, nesHighScores, snowballHighScores, eggnogHighScores, tetrisHighScores, tossHighScores };
+        var movieTop3 = await MovieTop3(ct);
+        return new { leaderboard, events, photos, progress, launchHighScores, cookieHighScores, ornamentHighScores, rooftopHighScores, nesHighScores, snowballHighScores, eggnogHighScores, tetrisHighScores, tossHighScores, movieTop3 };
     }
 
     public async Task<object> Reset(JsonObject body, CancellationToken ct)
     {
         if (Text(body, "confirm", 20) != "RESET") throw new ApiError(400, "Type RESET to clear party data.");
-        db.Invalidate("Photos", "Attempts", "Events", "Players", "Guestbook");
-        foreach (var table in new[] { "Photos", "Attempts", "Events", "Players", "Guestbook" }) await db.Clear(table, ct);
+        db.Invalidate("Photos", "Attempts", "Events", "Players", "Guestbook", "MovieVotes");
+        foreach (var table in new[] { "Photos", "Attempts", "Events", "Players", "Guestbook", "MovieVotes" }) await db.Clear(table, ct);
         return new { reset = true };
     }
 }
