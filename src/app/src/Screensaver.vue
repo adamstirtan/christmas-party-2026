@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { CandyCane } from '@lucide/vue'
-import { api, type Board } from './api'
+import { api, player, type Board } from './api'
 
 const router = useRouter()
 
@@ -36,7 +36,7 @@ function exitScreensaver() {
   if (exiting) return
   exiting = true
   if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
-  void router.push('/display')
+  void router.push(player.value ? '/display' : '/')
 }
 
 function onKeydown(event: KeyboardEvent) {

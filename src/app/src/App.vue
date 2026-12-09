@@ -291,7 +291,7 @@ onBeforeUnmount(() => {
 
 <template>
   <canvas ref="snowCanvas" class="snow" :class="{ 'snow--screensaver': isScreensaver }" aria-hidden="true"></canvas>
-  <RouterView v-if="isScreensaver && player" :key="$route.path" />
+  <RouterView v-if="isScreensaver" :key="$route.path" />
   <header v-if="!isScreensaver && player" class="party-header">
     <div class="nav-bar">
       <div class="nav-bar-start">
