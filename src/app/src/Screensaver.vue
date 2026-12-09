@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { CandyCane } from '@lucide/vue'
+import { CandyCane, Maximize, Minimize } from '@lucide/vue'
 import { api, player, type Board } from './api'
 
 const router = useRouter()
@@ -13,6 +13,7 @@ const board = ref<Board>()
 const highlights = computed(() => board.value?.events ?? [])
 const shootingStars = ref<ShootingStar[]>([])
 const sleighs = ref<SleighPass[]>([])
+const isFullscreen = ref(false)
 const stars = Array.from({ length: 80 }, (_, index) => ({
   id: index,
   left: Math.random() * 100,
@@ -27,6 +28,7 @@ let sleighTimer = 0
 let highlightTimer = 0
 let hadFullscreen = false
 let exiting = false
+let togglingFullscreenOff = false
 
 async function loadHighlights() {
   try { board.value = await api<Board>('display') } catch { /* Keep the last highlights on screen. */ }
@@ -43,9 +45,26 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') exitScreensaver()
 }
 
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      togglingFullscreenOff = true
+      await document.exitFullscreen()
+    } else {
+      await document.documentElement.requestFullscreen()
+    }
+  } catch {
+    togglingFullscreenOff = false
+  }
+}
+
 function onFullscreenChange() {
+  isFullscreen.value = Boolean(document.fullscreenElement)
   if (document.fullscreenElement) hadFullscreen = true
-  else if (hadFullscreen) exitScreensaver()
+  else if (togglingFullscreenOff) {
+    togglingFullscreenOff = false
+    hadFullscreen = false
+  } else if (hadFullscreen) exitScreensaver()
 }
 
 function scheduleStar(first = false) {
@@ -77,6 +96,7 @@ function scheduleSleigh(first = false) {
 }
 
 onMounted(() => {
+  isFullscreen.value = Boolean(document.fullscreenElement)
   window.addEventListener('keydown', onKeydown)
   document.addEventListener('fullscreenchange', onFullscreenChange)
   void document.documentElement.requestFullscreen?.().catch(() => undefined)
@@ -105,6 +125,17 @@ onBeforeUnmount(() => {
     </div>
   </div>
   <div class="nav-lights screensaver-lights" aria-hidden="true"><span v-for="n in 32" :key="n" :style="`--i:${n}`"></span></div>
+  <button
+    type="button"
+    class="screensaver-fullscreen-toggle"
+    :aria-label="isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'"
+    :aria-pressed="isFullscreen"
+    :title="isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'"
+    @click="toggleFullscreen"
+  >
+    <Minimize v-if="isFullscreen" aria-hidden="true" :size="18" />
+    <Maximize v-else aria-hidden="true" :size="18" />
+  </button>
   <div class="screensaver-dock">
     <section class="screensaver-qr" aria-label="Join the party">
       <img class="qr" src="/join-qr.png" alt="Scan to join the party" width="400" height="400">
