@@ -17,6 +17,7 @@ const otherStations = computed(() => visibleStations.value.filter(item => item !
 const games = ['cookie', 'eggnog', 'ornament', 'launch', 'rooftop', 'nes', 'snowball', 'tetris', 'toss']
 const displayNames: Record<string, string> = { rooftop: 'Santa’s Lane Dash' }
 function stationName(item: Station) { return displayNames[item.slug] ?? item.name }
+const gameImages: Record<string, string> = { cookie: '/games/cookie.jpg', eggnog: '/games/eggnog.jpg', ornament: '/games/ornament.jpg', launch: '/games/launch.jpg', rooftop: '/games/rooftop.jpg', nes: '/games/nes.jpg', snowball: '/games/snowball.jpg', tetris: '/games/tetris.jpg', toss: '/games/toss.jpg' }
 const icons = { cookie: Cookie, eggnog: Milk, ornament: TreePine, launch: Rocket, rooftop: Footprints, nes: Gamepad2, snowball: Snowflake, tetris: Blocks, toss: Target }
 function load() { return run(async () => { stations.value = (await api<Station[]>('stations')).filter(item => item.type !== 'selfie' && item.slug !== 'selfie') }) }
 const board = ref<Board>()
@@ -74,7 +75,7 @@ void api<Board>('display').then(next => { board.value = next }).catch(() => {})
           <span>{{ mainEvent.points }} {{ mainEvent.points === 1 ? 'point' : 'points' }}</span>
         </div>
       </div>
-      <Gamepad2 class="main-event-art" aria-hidden="true" :size="140" :stroke-width="1.15" />
+      <img class="main-event-art" src="/games/nes.jpg" alt="" aria-hidden="true" />
     </section>
     <section class="activities" aria-labelledby="activities-title">
       <h2 id="activities-title">Activities</h2>
@@ -140,7 +141,7 @@ void api<Board>('display').then(next => { board.value = next }).catch(() => {})
       <h2>Games</h2>
       <div class="cards game-cards">
         <div v-for="n in 8" :key="n" class="card station skeleton">
-          <span class="game-icon shimmer" />
+          <span class="game-image shimmer" />
           <span class="game-details">
             <span class="shimmer shimmer-game-title" />
             <span class="shimmer shimmer-game-points" />
@@ -152,7 +153,8 @@ void api<Board>('display').then(next => { board.value = next }).catch(() => {})
       <h2 v-if="mainEvent">Games</h2>
       <div class="cards game-cards">
         <RouterLink v-for="item in otherStations" :key="item.slug" :class="['card', 'station', `station--${item.type}`]" :to="games.includes(item.type) ? `/${item.type}` : `/station/${encodeURIComponent(item.slug)}`">
-          <span class="game-icon"><component :is="icons[item.type as keyof typeof icons] || Sparkles" aria-hidden="true" :size="24" :stroke-width="1.75" /></span>
+          <img v-if="gameImages[item.type]" class="game-image" :src="gameImages[item.type]" alt="" loading="lazy" />
+          <span v-else class="game-image game-image--fallback"><component :is="icons[item.type as keyof typeof icons] || Sparkles" aria-hidden="true" :size="24" :stroke-width="1.75" /></span>
           <span class="game-details">
             <strong class="game-title">{{ stationName(item) }}</strong>
             <span class="game-points">{{ item.points }} {{ item.points === 1 ? 'point' : 'points' }}</span>
