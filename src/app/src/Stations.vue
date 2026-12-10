@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { Blocks, CandyCane, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PenLine, Play, Rocket, RotateCcw, Snowflake, Sparkles, Target, TreePine, Trophy } from '@lucide/vue'
+import { Blocks, Camera, CandyCane, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PenLine, Play, Rocket, RotateCcw, Snowflake, Sparkles, Target, TreePine, Trophy } from '@lucide/vue'
 import { api, player, useAction, type Board, type Station } from './api'
 import SigningSheet from './SigningSheet.vue'
 
@@ -97,6 +97,14 @@ void api<Board>('display').then(next => { board.value = next }).catch(() => {})
             <img v-for="slug in posterSlugs" :key="slug" :src="`/movies/${slug}.jpg`" alt="" loading="lazy" />
           </span>
         </RouterLink>
+        <a class="activity-band band-booth" href="https://booth.adamstirtan.net" target="_blank" rel="noopener noreferrer">
+          <span class="band-copy">
+            <span class="band-kicker">Strike a pose</span>
+            <strong>Christmas AI Photo Booth</strong>
+            <span>Take a photo and watch AI turn the background into a Christmas scene.</span>
+          </span>
+          <Camera class="band-booth-art" aria-hidden="true" :size="72" :stroke-width="1.25" />
+        </a>
       </nav>
     </section>
     <section v-if="busy && !stations.length" class="other-games" aria-hidden="true">

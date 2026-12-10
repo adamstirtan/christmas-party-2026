@@ -223,9 +223,13 @@ img { display: block; max-width: 100%; }
 .band-posters img + img { margin-left: -1.1rem; }
 .band-posters img:nth-child(odd) { transform: rotate(-4deg) translateY(.15rem); }
 .band-posters img:nth-child(even) { transform: rotate(3deg); }
+.band-booth { background: radial-gradient(circle at 88% 18%, rgb(255 231 99 / .28) 0 .35rem, transparent .45rem), radial-gradient(circle at 76% 78%, rgb(255 255 255 / .35) 0 .22rem, transparent .32rem), linear-gradient(125deg, #062e22, #0c5a3c 58%, #123524); border: 2px solid #7ee2ae; box-shadow: 0 0 1.4rem rgb(126 226 174 / .18), var(--glass-shadow); color: #eafff2; }
+.band-booth .band-kicker { color: #ffe763; }
+.band-booth strong { color: #fff7d6; text-shadow: .04em .06em 0 #7a1f2b; }
+.band-booth-art { flex: none; color: #ffe763; opacity: .9; filter: drop-shadow(.2rem .25rem 0 rgb(122 31 43 / .65)); transform: rotate(7deg); }
 @media (max-width: 620px) {
   .band-polaroid { width: 4.2rem; height: 5.2rem; }
-  .band-art { width: 3.4rem; height: auto; }
+  .band-art, .band-booth-art { width: 3.4rem; height: auto; }
   .band-posters img { width: 2.3rem; }
   .band-posters img:nth-child(n+4) { display: none; }
 }
