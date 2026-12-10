@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Blocks, Camera, CandyCane, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PenLine, Play, Rocket, RotateCcw, Snowflake, Sparkles, Target, TreePine, Trophy } from '@lucide/vue'
 import { api, player, useAction, type Board, type Station } from './api'
@@ -42,7 +42,67 @@ async function loadBoothPhotos() {
 }
 void loadBoothPhotos()
 const boothTimer = setInterval(loadBoothPhotos, 30000)
-onBeforeUnmount(() => clearInterval(boothTimer))
+const boothFeedWindow = ref<HTMLElement>()
+let boothAutoPaused = false
+let boothResumeTimer: ReturnType<typeof setTimeout> | undefined
+let boothFrame = 0
+let boothLastTime = 0
+let boothDragStartX = 0
+let boothDragStartScroll = 0
+let boothDragging = false
+let boothDragMoved = false
+function pauseBoothAuto() {
+  boothAutoPaused = true
+  clearTimeout(boothResumeTimer)
+}
+function resumeBoothAutoSoon() {
+  clearTimeout(boothResumeTimer)
+  boothResumeTimer = setTimeout(() => { boothAutoPaused = false }, 3500)
+}
+function boothPointerDown(event: PointerEvent) {
+  pauseBoothAuto()
+  if (event.pointerType !== 'mouse' || !boothFeedWindow.value) return
+  boothDragging = true
+  boothDragMoved = false
+  boothDragStartX = event.clientX
+  boothDragStartScroll = boothFeedWindow.value.scrollLeft
+}
+function boothPointerMove(event: PointerEvent) {
+  if (!boothDragging || event.pointerType !== 'mouse' || !boothFeedWindow.value) return
+  const delta = event.clientX - boothDragStartX
+  if (Math.abs(delta) > 6) {
+    boothDragMoved = true
+    boothFeedWindow.value.setPointerCapture(event.pointerId)
+  }
+  if (boothDragMoved) boothFeedWindow.value.scrollLeft = boothDragStartScroll - delta
+}
+function boothPointerEnd() {
+  boothDragging = false
+  resumeBoothAutoSoon()
+}
+function boothClick(event: MouseEvent) {
+  if (!boothDragMoved) return
+  event.preventDefault()
+  event.stopPropagation()
+  boothDragMoved = false
+}
+function animateBoothFeed(time: number) {
+  const el = boothFeedWindow.value
+  if (el && !boothAutoPaused && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const elapsed = boothLastTime ? Math.min(time - boothLastTime, 50) : 0
+    el.scrollLeft += elapsed * 0.035
+    const loopWidth = el.scrollWidth / 2
+    if (loopWidth > 0 && el.scrollLeft >= loopWidth) el.scrollLeft -= loopWidth
+  }
+  boothLastTime = time
+  boothFrame = requestAnimationFrame(animateBoothFeed)
+}
+onMounted(() => { boothFrame = requestAnimationFrame(animateBoothFeed) })
+onBeforeUnmount(() => {
+  clearInterval(boothTimer)
+  clearTimeout(boothResumeTimer)
+  cancelAnimationFrame(boothFrame)
+})
 void load()
 void api<Board>('display').then(next => { board.value = next }).catch(() => {})
 </script>
@@ -127,11 +187,11 @@ void api<Board>('display').then(next => { board.value = next }).catch(() => {})
     </section>
     <section v-if="boothPhotos.length" class="booth-feed" aria-labelledby="booth-feed-title">
       <h2 id="booth-feed-title">From the photo booth</h2>
-      <div class="booth-feed-window">
-        <div class="booth-feed-track" :style="{ '--booth-feed-duration': `${Math.max(24, boothPhotos.length * 6)}s` }">
+      <div ref="boothFeedWindow" class="booth-feed-window" @pointerdown="boothPointerDown" @pointermove="boothPointerMove" @pointerup="boothPointerEnd" @pointercancel="boothPointerEnd" @wheel.passive="pauseBoothAuto(); resumeBoothAutoSoon()" @touchstart.passive="pauseBoothAuto" @touchend.passive="resumeBoothAutoSoon" @click.capture="boothClick">
+        <div class="booth-feed-track">
           <template v-for="copy in 2" :key="copy">
             <a v-for="photo in boothPhotos" :key="`${copy}-${photo.id}`" class="booth-feed-photo" :href="photo.url" target="_blank" rel="noopener noreferrer" :aria-hidden="copy === 2 || undefined" :tabindex="copy === 2 ? -1 : undefined">
-              <img :src="photo.thumbUrl" alt="Christmas photo booth photo" loading="lazy" />
+              <img :src="photo.thumbUrl" alt="Christmas photo booth photo" loading="lazy" draggable="false" />
             </a>
           </template>
         </div>
