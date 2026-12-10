@@ -114,7 +114,7 @@ void api<Board>('display').then(next => { board.value = next }).catch(() => {})
             <img v-for="slug in posterSlugs" :key="slug" :src="`/movies/${slug}.jpg`" alt="" loading="lazy" />
           </span>
         </RouterLink>
-        <a class="activity-band band-booth" href="https://booth.adamstirtan.net" target="_blank" rel="noopener noreferrer">
+        <a class="activity-band band-booth" href="https://booth.adamstirtan.net">
           <span class="band-copy">
             <span class="band-kicker">Strike a pose</span>
             <strong>Christmas AI Photo Booth</strong>
