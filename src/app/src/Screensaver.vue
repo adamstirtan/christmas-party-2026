@@ -137,10 +137,6 @@ onBeforeUnmount(() => {
     <Maximize v-else aria-hidden="true" :size="18" />
   </button>
   <div class="screensaver-dock">
-    <section class="screensaver-qr" aria-label="Join the party">
-      <img class="qr" src="/join-qr.png" alt="Scan to join the party" width="400" height="400">
-      <strong>Scan to join</strong>
-    </section>
     <section class="screensaver-movies" aria-labelledby="screensaver-movies-title">
       <h2 id="screensaver-movies-title" class="eyebrow">Christmas Movie Showdown</h2>
       <ol v-if="board?.movieTop3?.length">
@@ -160,6 +156,10 @@ onBeforeUnmount(() => {
         </div>
         <p v-else class="marquee-empty">Waiting for the first score…</p>
       </div>
+    </section>
+    <section class="screensaver-qr" aria-label="Join the party">
+      <img class="qr" src="/join-qr.png" alt="Scan to join the party" width="400" height="400">
+      <strong>Scan to join</strong>
     </section>
   </div>
 </template>
