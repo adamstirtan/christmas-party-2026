@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Blocks, Camera, CandyCane, ChevronRight, Cookie, Footprints, Gamepad2, Milk, PenLine, Play, Rocket, RotateCcw, Snowflake, Sparkles, Target, TreePine, Trophy } from '@lucide/vue'
 import { api, player, useAction, type Board, type Station } from './api'
@@ -25,6 +25,23 @@ const movieLeader = computed(() => board.value?.movieTop3?.[0])
 const signingOpen = ref(false)
 const signed = ref(false)
 const posterSlugs = ['muppet-christmas-carol', 'elf', 'die-hard', 'home-alone', 'scrooged']
+type BoothPhoto = { id: string, url: string, thumbUrl: string }
+const boothPhotos = ref<BoothPhoto[]>([])
+async function loadBoothPhotos() {
+  try {
+    const res = await fetch('https://booth.adamstirtan.net/api/feed?limit=30')
+    if (!res.ok) return
+    const data = await res.json() as { photos?: BoothPhoto[] }
+    boothPhotos.value = (data.photos ?? []).map(photo => ({
+      ...photo,
+      url: `https://booth.adamstirtan.net${photo.url}`,
+      thumbUrl: `https://booth.adamstirtan.net${photo.thumbUrl}`,
+    }))
+  } catch { /* Booth offline: the band simply stays hidden. */ }
+}
+void loadBoothPhotos()
+const boothTimer = setInterval(loadBoothPhotos, 30000)
+onBeforeUnmount(() => clearInterval(boothTimer))
 void load()
 void api<Board>('display').then(next => { board.value = next }).catch(() => {})
 </script>
@@ -106,6 +123,18 @@ void api<Board>('display').then(next => { board.value = next }).catch(() => {})
           <Camera class="band-booth-art" aria-hidden="true" :size="72" :stroke-width="1.25" />
         </a>
       </nav>
+    </section>
+    <section v-if="boothPhotos.length" class="booth-feed" aria-labelledby="booth-feed-title">
+      <h2 id="booth-feed-title">From the photo booth</h2>
+      <div class="booth-feed-window">
+        <div class="booth-feed-track" :style="{ '--booth-feed-duration': `${Math.max(24, boothPhotos.length * 6)}s` }">
+          <template v-for="copy in 2" :key="copy">
+            <a v-for="photo in boothPhotos" :key="`${copy}-${photo.id}`" class="booth-feed-photo" :href="photo.url" target="_blank" rel="noopener noreferrer" :aria-hidden="copy === 2 || undefined" :tabindex="copy === 2 ? -1 : undefined">
+              <img :src="photo.thumbUrl" alt="Christmas photo booth photo" loading="lazy" />
+            </a>
+          </template>
+        </div>
+      </div>
     </section>
     <section v-if="busy && !stations.length" class="other-games" aria-hidden="true">
       <h2>Games</h2>
